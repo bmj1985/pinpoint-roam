@@ -8,7 +8,7 @@
 }
 * { box-sizing: border-box; }
 html, body, #app { margin: 0; height: 100%; }
-body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
+body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b) fixed; }
 
 .btn {
   font: inherit; font-weight: 600; border: 2px solid var(--ink); border-radius: 999px;
@@ -21,14 +21,14 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
 .small { font-size: 0.85rem; }
 .error-text { color: #b91c1c; }
 
-.start { display: grid; place-items: center; height: 100%; padding: 1rem; }
+.start { display: grid; place-items: center; min-height: 100%; padding: 1rem; }
 .card {
   background: var(--paper); border-radius: 20px; padding: 2rem; width: min(420px, 100%);
-  display: grid; gap: 0.9rem; box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
 }
-.card h1 { margin: 0; }
+.card h1 { margin: 0; text-align: center; }
 .card label { display: grid; gap: 0.3rem; font-weight: 600; }
-.card input, .card select { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
+.card input, .card select { min-width: 0; width: 100%; font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
 
 .play { position: relative; height: 100%; }
 .streetview { position: absolute; inset: 0; z-index: 0; }
@@ -88,7 +88,7 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
 .note { background: #fef3c7; border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0; }
 
 /* Family challenge */
-.online-box { border: 1px solid #d1d5db; border-radius: 12px; padding: 0.7rem 0.9rem 0.9rem; display: grid; gap: 0.7rem; margin: 0; }
+.online-box { min-width: 0; min-inline-size: 0; border: 1px solid #d1d5db; border-radius: 12px; padding: 0.7rem 0.9rem 0.9rem; display: grid; gap: 0.7rem; margin: 0; }
 .online-box legend { font-weight: 700; padding: 0 0.3rem; }
 .join-row { display: flex; gap: 0.5rem; }
 .join-row input { flex: 1; min-width: 0; font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
@@ -110,3 +110,4 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
   position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; margin: 0;
   background: #fee2e2; color: #b91c1c; padding: 0.5rem 1rem; border-radius: 10px; font-weight: 600;
 }
+.join-row .btn { flex: none; }

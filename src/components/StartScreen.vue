@@ -1,34 +1,57 @@
 <script setup>
-import { reactive, ref, watch } from 'vue'
-import { useGameStore } from '../stores/game'
-import { useChallengeStore } from '../stores/challenge'
-import { REGIONS } from '../lib/regions'
-import ChallengeMenu from './challenge/ChallengeMenu.vue'
+import { reactive, ref, watch } from "vue";
+import { useGameStore } from "../stores/game";
+import { useChallengeStore } from "../stores/challenge";
+import { REGIONS } from "../lib/regions";
+import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 
-const game = useGameStore()
-const form = reactive({ ...game.settings })
-const mode = ref('single')
+const game = useGameStore();
+const form = reactive({ ...game.settings });
+const mode = ref("single");
 
 // If a shared challenge link fails to open, show the reason on the challenge tab.
-const challenge = useChallengeStore()
-watch(() => challenge.error, (msg) => { if (msg) mode.value = 'family' }, { immediate: true })
+const challenge = useChallengeStore();
+watch(
+  () => challenge.error,
+  (msg) => {
+    if (msg) mode.value = "family";
+  },
+  { immediate: true },
+);
 
 function play() {
-  game.startGame({ ...form, rounds: Number(form.rounds), timeLimit: Number(form.timeLimit) })
+  game.startGame({
+    ...form,
+    rounds: Number(form.rounds),
+    timeLimit: Number(form.timeLimit),
+  });
 }
 </script>
 
 <template>
   <main class="start">
     <div class="card">
-      <h1>📍 Luke is the no0b of all nuuuubs</h1>
-      <p class="muted">You'll be dropped somewhere on Earth. Look around, then pin where you think you are.</p>
+      <h1>luke is the no0b of all nuuuubs</h1>
+      <p class="muted">
+        You'll be dropped somewhere on Earth. Look around, then pin where you
+        think you are.
+      </p>
 
       <div class="mode-tabs" role="tablist">
-        <button role="tab" :aria-selected="mode === 'single'" :class="{ on: mode === 'single' }" @click="mode = 'single'">
+        <button
+          role="tab"
+          :aria-selected="mode === 'single'"
+          :class="{ on: mode === 'single' }"
+          @click="mode = 'single'"
+        >
           Single player
         </button>
-        <button role="tab" :aria-selected="mode === 'family'" :class="{ on: mode === 'family' }" @click="mode = 'family'">
+        <button
+          role="tab"
+          :aria-selected="mode === 'family'"
+          :class="{ on: mode === 'family' }"
+          @click="mode = 'family'"
+        >
           Family challenge
         </button>
       </div>
@@ -42,7 +65,9 @@ function play() {
         <label>
           Region
           <select v-model="form.region">
-            <option v-for="(r, key) in REGIONS" :key="key" :value="key">{{ r.label }}</option>
+            <option v-for="(r, key) in REGIONS" :key="key" :value="key">
+              {{ r.label }}
+            </option>
           </select>
         </label>
         <label>
@@ -61,7 +86,9 @@ function play() {
           </select>
         </label>
 
-        <button class="btn primary" :disabled="game.loading" @click="play">Start game</button>
+        <button class="btn primary" :disabled="game.loading" @click="play">
+          Start game
+        </button>
         <p v-if="game.error" class="error-text">{{ game.error }}</p>
       </template>
     </div>

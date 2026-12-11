@@ -21,7 +21,7 @@ function play() {
 <template>
   <main class="start">
     <div class="card">
-      <h1>📍 Pinpoint Roam</h1>
+      <h1>📍 LukeIsNoob</h1>
       <p class="muted">You'll be dropped somewhere on Earth. Look around, then pin where you think you are.</p>
 
       <div class="mode-tabs" role="tablist">

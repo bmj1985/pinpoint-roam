@@ -33,7 +33,8 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
 .play { position: relative; height: 100%; }
 .streetview { position: absolute; inset: 0; z-index: 0; }
 /* Keep overlays above Street View's own canvas layers. */
-.hud, .return-btn, .guess-panel, .sv-controls { z-index: 2; }
+.hud, .return-btn, .exit-btn, .guess-panel, .sv-controls { z-index: 2; }
+.exit-btn { position: absolute; top: 12px; right: 12px; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
 .sv-controls { position: absolute; left: 16px; bottom: 36px; display: flex; gap: 6px; }
 .sv-controls .btn { min-width: 44px; height: 44px; font-size: 1.3rem; padding: 0 0.6rem; }
 .hud {
@@ -47,9 +48,13 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
   position: absolute; right: 16px; bottom: 16px; width: 280px; height: 220px;
   display: flex; flex-direction: column; gap: 8px; transition: width 0.2s, height 0.2s; opacity: 0.85;
 }
-.guess-panel.expanded { width: min(640px, 90vw); height: min(480px, 70vh); opacity: 1; }
+.guess-panel.expanded { width: min(1100px, calc(100vw - 32px)); height: min(800px, calc(100vh - 120px)); opacity: 1; }
 .guess-toolbar { display: flex; justify-content: flex-end; }
+.guess-map-wrap { position: relative; flex: 1; display: flex; }
 .guess-map { flex: 1; border-radius: 12px; overflow: hidden; border: 3px solid var(--paper); }
+.guess-map-cover {
+  position: absolute; inset: 0; border: none; border-radius: 12px; background: transparent; cursor: zoom-in;
+}
 .guess-btn { width: 100%; }
 
 .result { position: relative; height: 100%; }

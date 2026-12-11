@@ -5,7 +5,6 @@ import { createMap, addMarker, COLORS } from '../lib/mapHelpers'
 const emit = defineEmits(['guess'])
 const el = ref(null)
 const expanded = ref(false)
-const pinned = ref(false)
 const guess = ref(null)
 let marker
 
@@ -23,18 +22,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
-    class="guess-panel"
-    :class="{ expanded: expanded || pinned }"
-    @mouseenter="expanded = true"
-    @mouseleave="expanded = false"
-  >
+  <div class="guess-panel" :class="{ expanded }">
     <div class="guess-toolbar">
-      <button class="icon-btn" :title="pinned ? 'Shrink map' : 'Keep map large'" @click="pinned = !pinned">
-        {{ pinned ? '↘' : '↖' }}
+      <button class="icon-btn" :title="expanded ? 'Shrink map' : 'Enlarge map'" @click="expanded = !expanded">
+        {{ expanded ? '↘ Shrink' : '↖ Enlarge' }}
       </button>
     </div>
-    <div ref="el" class="guess-map"></div>
+    <div class="guess-map-wrap">
+      <div ref="el" class="guess-map"></div>
+      <button
+        v-if="!expanded"
+        class="guess-map-cover"
+        title="Click to enlarge the map"
+        @click="expanded = true"
+      ></button>
+    </div>
     <button class="btn primary guess-btn" :disabled="!guess" @click="emit('guess', guess)">
       {{ guess ? 'Guess' : 'Click the map to place a pin' }}
     </button>

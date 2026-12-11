@@ -27,6 +27,10 @@ onMounted(() => {
 })
 onUnmounted(() => clearInterval(timer))
 
+function exitGame() {
+  if (window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+}
+
 const clock = computed(() => {
   const s = remaining.value
   return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -42,6 +46,7 @@ const clock = computed(() => {
       <span v-if="clock" :class="{ urgent: remaining <= 10 }">⏱ {{ clock }}</span>
     </header>
     <button class="btn return-btn" title="Return to start" @click="streetView?.returnToStart()">⟲ Start point</button>
+    <button class="btn exit-btn" title="Exit game" @click="exitGame">✕ Exit</button>
     <GuessMap @guess="game.submitGuess" />
   </div>
 </template>

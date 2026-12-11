@@ -1,0 +1,263 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
+import { ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
+import { findRandomPanorama } from '../lib/randomPanorama'
+import { haversineKm, scoreForDistance, MAX_ROUND_SCORE } from '../lib/geo'
+
+// No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const CODE_LENGTH = 5
+const NAME_KEY = 'pinpoint-roam:name'
+const HOUR_MS = 3_600_000
+export const MAX_WINDOW_HOURS = 168
+
+/** Pin colours, given to players in the order they finished. */
+export const PLAYER_COLORS = ['#f59e0b', '#7c3aed', '#2563eb', '#db2777', '#dc2626', '#4b5563', '#65a30d', '#0891b2']
+
+function randomCode() {
+  return Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('')
+}
+
+export function normaliseCode(raw) {
+  return (raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
+
+/** The link that opens a challenge straight away. */
+export function challengeLink(code) {
+  return `${window.location.origin}${window.location.pathname}?c=${code}`
+}
+
+function setUrlCode(code) {
+  const url = new URL(window.location.href)
+  if (code) url.searchParams.set('c', code)
+  else url.searchParams.delete('c')
+  window.history.replaceState(null, '', url)
+}
+
+/** Firebase returns lists as arrays or as objects keyed by index; this always gives an array. */
+const asList = (v) => (Array.isArray(v) ? v : Object.values(v ?? {}))
+
+export const useChallengeStore = defineStore('challenge', () => {
+  const code = ref('')
+  const uid = ref('')
+  const challenge = ref(null)
+  const serverOffset = ref(0)
+  const now = ref(Date.now())
+  const busy = ref('') // the reason, shown in the loading overlay
+  const error = ref('')
+  const justCreated = ref(false)
+  const savedName = ref(localStorage.getItem(NAME_KEY) ?? '')
+
+  let unsubscribers = []
+  let clock = null
+
+  const serverNow = () => Date.now() + serverOffset.value
+
+  const active = computed(() => Boolean(code.value && challenge.value))
+  const settings = computed(() => challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' })
+  const locations = computed(() => asList(challenge.value?.locations))
+  const closesAt = computed(() => challenge.value?.closesAt ?? 0)
+  const closed = computed(() => now.value >= closesAt.value)
+  const myResult = computed(() => challenge.value?.results?.[uid.value] ?? null)
+  const myRounds = computed(() => asList(myResult.value?.rounds))
+  const finished = computed(() => Boolean(myResult.value?.finishedAt))
+  /** Index of the round being played (or about to be): the number of rounds already played. */
+  const roundIndex = computed(() => myRounds.value.length)
+  const allRoundsPlayed = computed(() => roundIndex.value >= settings.value.rounds)
+  const maxScore = computed(() => settings.value.rounds * MAX_ROUND_SCORE)
+
+  /** Which screen to show: created | intro | playing | round-result | standings. */
+  const view = computed(() => {
+    if (!challenge.value) return null
+    if (finished.value || closed.value) return 'standings'
+    if (justCreated.value && !myResult.value) return 'created'
+    if (!myResult.value) return 'intro'
+    if (myResult.value.roundStartedAt) return 'playing'
+    return myRounds.value.length ? 'round-result' : 'intro'
+  })
+
+  const allResults = computed(() =>
+    Object.entries(challenge.value?.results ?? {}).map(([id, r]) => ({ id, ...r, rounds: asList(r.rounds) })),
+  )
+  /** Finished players, best total first, each with a pin colour. */
+  const standings = computed(() =>
+    allResults.value
+      .filter((r) => r.finishedAt)
+      .sort((a, b) => a.finishedAt - b.finishedAt)
+      .map((r, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] }))
+      .sort((a, b) => b.total - a.total),
+  )
+  const stillPlaying = computed(() => allResults.value.filter((r) => !r.finishedAt))
+
+  const challengeRef = (path = '') => dbRef(getDb(), `challenges/${code.value}${path ? `/${path}` : ''}`)
+  const myRef = () => challengeRef(`results/${uid.value}`)
+
+  async function withBusy(reason, fn) {
+    busy.value = reason
+    error.value = ''
+    try {
+      return await fn()
+    } catch (e) {
+      error.value = e.message
+    } finally {
+      busy.value = ''
+    }
+  }
+
+  async function signIn() {
+    const user = await ensureUser()
+    uid.value = user.uid
+    return user
+  }
+
+  function watchServerTime() {
+    if (clock) return
+    unsubscribers.push(
+      onValue(dbRef(getDb(), '.info/serverTimeOffset'), (snap) => {
+        serverOffset.value = snap.val() ?? 0
+      }),
+    )
+    clock = setInterval(() => { now.value = serverNow() }, 1000)
+  }
+
+  function subscribe() {
+    unsubscribers.push(
+      onValue(challengeRef(), (snap) => {
+        challenge.value = snap.val()
+      }),
+    )
+  }
+
+  function close() {
+    unsubscribers.forEach((off) => off())
+    unsubscribers = []
+    clearInterval(clock)
+    clock = null
+    challenge.value = null
+    code.value = ''
+    justCreated.value = false
+    setUrlCode('')
+  }
+
+  /** Opens a challenge by its code (from the menu or a shared link). */
+  function open(rawCode) {
+    return withBusy('Opening the challenge…', async () => {
+      const c = normaliseCode(rawCode)
+      if (c.length !== CODE_LENGTH) throw new Error(`Challenge codes are ${CODE_LENGTH} characters.`)
+      await signIn()
+      const snap = await get(dbRef(getDb(), `challenges/${c}`))
+      if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
+      code.value = c
+      challenge.value = snap.val()
+      now.value = Date.now()
+      setUrlCode(c)
+      watchServerTime()
+      subscribe()
+    })
+  }
+
+  /** Creates a challenge: picks every location up front so everyone plays the same places. */
+  function create({ rounds, timeLimit, region, windowHours }) {
+    return withBusy('Finding locations…', async () => {
+      const user = await signIn()
+      watchServerTime()
+      const hours = Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24))
+      let found = 0
+      busy.value = `Finding locations… 0 / ${rounds}`
+      const picked = await Promise.all(
+        Array.from({ length: rounds }, () =>
+          findRandomPanorama(region).then(({ panoId, lat, lng }) => {
+            busy.value = `Finding locations… ${++found} / ${rounds}`
+            return { panoId, lat, lng }
+          }),
+        ),
+      )
+      busy.value = 'Saving the challenge…'
+      const data = {
+        createdBy: user.uid,
+        createdAt: serverTimestamp(),
+        closesAt: Math.round(serverNow() + hours * HOUR_MS),
+        settings: { rounds, timeLimit, region },
+        locations: picked,
+      }
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const candidate = randomCode()
+        const result = await runTransaction(dbRef(getDb(), `challenges/${candidate}`), (current) =>
+          current ? undefined : data,
+        )
+        if (result.committed) {
+          code.value = candidate
+          challenge.value = result.snapshot.val()
+          justCreated.value = true
+          setUrlCode(candidate)
+          subscribe()
+          return
+        }
+      }
+      throw new Error('Could not save the challenge. Please try again.')
+    })
+  }
+
+  /** Leaves the "challenge created" screen for the intro, ready to play it yourself. */
+  function dismissCreated() {
+    justCreated.value = false
+  }
+
+  function start(name) {
+    return withBusy('Starting…', async () => {
+      const trimmed = (name ?? '').trim().slice(0, 20)
+      if (!trimmed) throw new Error('Please enter your name.')
+      savedName.value = trimmed
+      localStorage.setItem(NAME_KEY, trimmed)
+      if (myResult.value) {
+        await update(myRef(), { name: trimmed, roundStartedAt: Math.round(serverNow()) })
+        return
+      }
+      await update(myRef(), {
+        name: trimmed,
+        startedAt: serverTimestamp(),
+        total: 0,
+        roundStartedAt: Math.round(serverNow()),
+      })
+    })
+  }
+
+  /** Saves this round's guess ({ lat, lng }) or a timeout (null, worth 0 points). */
+  async function submitGuess(guess) {
+    const index = roundIndex.value
+    const location = locations.value[index]
+    if (view.value !== 'playing' || !location) return
+    let entry = { timedOut: true, score: 0 }
+    if (guess) {
+      const distanceKm = haversineKm(guess, location)
+      entry = { lat: guess.lat, lng: guess.lng, distanceKm, score: scoreForDistance(distanceKm) }
+    }
+    try {
+      await update(myRef(), {
+        [`rounds/${index}`]: entry,
+        total: (myResult.value?.total ?? 0) + entry.score,
+        roundStartedAt: null,
+      })
+    } catch (e) {
+      error.value = closed.value ? 'This challenge has closed.' : e.message
+    }
+  }
+
+  async function nextRound() {
+    try {
+      if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
+      else await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+    } catch (e) {
+      error.value = closed.value ? 'This challenge has closed.' : e.message
+    }
+  }
+
+  return {
+    code, uid, challenge, now, busy, error, savedName, justCreated,
+    active, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    maxScore, view, standings, stillPlaying,
+    serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close,
+    firebaseConfigured,
+  }
+})

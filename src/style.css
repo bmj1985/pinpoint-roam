@@ -77,3 +77,36 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
   background: rgb(15 118 110 / 0.85); color: #fff; font-size: 1.3rem; font-weight: 700; z-index: 10;
 }
 .overlay.error { background: rgb(127 29 29 / 0.9); }
+
+/* Start screen mode switch */
+.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: #e5e7eb; }
+.mode-tabs button {
+  font: inherit; font-weight: 600; border: none; border-radius: 999px; padding: 0.45rem; background: transparent;
+  color: var(--ink); cursor: pointer;
+}
+.mode-tabs button.on { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.note { background: #fef3c7; border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0; }
+
+/* Family challenge */
+.online-box { border: 1px solid #d1d5db; border-radius: 12px; padding: 0.7rem 0.9rem 0.9rem; display: grid; gap: 0.7rem; margin: 0; }
+.online-box legend { font-weight: 700; padding: 0 0.3rem; }
+.join-row { display: flex; gap: 0.5rem; }
+.join-row input { flex: 1; min-width: 0; font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
+.code-input { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 700; text-align: center; }
+.room-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.2em; text-align: center; margin: 0.2rem 0; color: var(--teal); }
+.share-box { display: grid; gap: 0.5rem; }
+.share-link { font-size: 0.85rem; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); vertical-align: middle; }
+.standings-panel { max-height: calc(100vh - 48px); overflow: auto; }
+.standings-panel tr.me td { font-weight: 800; }
+.standings-panel td.small { text-align: right; padding-right: 0.8rem; }
+.round-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 0.8rem; }
+.round-tabs button {
+  font: inherit; font-size: 0.85rem; border: 1px solid #d1d5db; border-radius: 999px; padding: 0.2rem 0.7rem;
+  background: #fff; cursor: pointer;
+}
+.round-tabs button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.error-banner {
+  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; margin: 0;
+  background: #fee2e2; color: #b91c1c; padding: 0.5rem 1rem; border-radius: 10px; font-weight: 600;
+}

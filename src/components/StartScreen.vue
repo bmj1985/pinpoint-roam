@@ -21,7 +21,7 @@ function play() {
 <template>
   <main class="start">
     <div class="card">
-      <h1>📍 Luke is a Noob</h1>
+      <h1>📍 Luke is the no0b of all nuuuubs</h1>
       <p class="muted">You'll be dropped somewhere on Earth. Look around, then pin where you think you are.</p>
 
       <div class="mode-tabs" role="tablist">

@@ -4,6 +4,7 @@ import { useGameStore } from "../stores/game";
 import { useChallengeStore } from "../stores/challenge";
 import { REGIONS } from "../lib/regions";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
+import { ui } from "../lib/ui";
 
 const game = useGameStore();
 const form = reactive({ ...game.settings });
@@ -29,19 +30,19 @@ function play() {
 </script>
 
 <template>
-  <main class="start">
-    <div class="card">
-      <h1>luke is the no0b of all nuuuubs</h1>
-      <p class="muted">
+  <main :class="ui.screen">
+    <div :class="ui.card">
+      <h1 :class="ui.title">luke is the no0b of all nuuuubs</h1>
+      <p :class="[ui.muted, ui.para]">
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.
       </p>
 
-      <div class="mode-tabs" role="tablist">
+      <div :class="ui.tabs" role="tablist">
         <button
           role="tab"
           :aria-selected="mode === 'single'"
-          :class="{ on: mode === 'single' }"
+          :class="[ui.tab, mode === 'single' && ui.tabOn]"
           @click="mode = 'single'"
         >
           Single player
@@ -49,7 +50,7 @@ function play() {
         <button
           role="tab"
           :aria-selected="mode === 'family'"
-          :class="{ on: mode === 'family' }"
+          :class="[ui.tab, mode === 'family' && ui.tabOn]"
           @click="mode = 'family'"
         >
           Family challenge
@@ -58,27 +59,27 @@ function play() {
 
       <ChallengeMenu v-if="mode === 'family'" />
       <template v-else>
-        <label>
+        <label :class="ui.label">
           Player name
-          <input v-model="form.player" placeholder="Optional" maxlength="20" />
+          <input :class="ui.input" v-model="form.player" placeholder="Optional" maxlength="20" />
         </label>
-        <label>
+        <label :class="ui.label">
           Region
-          <select v-model="form.region">
+          <select :class="ui.input" v-model="form.region">
             <option v-for="(r, key) in REGIONS" :key="key" :value="key">
               {{ r.label }}
             </option>
           </select>
         </label>
-        <label>
+        <label :class="ui.label">
           Rounds
-          <select v-model="form.rounds">
+          <select :class="ui.input" v-model="form.rounds">
             <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
           </select>
         </label>
-        <label>
+        <label :class="ui.label">
           Time per round
-          <select v-model="form.timeLimit">
+          <select :class="ui.input" v-model="form.timeLimit">
             <option :value="0">No limit</option>
             <option :value="60">1 minute</option>
             <option :value="120">2 minutes</option>
@@ -86,10 +87,10 @@ function play() {
           </select>
         </label>
 
-        <button class="btn primary" :disabled="game.loading" @click="play">
+        <button :class="ui.btnPrimary" :disabled="game.loading" @click="play">
           Start game
         </button>
-        <p v-if="game.error" class="error-text">{{ game.error }}</p>
+        <p v-if="game.error" :class="ui.errorText">{{ game.error }}</p>
       </template>
     </div>
   </main>

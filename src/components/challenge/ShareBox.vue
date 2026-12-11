@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useChallengeStore, challengeLink } from '../../stores/challenge'
+import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
 const link = computed(() => challengeLink(ch.code))
@@ -18,11 +19,11 @@ async function copy() {
 </script>
 
 <template>
-  <div class="share-box">
-    <p class="room-code">{{ ch.code }}</p>
-    <div class="join-row">
-      <input class="share-link" :value="link" readonly @focus="$event.target.select()" />
-      <button class="btn" @click="copy">{{ copied ? 'Copied!' : 'Copy link' }}</button>
+  <div class="grid gap-2">
+    <p class="my-[0.2rem] text-center text-[2.6rem] font-extrabold tracking-[0.2em] text-brand">{{ ch.code }}</p>
+    <div :class="ui.joinRow">
+      <input :class="[ui.input, 'flex-1 text-[0.85rem]']" :value="link" readonly @focus="$event.target.select()" />
+      <button :class="[ui.btn, 'flex-none']" @click="copy">{{ copied ? 'Copied!' : 'Copy link' }}</button>
     </div>
   </div>
 </template>

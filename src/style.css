@@ -1,113 +1,31 @@
-:root {
-  --ink: #1f2937;
-  --paper: #fffbeb;
-  --teal: #0f766e;
-  --amber: #f59e0b;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: var(--ink);
-}
-* { box-sizing: border-box; }
-html, body, #app { margin: 0; height: 100%; }
-body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b) fixed; }
+@import "tailwindcss";
 
-.btn {
-  font: inherit; font-weight: 600; border: 2px solid var(--ink); border-radius: 999px;
-  padding: 0.6rem 1.2rem; background: #fff; color: var(--ink); cursor: pointer;
+/* The game's colours and font as Tailwind tokens: bg-paper, text-ink, bg-brand, text-urgent, ... */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ink: #1f2937;
+  --color-paper: #fffbeb;
+  --color-brand: #0f766e;
+  --color-brand-dark: #134e4a;
+  --color-accent: #f59e0b;
+  --color-urgent: #b91c1c;
 }
-.btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.icon-btn { border: none; background: #fff; border-radius: 6px; cursor: pointer; padding: 2px 8px; }
-.muted { color: #6b7280; }
-.small { font-size: 0.85rem; }
-.error-text { color: #b91c1c; }
 
-.start { display: grid; place-items: center; min-height: 100%; padding: 1rem; }
-.card {
-  background: var(--paper); border-radius: 20px; padding: 2rem; width: min(420px, 100%);
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
-}
-.card h1 { margin: 0; text-align: center; }
-.card label { display: grid; gap: 0.3rem; font-weight: 600; }
-.card input, .card select { min-width: 0; width: 100%; font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
+@layer base {
+  html, body, #app { height: 100%; }
+  /* Browser-default line height, as before Tailwind (Preflight would make it 1.5). */
+  html { line-height: normal; }
+  body {
+    color: var(--color-ink);
+    background: linear-gradient(160deg, var(--color-brand-dark), var(--color-brand) 50%, var(--color-accent)) fixed;
+  }
+  button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
 
-.play { position: relative; height: 100%; }
-.streetview { position: absolute; inset: 0; z-index: 0; }
-/* Keep overlays above Street View's own canvas layers. */
-.hud, .return-btn, .exit-btn, .guess-panel, .sv-controls { z-index: 2; }
-.exit-btn { position: absolute; top: 12px; right: 12px; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
-.sv-controls { position: absolute; left: 16px; bottom: 36px; display: flex; gap: 6px; }
-.sv-controls .btn { min-width: 44px; height: 44px; font-size: 1.3rem; padding: 0 0.6rem; }
-.hud {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 1.2rem;
-  background: rgb(255 251 235 / 0.92); padding: 0.5rem 1.2rem; border-radius: 999px; font-weight: 700;
+  /*
+   * Google Maps and Street View draw with their own images, SVGs and buttons.
+   * Undo the parts of Preflight that would resize or reflow them: unlayered
+   * Maps styles still win wherever Google sets a value itself.
+   */
+  .gm-style img, .gm-style svg { max-width: none; height: revert-layer; display: inline; }
+  .gm-style button { background-color: revert-layer; }
 }
-.hud .urgent { color: #b91c1c; }
-.return-btn { position: absolute; top: 12px; left: 12px; }
-
-.guess-panel {
-  position: absolute; right: 16px; bottom: 16px; width: 280px; height: 220px;
-  display: flex; flex-direction: column; gap: 8px; transition: width 0.2s, height 0.2s; opacity: 0.85;
-}
-.guess-panel.expanded { width: min(1100px, calc(100vw - 32px)); height: min(800px, calc(100vh - 120px)); opacity: 1; }
-.guess-toolbar { display: flex; justify-content: flex-end; }
-.guess-map-wrap { position: relative; flex: 1; display: flex; }
-.guess-map { flex: 1; border-radius: 12px; overflow: hidden; border: 3px solid var(--paper); }
-.guess-map-cover {
-  position: absolute; inset: 0; border: none; border-radius: 12px; background: transparent; cursor: zoom-in;
-}
-.guess-btn { width: 100%; }
-
-.result { position: relative; height: 100%; }
-.result-map { position: absolute; inset: 0; }
-.result-panel {
-  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(460px, 92vw);
-  background: var(--paper); border-radius: 18px; padding: 1.2rem 1.5rem; text-align: center;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
-}
-.result-panel .big { font-size: 1.6rem; font-weight: 800; margin: 0 0 0.6rem; }
-.bar { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
-.bar > div { height: 100%; background: linear-gradient(90deg, var(--amber), var(--teal)); }
-.summary table { width: 100%; margin: 0.6rem 0 1rem; border-collapse: collapse; }
-.summary td { padding: 0.25rem 0; text-align: left; }
-.summary td.num { text-align: right; font-weight: 700; }
-.row { display: flex; gap: 0.6rem; justify-content: center; }
-
-.overlay {
-  position: fixed; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center;
-  background: rgb(15 118 110 / 0.85); color: #fff; font-size: 1.3rem; font-weight: 700; z-index: 10;
-}
-.overlay.error { background: rgb(127 29 29 / 0.9); }
-
-/* Start screen mode switch */
-.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: #e5e7eb; }
-.mode-tabs button {
-  font: inherit; font-weight: 600; border: none; border-radius: 999px; padding: 0.45rem; background: transparent;
-  color: var(--ink); cursor: pointer;
-}
-.mode-tabs button.on { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
-.note { background: #fef3c7; border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0; }
-
-/* Family challenge */
-.online-box { min-width: 0; min-inline-size: 0; border: 1px solid #d1d5db; border-radius: 12px; padding: 0.7rem 0.9rem 0.9rem; display: grid; gap: 0.7rem; margin: 0; }
-.online-box legend { font-weight: 700; padding: 0 0.3rem; }
-.join-row { display: flex; gap: 0.5rem; }
-.join-row input { flex: 1; min-width: 0; font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
-.code-input { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 700; text-align: center; }
-.room-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.2em; text-align: center; margin: 0.2rem 0; color: var(--teal); }
-.share-box { display: grid; gap: 0.5rem; }
-.share-link { font-size: 0.85rem; }
-.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); vertical-align: middle; }
-.standings-panel { max-height: calc(100vh - 48px); overflow: auto; }
-.standings-panel tr.me td { font-weight: 800; }
-.standings-panel td.small { text-align: right; padding-right: 0.8rem; }
-.round-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 0.8rem; }
-.round-tabs button {
-  font: inherit; font-size: 0.85rem; border: 1px solid #d1d5db; border-radius: 999px; padding: 0.2rem 0.7rem;
-  background: #fff; cursor: pointer;
-}
-.round-tabs button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
-.error-banner {
-  position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; margin: 0;
-  background: #fee2e2; color: #b91c1c; padding: 0.5rem 1rem; border-radius: 10px; font-weight: 600;
-}
-.join-row .btn { flex: none; }

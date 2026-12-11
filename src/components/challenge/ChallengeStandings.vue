@@ -5,6 +5,7 @@ import { createMap, addMarker, addGuessLine, fitTo, COLORS } from '../../lib/map
 import { formatDistance } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
+import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
 const el = ref(null)
@@ -45,11 +46,11 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 </script>
 
 <template>
-  <div class="result">
-    <div ref="el" class="result-map"></div>
-    <section class="result-panel summary standings-panel">
-      <p class="big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
-      <p class="muted small">
+  <div :class="ui.result">
+    <div ref="el" :class="ui.resultMap"></div>
+    <section :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
+      <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
+      <p :class="[ui.muted, ui.small, ui.para]">
         <template v-if="ch.closed">This challenge has closed.</template>
         <template v-else>
           Closes in {{ closesIn }}
@@ -57,35 +58,36 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </template>
       </p>
 
-      <table v-if="ch.standings.length">
-        <tr v-for="(p, i) in ch.standings" :key="p.id" :class="{ me: p.id === ch.uid }">
-          <td>{{ p.total === top ? '🏆' : `${i + 1}.` }}</td>
-          <td><span class="dot" :style="{ background: p.color }"></span> {{ p.name }}</td>
-          <td class="muted small">
+      <table v-if="ch.standings.length" :class="ui.table">
+        <tr v-for="(p, i) in ch.standings" :key="p.id" :class="{ 'font-extrabold': p.id === ch.uid }">
+          <td :class="ui.td">{{ p.total === top ? '🏆' : `${i + 1}.` }}</td>
+          <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> {{ p.name }}</td>
+          <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
             {{ p.rounds[shownRound]?.timedOut ? 'timed out' : formatDistance(p.rounds[shownRound]?.distanceKm ?? 0) }}
           </td>
-          <td class="num">{{ p.total.toLocaleString() }}</td>
+          <td :class="ui.tdNum">{{ p.total.toLocaleString() }}</td>
         </tr>
       </table>
-      <p v-else class="muted">Nobody finished this challenge.</p>
+      <p v-else :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
 
-      <div class="round-tabs">
+      <div class="mb-[0.8rem] flex flex-wrap justify-center gap-1">
         <button
           v-for="(_, i) in ch.locations"
           :key="i"
-          :class="{ on: shownRound === i }"
+          class="rounded-full border px-[0.7rem] py-[0.2rem] text-[0.85rem]"
+          :class="shownRound === i ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white'"
           @click="shownRound = i"
         >
           Round {{ i + 1 }}
         </button>
       </div>
 
-      <details v-if="!ch.closed" class="small">
-        <summary>Share this challenge</summary>
+      <details v-if="!ch.closed" :class="ui.small">
+        <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <div class="row">
-        <button class="btn" @click="ch.close()">Back to menu</button>
+      <div :class="ui.row">
+        <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
     </section>
   </div>

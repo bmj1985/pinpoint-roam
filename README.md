@@ -1,4 +1,4 @@
-# LukeIsNoob
+# Luke is a Noob
 
 A street-view geolocation guessing game built with Vue 3, Vite and Pinia on the Google Maps JavaScript API. You are dropped at a random Google Street View location, you look around, and you pin your guess on a map. Each round is scored by great-circle distance, and a summary map shows every guess at the end.
 

@@ -67,8 +67,8 @@ Setup:
    `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`.
    Without them the tab shows a "not set up yet" note and single player still works.
 2. Publish the database rules after changing them: `npx firebase-tools deploy --only database`.
-3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisnoob.web.app (the earlier addresses, https://pinpoint-roam.web.app and https://pinpoint-roam-8c75f.web.app, still work but no longer get updates).
-4. Add the hosted addresses (`https://lukeisnoob.web.app/*` and `https://lukeisnoob.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
+3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisn00b.web.app (with zeros; earlier addresses such as https://lukeisnoob.web.app still work but no longer get updates).
+4. Add the hosted addresses (`https://lukeisn00b.web.app/*` and `https://lukeisn00b.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
 
 ## Scripts
 

@@ -31,7 +31,7 @@ function play() {
 
 <template>
   <main :class="ui.screen">
-    <div :class="ui.card">
+    <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow]">
       <h1 :class="ui.title">luke is n00b</h1>
       <h2 class="-mt-2 text-center text-lg font-medium text-brand">
         A geolocation game for family and friends

@@ -14,7 +14,7 @@ const finishedCount = computed(() => ch.standings.length)
 
 <template>
   <main :class="ui.screen">
-    <div :class="ui.card">
+    <div :class="[ui.card, ui.cardNarrow]">
       <template v-if="ch.view === 'created'">
         <h1 :class="ui.title">Challenge ready!</h1>
         <p :class="[ui.muted, ui.para]">Send this code or link to the family. It closes in {{ closesIn }}.</p>

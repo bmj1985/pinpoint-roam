@@ -24,7 +24,7 @@ function create() {
     (see <code>.env.example</code>) and a restart of the dev server. Single player still works.
   </p>
   <template v-else>
-    <p :class="[ui.muted, ui.small, ui.para]">
+    <p :class="[ui.muted, ui.small, 'text-center']">
       Everyone plays the same places on their own time. Scores stay hidden until you finish.
     </p>
 
@@ -45,7 +45,7 @@ function create() {
       </div>
     </fieldset>
 
-    <fieldset :class="ui.box">
+    <fieldset :class="[ui.box, 'sm:grid-cols-2']">
       <legend :class="ui.legend">Or start a new challenge</legend>
       <label :class="ui.label">
         Region
@@ -75,11 +75,11 @@ function create() {
           <option value="custom">Custom…</option>
         </select>
       </label>
-      <label v-if="form.window === 'custom'" :class="ui.label">
+      <label v-if="form.window === 'custom'" :class="[ui.label, 'sm:col-span-2']">
         Hours (1 to {{ MAX_WINDOW_HOURS }})
         <input v-model="form.customHours" :class="ui.input" type="number" min="1" :max="MAX_WINDOW_HOURS" />
       </label>
-      <button :class="ui.btn" :disabled="!!ch.busy" @click="create">Create challenge</button>
+      <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>
 
     <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>

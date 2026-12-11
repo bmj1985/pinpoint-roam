@@ -12,7 +12,11 @@ export const ui = {
   svBtn: `${btnWhite} h-11 min-w-11 px-[0.6rem] text-[1.3rem]`,
   /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
   screen: 'grid min-h-full place-items-center p-4',
-  card: 'grid w-full max-w-[420px] grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  /** Card body; pair it with cardNarrow or cardWide for the width. */
+  card: 'grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  cardNarrow: 'max-w-[420px]',
+  /** Family challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
+  cardWide: 'max-w-[600px]',
   title: 'text-center text-[2rem] font-bold',
   /** Paragraph with the browser's default spacing above and below. */
   para: 'my-[1em]',

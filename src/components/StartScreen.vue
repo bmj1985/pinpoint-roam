@@ -32,7 +32,10 @@ function play() {
 <template>
   <main :class="ui.screen">
     <div :class="ui.card">
-      <h1 :class="ui.title">luke is the n00b of all n00bs</h1>
+      <h1 :class="ui.title">luke is n00b</h1>
+      <h2 class="-mt-2 text-center text-lg font-medium text-brand">
+        A geolocation game for family and friends
+      </h2>
       <p :class="[ui.muted, ui.para]">
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.

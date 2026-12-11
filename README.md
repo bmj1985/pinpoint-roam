@@ -48,6 +48,28 @@ Prices from the [Google Maps Platform pricing page](https://developers.google.co
 
 Street View is the limit, at roughly 1,000 five-round games a month, or about 33 games a day, before anything is billed. Family play should cost $0, and the daily quota cap above makes an accidental bill impossible.
 
+## Family challenge
+
+The **Family challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `?c=CODE` link, and everyone plays the same locations on their own time. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
+
+It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with anonymous sign-in and the Realtime Database.
+
+| Piece | File | Role |
+|---|---|---|
+| Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and signs players in anonymously. |
+| Challenge store | `src/stores/challenge.js` | Creates and opens challenges, saves each round as it is played, and mirrors the leaderboard live. |
+| Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |
+| Security rules | `database.rules.json` | Challenges can't be changed once created; each player writes only their own result, only before closing and only until they finish. |
+
+Setup:
+
+1. Add the web app settings to `.env.local` (Firebase console, Project settings, Your apps). They are listed in `.env.example`:
+   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`.
+   Without them the tab shows a "not set up yet" note and single player still works.
+2. Publish the database rules after changing them: `npx firebase-tools deploy --only database`.
+3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://pinpoint-roam-8c75f.web.app.
+4. Add the hosted addresses (`https://pinpoint-roam-8c75f.web.app/*` and `https://pinpoint-roam-8c75f.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
+
 ## Scripts
 
 - `npm run dev` starts the dev server with hot reload.

@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
+import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
 const form = reactive({ code: '', region: 'world', rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
@@ -18,67 +19,69 @@ function create() {
 </script>
 
 <template>
-  <p v-if="!ch.firebaseConfigured" class="note">
+  <p v-if="!ch.firebaseConfigured" :class="ui.note">
     Family challenges aren't set up yet. They need the Firebase settings in <code>.env.local</code>
     (see <code>.env.example</code>) and a restart of the dev server. Single player still works.
   </p>
   <template v-else>
-    <p class="muted small">
+    <p :class="[ui.muted, ui.small, ui.para]">
       Everyone plays the same places on their own time. Scores stay hidden until you finish.
     </p>
 
-    <fieldset class="online-box">
-      <legend>Got a code?</legend>
-      <div class="join-row">
+    <fieldset :class="ui.box">
+      <legend :class="ui.legend">Got a code?</legend>
+      <div :class="ui.joinRow">
         <input
           v-model="form.code"
-          class="code-input"
+          :class="[ui.input, ui.codeInput]"
           placeholder="CODE"
           :maxlength="CODE_LENGTH"
           autocapitalize="characters"
           @keyup.enter="codeReady && ch.open(form.code)"
         />
-        <button class="btn primary" :disabled="!!ch.busy || !codeReady" @click="ch.open(form.code)">Open</button>
+        <button :class="[ui.btnPrimary, 'flex-none']" :disabled="!!ch.busy || !codeReady" @click="ch.open(form.code)">
+          Open
+        </button>
       </div>
     </fieldset>
 
-    <fieldset class="online-box">
-      <legend>Or start a new challenge</legend>
-      <label>
+    <fieldset :class="ui.box">
+      <legend :class="ui.legend">Or start a new challenge</legend>
+      <label :class="ui.label">
         Region
-        <select v-model="form.region">
+        <select v-model="form.region" :class="ui.input">
           <option v-for="(r, key) in REGIONS" :key="key" :value="key">{{ r.label }}</option>
         </select>
       </label>
-      <label>
+      <label :class="ui.label">
         Rounds
-        <select v-model="form.rounds">
+        <select v-model="form.rounds" :class="ui.input">
           <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
         </select>
       </label>
-      <label>
+      <label :class="ui.label">
         Time per round
-        <select v-model="form.timeLimit">
+        <select v-model="form.timeLimit" :class="ui.input">
           <option :value="0">No limit</option>
           <option :value="60">1 minute</option>
           <option :value="120">2 minutes</option>
           <option :value="300">5 minutes</option>
         </select>
       </label>
-      <label>
+      <label :class="ui.label">
         Open for
-        <select v-model="form.window">
+        <select v-model="form.window" :class="ui.input">
           <option v-for="h in [1, 3, 6, 12, 24]" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
           <option value="custom">Custom…</option>
         </select>
       </label>
-      <label v-if="form.window === 'custom'">
+      <label v-if="form.window === 'custom'" :class="ui.label">
         Hours (1 to {{ MAX_WINDOW_HOURS }})
-        <input v-model="form.customHours" type="number" min="1" :max="MAX_WINDOW_HOURS" />
+        <input v-model="form.customHours" :class="ui.input" type="number" min="1" :max="MAX_WINDOW_HOURS" />
       </label>
-      <button class="btn" :disabled="!!ch.busy" @click="create">Create challenge</button>
+      <button :class="ui.btn" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>
 
-    <p v-if="ch.error" class="error-text">{{ ch.error }}</p>
+    <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>
   </template>
 </template>

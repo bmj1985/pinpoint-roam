@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { createMap, addMarker, addGuessLine, fitTo, COLORS } from '../lib/mapHelpers'
 import { formatDistance } from '../lib/geo'
+import { ui } from '../lib/ui'
 
 const game = useGameStore()
 const el = ref(null)
@@ -25,24 +26,24 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="result">
-    <div ref="el" class="result-map"></div>
-    <section class="result-panel summary">
-      <p class="big">
+  <div :class="ui.result">
+    <div ref="el" :class="ui.resultMap"></div>
+    <section :class="ui.resultPanel">
+      <p :class="ui.big">
         {{ game.settings.player ? `${game.settings.player}: ` : '' }}{{ game.totalScore.toLocaleString() }}
-        <span class="muted">/ {{ game.maxScore.toLocaleString() }}</span>
+        <span :class="ui.muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
-      <p class="muted">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
-      <table>
+      <p :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
+      <table :class="ui.table">
         <tr v-for="(r, i) in game.rounds" :key="i">
-          <td>Round {{ i + 1 }}</td>
-          <td>{{ r.guess ? formatDistance(r.distanceKm) : 'No guess' }}</td>
-          <td class="num">{{ r.score.toLocaleString() }}</td>
+          <td :class="ui.td">Round {{ i + 1 }}</td>
+          <td :class="ui.td">{{ r.guess ? formatDistance(r.distanceKm) : 'No guess' }}</td>
+          <td :class="ui.tdNum">{{ r.score.toLocaleString() }}</td>
         </tr>
       </table>
-      <div class="row">
-        <button class="btn primary" @click="game.startGame()">Play again</button>
-        <button class="btn" @click="game.reset()">Menu</button>
+      <div :class="ui.row">
+        <button :class="ui.btnPrimary" @click="game.startGame()">Play again</button>
+        <button :class="ui.btn" @click="game.reset()">Menu</button>
       </div>
     </section>
   </div>

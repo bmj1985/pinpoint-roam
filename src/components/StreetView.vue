@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { loadGoogleMaps } from '../lib/googleMaps'
+import { ui } from '../lib/ui'
 
 const props = defineProps({ panoId: { type: String, required: true } })
 const el = ref(null)
@@ -63,12 +64,12 @@ defineExpose({ returnToStart })
 </script>
 
 <template>
-  <div ref="el" class="streetview"></div>
-  <div class="sv-controls" role="toolbar" aria-label="Street View controls">
-    <button class="btn" title="Turn left" @click="turn(-TURN_STEP)">↺</button>
-    <button class="btn" title="Turn right" @click="turn(TURN_STEP)">↻</button>
-    <button class="btn" title="Zoom in" @click="zoomBy(1)">＋</button>
-    <button class="btn" title="Zoom out" @click="zoomBy(-1)">－</button>
-    <button class="btn" title="Level the view and reset zoom" @click="resetView">⊙</button>
+  <div ref="el" class="absolute inset-0 z-0"></div>
+  <div class="absolute bottom-9 left-4 z-2 flex gap-1.5" role="toolbar" aria-label="Street View controls">
+    <button :class="ui.svBtn" title="Turn left" @click="turn(-TURN_STEP)">↺</button>
+    <button :class="ui.svBtn" title="Turn right" @click="turn(TURN_STEP)">↻</button>
+    <button :class="ui.svBtn" title="Zoom in" @click="zoomBy(1)">＋</button>
+    <button :class="ui.svBtn" title="Zoom out" @click="zoomBy(-1)">－</button>
+    <button :class="ui.svBtn" title="Level the view and reset zoom" @click="resetView">⊙</button>
   </div>
 </template>

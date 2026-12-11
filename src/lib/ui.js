@@ -1,0 +1,58 @@
+// Tailwind class strings shared by several components, so buttons, cards and
+// fields look the same everywhere. Tailwind picks these up from this file.
+
+const btnLook = 'rounded-full border-2 font-semibold disabled:cursor-not-allowed disabled:opacity-55'
+const btnWhite = `${btnLook} border-ink bg-white text-ink`
+const btnPad = 'px-[1.2rem] py-[0.6rem]'
+
+export const ui = {
+  btn: `${btnWhite} ${btnPad}`,
+  btnPrimary: `${btnLook} ${btnPad} border-brand bg-brand text-white`,
+  /** Square Street View control button. */
+  svBtn: `${btnWhite} h-11 min-w-11 px-[0.6rem] text-[1.3rem]`,
+  /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
+  screen: 'grid min-h-full place-items-center p-4',
+  card: 'grid w-full max-w-[420px] grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  title: 'text-center text-[2rem] font-bold',
+  /** Paragraph with the browser's default spacing above and below. */
+  para: 'my-[1em]',
+  muted: 'text-[#6b7280]',
+  small: 'text-[0.85rem]',
+  errorText: 'my-[1em] text-urgent',
+  note: 'rounded-[10px] bg-[#fef3c7] px-[0.9rem] py-[0.7rem]',
+  tabs: 'grid grid-cols-2 gap-1 rounded-full bg-[#e5e7eb] p-1',
+  tab: 'rounded-full p-[0.45rem] font-semibold text-ink',
+  tabOn: 'bg-white shadow-[0_1px_3px_rgb(0_0_0/0.2)]',
+  label: 'grid gap-[0.3rem] font-semibold',
+  input: 'w-full min-w-0 rounded-lg border border-[#d1d5db] bg-white p-2',
+  /** fieldset box on the challenge menu; min-w-0 stops Firefox stretching the card. */
+  box: 'grid min-w-0 gap-[0.7rem] rounded-xl border border-[#d1d5db] px-[0.9rem] pt-[0.7rem] pb-[0.9rem]',
+  legend: 'px-[0.3rem] font-bold',
+  joinRow: 'flex gap-2',
+  codeInput: 'flex-1 text-center font-bold tracking-[0.3em] uppercase',
+
+  // Play screen overlays sit above Street View (z-2).
+  play: 'relative h-full',
+  hud: 'absolute top-3 left-1/2 z-2 flex -translate-x-1/2 gap-[1.2rem] rounded-full bg-paper/92 px-[1.2rem] py-2 font-bold',
+  returnBtn: `${btnWhite} ${btnPad} absolute top-3 left-3 z-2`,
+  exitBtn: `${btnWhite} absolute top-3 right-3 z-2 px-[0.8rem] py-[0.35rem] text-[0.9rem]`,
+
+  // Result and summary screens.
+  result: 'relative h-full',
+  resultMap: 'absolute inset-0',
+  resultPanel:
+    'absolute bottom-6 left-1/2 w-[min(460px,92vw)] -translate-x-1/2 rounded-[18px] bg-paper px-6 py-[1.2rem] text-center shadow-[0_10px_30px_rgb(0_0_0/0.3)]',
+  big: 'mb-[0.6rem] text-[1.6rem] font-extrabold',
+  bar: 'h-2.5 overflow-hidden rounded-full bg-[#e5e7eb]',
+  barFill: 'h-full bg-linear-to-r from-accent to-brand',
+  table: 'mt-[0.6rem] mb-4 w-full',
+  td: 'py-1 text-left',
+  tdNum: 'py-1 text-right font-bold',
+  row: 'flex justify-center gap-[0.6rem]',
+  dot: 'inline-block size-3 rounded-full border-2 border-ink align-middle',
+
+  overlay:
+    'fixed inset-0 z-10 grid place-content-center gap-4 bg-brand/85 text-center text-[1.3rem] font-bold text-white',
+  overlayError:
+    'fixed inset-0 z-10 grid place-content-center gap-4 bg-[rgb(127_29_29/0.9)] text-center text-[1.3rem] font-bold text-white',
+}

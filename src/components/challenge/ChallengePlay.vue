@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import StreetView from '../StreetView.vue'
 import GuessMap from '../GuessMap.vue'
+import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
 const streetView = ref(null)
@@ -38,16 +39,21 @@ function exitGame() {
 </script>
 
 <template>
-  <div class="play">
+  <div :class="ui.play">
     <StreetView v-if="location" ref="streetView" :pano-id="location.panoId" />
-    <header class="hud">
+    <header :class="ui.hud">
       <span>Round {{ ch.roundIndex + 1 }} / {{ ch.settings.rounds }}</span>
       <span>Score {{ (ch.myResult?.total ?? 0).toLocaleString() }}</span>
-      <span v-if="clock" :class="{ urgent: remaining <= 10 }">⏱ {{ clock }}</span>
+      <span v-if="clock" :class="{ 'text-urgent': remaining <= 10 }">⏱ {{ clock }}</span>
     </header>
-    <button class="btn return-btn" title="Return to start" @click="streetView?.returnToStart()">⟲ Start point</button>
-    <button class="btn exit-btn" title="Leave game" @click="exitGame">✕ Exit</button>
+    <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲ Start point</button>
+    <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕ Exit</button>
     <GuessMap @guess="ch.submitGuess" />
-    <p v-if="ch.error" class="error-banner">{{ ch.error }}</p>
+    <p
+      v-if="ch.error"
+      class="absolute top-16 left-1/2 z-3 -translate-x-1/2 rounded-[10px] bg-[#fee2e2] px-4 py-2 font-semibold text-urgent"
+    >
+      {{ ch.error }}
+    </p>
   </div>
 </template>

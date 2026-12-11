@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { createMap, addMarker, addGuessLine, fitTo, COLORS } from '../../lib/mapHelpers'
 import { formatDistance, MAX_ROUND_SCORE } from '../../lib/geo'
+import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
 const el = ref(null)
@@ -26,19 +27,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="result">
-    <div ref="el" class="result-map"></div>
-    <section class="result-panel">
-      <p class="big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
-      <div class="bar"><div :style="{ width: (round.score / MAX_ROUND_SCORE) * 100 + '%' }"></div></div>
-      <p>
+  <div :class="ui.result">
+    <div ref="el" :class="ui.resultMap"></div>
+    <section :class="ui.resultPanel">
+      <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
+      <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / MAX_ROUND_SCORE) * 100 + '%' }"></div></div>
+      <p :class="ui.para">
         Round {{ index + 1 }} / {{ ch.settings.rounds }} · {{ round.score.toLocaleString() }} points ·
         total {{ (ch.myResult?.total ?? 0).toLocaleString() }}
       </p>
-      <button class="btn primary" @click="ch.nextRound()">
+      <button :class="ui.btnPrimary" @click="ch.nextRound()">
         {{ ch.allRoundsPlayed ? 'See the leaderboard' : 'Next round' }}
       </button>
-      <p v-if="ch.error" class="error-text">{{ ch.error }}</p>
+      <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>
     </section>
   </div>
 </template>

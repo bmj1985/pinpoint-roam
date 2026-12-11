@@ -31,7 +31,9 @@ body { background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b); }
 .card input, .card select { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #d1d5db; }
 
 .play { position: relative; height: 100%; }
-.streetview { position: absolute; inset: 0; }
+.streetview { position: absolute; inset: 0; z-index: 0; }
+/* Keep overlays above Street View's own canvas layers. */
+.hud, .return-btn, .guess-panel { z-index: 2; }
 .hud {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 1.2rem;
   background: rgb(255 251 235 / 0.92); padding: 0.5rem 1.2rem; border-radius: 999px; font-weight: 700;

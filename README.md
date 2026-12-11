@@ -1,6 +1,6 @@
 # Pinpoint Roam
 
-A street-view geolocation guessing game built with Vue 3, Vite and Pinia on the Google Maps JavaScript API. You are dropped at a random Google Street View location, you look around, and you pin your guess on a map. Each round is scored by great-circle distance, and a summary map shows every guess at the end.
+A street-view geolocation guessing game built with Vue 3, Vite and Pinia on the Google Maps JavaScript API. You are dropped at a random Google Street View location, you look around, and you pin your guess on a map. Each round's score is how many kilometres your guess was from the real spot, rounds add up, and the lowest total wins. A summary map shows every guess at the end.
 
 ## Quick start
 
@@ -20,7 +20,7 @@ npm run dev                  # opens http://localhost:5173
 | Location finder | `src/lib/randomPanorama.js`, `src/lib/regions.js` | Samples a random point inside weighted regions with good coverage, then asks `StreetViewService` for the nearest official Google outdoor panorama within 50 km, retrying up to 25 times. |
 | Script loader | `src/lib/googleMaps.js` | Loads the Maps JavaScript API once with `loading=async`, then pulls libraries with `importLibrary`. |
 | Map helpers | `src/lib/mapHelpers.js` | Creates maps, coloured advanced markers and the dashed geodesic guess line. |
-| Scoring | `src/lib/geo.js` | Haversine distance and a 5,000-point exponential score (`5000 * e^(-km / 2000)`). |
+| Scoring | `src/lib/geo.js` | Haversine distance in km is the score; a timed-out round adds a 20,000 km penalty. |
 | Screens | `src/components/*.vue` | `StartScreen`, `PlayScreen` (Street View, HUD, timer, guess map), `RoundResult` and `GameSummary`. |
 
 Street View is shown with road labels and the address box turned off so the answer isn't given away.

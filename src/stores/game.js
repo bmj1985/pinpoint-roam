@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { haversineKm, scoreForDistance, MAX_ROUND_SCORE } from '../lib/geo'
+import { haversineKm, scoreForDistance, MISSED_ROUND_KM } from '../lib/geo'
 
-const BEST_KEY = 'pinpoint-roam:best'
+// Best = lowest total km. New key so old points-based scores are ignored.
+const BEST_KEY = 'pinpoint-roam:best-km'
 
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
@@ -20,10 +21,9 @@ export const useGameStore = defineStore('game', () => {
 
   const currentRound = computed(() => rounds.value[currentIndex.value])
   const totalScore = computed(() => rounds.value.reduce((s, r) => s + (r.score ?? 0), 0))
-  const maxScore = computed(() => settings.value.rounds * MAX_ROUND_SCORE)
   const isLastRound = computed(() => currentIndex.value >= settings.value.rounds - 1)
   const bestKey = computed(() => `${settings.value.region}:${settings.value.rounds}`)
-  const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
+  const bestScore = computed(() => bestScores.value[bestKey.value] ?? null)
 
   function prefetchNext() {
     nextLocationPromise = findRandomPanorama(settings.value.region)
@@ -61,7 +61,7 @@ export const useGameStore = defineStore('game', () => {
     if (!round || phase.value !== 'playing') return
     round.guess = guess
     round.distanceKm = guess ? haversineKm(guess, round.location) : null
-    round.score = guess ? scoreForDistance(round.distanceKm) : 0
+    round.score = guess ? scoreForDistance(round.distanceKm) : MISSED_ROUND_KM
     phase.value = 'result'
     if (!isLastRound.value) prefetchNext()
   }
@@ -76,7 +76,7 @@ export const useGameStore = defineStore('game', () => {
 
   function finishGame() {
     phase.value = 'summary'
-    if (totalScore.value > bestScore.value) {
+    if (bestScore.value == null || totalScore.value < bestScore.value) {
       bestScores.value = { ...bestScores.value, [bestKey.value]: totalScore.value }
       localStorage.setItem(BEST_KEY, JSON.stringify(bestScores.value))
     }
@@ -92,7 +92,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     phase, settings, rounds, currentIndex, loading, error,
-    currentRound, totalScore, maxScore, isLastRound, bestScore,
+    currentRound, totalScore, isLastRound, bestScore,
     startGame, submitGuess, nextRound, reset,
   }
 })

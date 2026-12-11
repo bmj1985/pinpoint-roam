@@ -12,16 +12,15 @@ export function haversineKm(a, b) {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
-export const MAX_ROUND_SCORE = 5000
-
 /**
- * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
- * earns roughly a third, and anything near the antipode earns close to zero.
- * Guesses within 25 m are treated as perfect.
+ * Kilometres added to your total when a round times out with no guess.
+ * It is roughly half the Earth's circumference, the farthest a guess can be.
  */
-export function scoreForDistance(km, scaleKm = 2000) {
-  if (km <= 0.025) return MAX_ROUND_SCORE
-  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / scaleKm))
+export const MISSED_ROUND_KM = 20000
+
+/** A round's score is simply its distance in km; lower is better. */
+export function scoreForDistance(km) {
+  return km
 }
 
 export function formatDistance(km) {

@@ -32,7 +32,7 @@ function play() {
 <template>
   <main :class="ui.screen">
     <div :class="ui.card">
-      <h1 :class="ui.title">luke is the no0b of all nuuuubs</h1>
+      <h1 :class="ui.title">luke is the n00b of all n00bs</h1>
       <p :class="[ui.muted, ui.para]">
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.
@@ -61,7 +61,12 @@ function play() {
       <template v-else>
         <label :class="ui.label">
           Player name
-          <input :class="ui.input" v-model="form.player" placeholder="Optional" maxlength="20" />
+          <input
+            :class="ui.input"
+            v-model="form.player"
+            placeholder="Optional"
+            maxlength="20"
+          />
         </label>
         <label :class="ui.label">
           Region

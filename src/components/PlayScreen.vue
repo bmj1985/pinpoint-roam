@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import StreetView from './StreetView.vue'
 import GuessMap from './GuessMap.vue'
-import { formatDistance } from '../lib/geo'
 
 const game = useGameStore()
 const streetView = ref(null)
@@ -39,7 +38,7 @@ const clock = computed(() => {
     <StreetView ref="streetView" :pano-id="game.currentRound.location.panoId" />
     <header class="hud">
       <span>Round {{ game.currentIndex + 1 }} / {{ game.settings.rounds }}</span>
-      <span>Total {{ formatDistance(game.totalScore) }}</span>
+      <span>Score {{ game.totalScore.toLocaleString() }}</span>
       <span v-if="clock" :class="{ urgent: remaining <= 10 }">⏱ {{ clock }}</span>
     </header>
     <button class="btn return-btn" title="Return to start" @click="streetView?.returnToStart()">⟲ Start point</button>

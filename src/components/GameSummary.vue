@@ -29,15 +29,15 @@ onMounted(async () => {
     <div ref="el" class="result-map"></div>
     <section class="result-panel summary">
       <p class="big">
-        {{ game.settings.player ? `${game.settings.player}: ` : '' }}{{ formatDistance(game.totalScore) }}
-        <span class="muted">total</span>
+        {{ game.settings.player ? `${game.settings.player}: ` : '' }}{{ game.totalScore.toLocaleString() }}
+        <span class="muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
-      <p class="muted">Lowest total on this device: {{ formatDistance(game.bestScore) }} · lower wins</p>
+      <p class="muted">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
       <table>
         <tr v-for="(r, i) in game.rounds" :key="i">
           <td>Round {{ i + 1 }}</td>
-          <td>{{ r.guess ? '' : 'No guess (penalty)' }}</td>
-          <td class="num">{{ formatDistance(r.score) }}</td>
+          <td>{{ r.guess ? formatDistance(r.distanceKm) : 'No guess' }}</td>
+          <td class="num">{{ r.score.toLocaleString() }}</td>
         </tr>
       </table>
       <div class="row">

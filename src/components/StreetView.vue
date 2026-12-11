@@ -8,7 +8,10 @@ let panorama
 
 onMounted(async () => {
   const maps = await loadGoogleMaps()
-  const { StreetViewPanorama } = await maps.importLibrary('streetView')
+  const [{ StreetViewPanorama }, { ControlPosition }] = await Promise.all([
+    maps.importLibrary('streetView'),
+    maps.importLibrary('core'),
+  ])
   panorama = new StreetViewPanorama(el.value, {
     pano: props.panoId,
     pov: { heading: Math.random() * 360, pitch: 0 },
@@ -21,10 +24,35 @@ onMounted(async () => {
     motionTrackingControl: false,
     enableCloseButton: false,
     linksControl: true,
+    // The compass sits on the left so the guess map (bottom right) never covers it.
     panControl: true,
-    zoomControl: true,
+    panControlOptions: { position: ControlPosition.LEFT_CENTER },
+    // Zoom is handled by the larger buttons in the control bar below.
+    zoomControl: false,
   })
 })
+
+const TURN_STEP = 45
+
+/** Rotates the view left (negative) or right (positive) by `degrees`. */
+function turn(degrees) {
+  if (!panorama) return
+  const pov = panorama.getPov()
+  panorama.setPov({ ...pov, heading: (pov.heading + degrees + 360) % 360 })
+}
+
+/** Changes the zoom level by `delta`, clamped to Street View's 0 to 4 range. */
+function zoomBy(delta) {
+  if (!panorama) return
+  panorama.setZoom(Math.min(4, Math.max(0, (panorama.getZoom() ?? 0) + delta)))
+}
+
+/** Levels the camera back to the horizon at the default zoom. */
+function resetView() {
+  if (!panorama) return
+  panorama.setPov({ ...panorama.getPov(), pitch: 0 })
+  panorama.setZoom(0)
+}
 
 /** Jumps back to the panorama the round started at. */
 function returnToStart() {
@@ -36,4 +64,11 @@ defineExpose({ returnToStart })
 
 <template>
   <div ref="el" class="streetview"></div>
+  <div class="sv-controls" role="toolbar" aria-label="Street View controls">
+    <button class="btn" title="Turn left" @click="turn(-TURN_STEP)">↺</button>
+    <button class="btn" title="Turn right" @click="turn(TURN_STEP)">↻</button>
+    <button class="btn" title="Zoom in" @click="zoomBy(1)">＋</button>
+    <button class="btn" title="Zoom out" @click="zoomBy(-1)">－</button>
+    <button class="btn" title="Level the view and reset zoom" @click="resetView">⊙</button>
+  </div>
 </template>

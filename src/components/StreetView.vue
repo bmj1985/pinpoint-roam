@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { loadGoogleMaps } from '../lib/googleMaps'
 import { ui } from '../lib/ui'
+import { compact } from '../lib/compact'
 
 const props = defineProps({ panoId: { type: String, required: true } })
 const el = ref(null)
@@ -26,7 +27,7 @@ onMounted(async () => {
     enableCloseButton: false,
     linksControl: true,
     // The compass sits on the left so the guess map (bottom right) never covers it.
-    panControl: true,
+    panControl: !compact.value,
     panControlOptions: { position: ControlPosition.LEFT_CENTER },
     // Zoom is handled by the larger buttons in the control bar below.
     zoomControl: false,
@@ -65,11 +66,16 @@ defineExpose({ returnToStart })
 
 <template>
   <div ref="el" class="absolute inset-0 z-0"></div>
-  <div class="absolute bottom-9 left-4 z-2 flex gap-1.5" role="toolbar" aria-label="Street View controls">
+  <!-- On phones the buttons stack up the left edge, clear of the map button; pinch zooms on touch screens. -->
+  <div
+    class="absolute bottom-9 left-4 z-2 flex gap-1.5 compact:bottom-[max(2.25rem,env(safe-area-inset-bottom))] compact:left-[max(0.75rem,env(safe-area-inset-left))] compact:flex-col short:flex-row"
+    role="toolbar"
+    aria-label="Street View controls"
+  >
     <button :class="ui.svBtn" title="Turn left" @click="turn(-TURN_STEP)">↺</button>
     <button :class="ui.svBtn" title="Turn right" @click="turn(TURN_STEP)">↻</button>
-    <button :class="ui.svBtn" title="Zoom in" @click="zoomBy(1)">＋</button>
-    <button :class="ui.svBtn" title="Zoom out" @click="zoomBy(-1)">－</button>
+    <button :class="[ui.svBtn, 'pointer-coarse:hidden']" title="Zoom in" @click="zoomBy(1)">＋</button>
+    <button :class="[ui.svBtn, 'pointer-coarse:hidden']" title="Zoom out" @click="zoomBy(-1)">－</button>
     <button :class="ui.svBtn" title="Level the view and reset zoom" @click="resetView">⊙</button>
   </div>
 </template>

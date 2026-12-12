@@ -2,17 +2,22 @@
   "rules": {
     "challenges": {
       "$code": {
-        ".read": "auth != null",
-        ".write": "auth != null && !data.exists() && newData.child('createdBy').val() === auth.uid",
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.child('createdBy').val() === auth.uid",
         ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations'])",
         "closesAt": {
           ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 7 * 24 * 60 * 60 * 1000 + 60000"
         },
         "results": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && now < root.child('challenges').child($code).child('closesAt').val() && !data.child('finishedAt').exists()",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && now < root.child('challenges').child($code).child('closesAt').val() && !data.child('finishedAt').exists()",
             ".validate": "newData.hasChildren(['name', 'total'])",
-            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+            "name": {
+              ".validate": "newData.isString() && ((auth.token.name != null && newData.val() === auth.token.name) || (auth.token.name == null && newData.val() === 'Player'))"
+            },
+            "photoURL": {
+              ".validate": "newData.isString() && newData.val() === auth.token.picture"
+            },
             "total": { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "rounds": {
               "$round": {

@@ -6,6 +6,7 @@ import { formatDistance } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
 import { ui } from '../../lib/ui'
+import PlayerBadge from '../account/PlayerBadge.vue'
 
 const ch = useChallengeStore()
 const el = ref(null)
@@ -31,7 +32,7 @@ async function draw() {
     if (!g || g.timedOut) continue
     const guess = { lat: g.lat, lng: g.lng }
     points.push(guess)
-    drawn.push(await addMarker(map, guess, { color: p.color, label: p.name.slice(0, 1).toUpperCase(), title: p.name }))
+    drawn.push(await addMarker(map, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
     drawn.push(await addGuessLine(map, guess, answer))
   }
   await fitTo(map, points)
@@ -61,7 +62,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       <table v-if="ch.standings.length" :class="ui.table">
         <tr v-for="(p, i) in ch.standings" :key="p.id" :class="{ 'font-extrabold': p.id === ch.uid }">
           <td :class="ui.td">{{ p.total === top ? '🏆' : `${i + 1}.` }}</td>
-          <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> {{ p.name }}</td>
+          <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
           <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
             {{ p.rounds[shownRound]?.timedOut ? 'timed out' : formatDistance(p.rounds[shownRound]?.distanceKm ?? 0) }}
           </td>
@@ -69,6 +70,13 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </tr>
       </table>
       <p v-else :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
+
+      <div v-if="ch.stillPlaying.length && !ch.closed" class="mb-[0.8rem]">
+        <p :class="[ui.muted, ui.small]">Still playing:</p>
+        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.9rem]">
+          <PlayerBadge v-for="p in ch.stillPlaying" :key="p.id" :name="p.name" :photo-u-r-l="p.photoURL" />
+        </div>
+      </div>
 
       <div class="mb-[0.8rem] flex flex-wrap justify-center gap-1">
         <button

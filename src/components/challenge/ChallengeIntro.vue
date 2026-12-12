@@ -1,13 +1,14 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
 import { ui } from '../../lib/ui'
+import AccountBar from '../account/AccountBar.vue'
+import PlayerBadge from '../account/PlayerBadge.vue'
 
 const ch = useChallengeStore()
-const name = ref(ch.myResult?.name ?? ch.savedName)
 const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
 const finishedCount = computed(() => ch.standings.length)
 </script>
@@ -38,17 +39,17 @@ const finishedCount = computed(() => ch.standings.length)
         <p v-if="ch.myResult" :class="ui.note">
           You're partway through: {{ ch.myRounds.length }} of {{ ch.settings.rounds }} rounds played.
         </p>
-        <label :class="ui.label">
-          Your name
-          <input
-            v-model="name"
-            :class="ui.input"
-            placeholder="Shown on the leaderboard"
-            maxlength="20"
-            @keyup.enter="ch.start(name)"
-          />
-        </label>
-        <button :class="ui.btnPrimary" :disabled="!!ch.busy || !name.trim()" @click="ch.start(name)">
+        <div v-if="ch.players.length" :class="ui.box">
+          <p :class="[ui.small, 'font-semibold']">Who's playing</p>
+          <ul class="grid gap-1">
+            <li v-for="p in ch.players" :key="p.id" class="flex items-center justify-between gap-2 text-[0.9rem]">
+              <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+              <span :class="[ui.muted, ui.small]">{{ p.finished ? 'finished' : 'playing' }}</span>
+            </li>
+          </ul>
+        </div>
+        <AccountBar />
+        <button :class="ui.btnPrimary" :disabled="!!ch.busy || !ch.uid" @click="ch.start()">
           {{ ch.myResult ? 'Carry on' : 'Start' }}
         </button>
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>

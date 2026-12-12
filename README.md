@@ -52,11 +52,11 @@ Street View is the limit, at roughly 1,000 five-round games a month, or about 33
 
 The **Family challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `?c=CODE` link, and everyone plays the same locations on their own time. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
 
-It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with anonymous sign-in and the Realtime Database.
+It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google sign-in and the Realtime Database. Family challenges need a Google account, so each person has one entry on every device and appears under their Google name and photo.
 
 | Piece | File | Role |
 |---|---|---|
-| Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and signs players in anonymously. |
+| Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. |
 | Challenge store | `src/stores/challenge.js` | Creates and opens challenges, saves each round as it is played, and mirrors the leaderboard live. |
 | Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |
 | Security rules | `database.rules.json` | Challenges can't be changed once created; each player writes only their own result, only before closing and only until they finish. |
@@ -65,9 +65,10 @@ Setup:
 
 1. Add the web app settings to `.env.local` (Firebase console, Project settings, Your apps). They are listed in `.env.example`:
    `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`.
+   Set `VITE_FIREBASE_AUTH_DOMAIN=lukeisn00b.web.app`, so Google's sign-in screen names the game's own address. That address must be in Firebase Auth's authorized domains, and `https://lukeisn00b.web.app/__/auth/handler` must be an authorized redirect URI on the project's OAuth web client in Google Cloud.
    Without them the tab shows a "not set up yet" note and single player still works.
 2. Publish the database rules after changing them: `npx firebase-tools deploy --only database`.
-3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisn00b.web.app (with zeros; earlier addresses such as https://lukeisnoob.web.app still work but no longer get updates).
+3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisn00b.web.app (with zeros; the earlier addresses are switched off).
 4. Add the hosted addresses (`https://lukeisn00b.web.app/*` and `https://lukeisn00b.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
 
 ## Scripts

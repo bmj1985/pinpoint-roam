@@ -1,14 +1,13 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
-import { ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
+import { currentUser, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { haversineKm, scoreForDistance, MAX_ROUND_SCORE } from '../lib/geo'
 
 // No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 5
-const NAME_KEY = 'pinpoint-roam:name'
 const HOUR_MS = 3_600_000
 export const MAX_WINDOW_HOURS = 168
 
@@ -40,14 +39,16 @@ const asList = (v) => (Array.isArray(v) ? v : Object.values(v ?? {}))
 
 export const useChallengeStore = defineStore('challenge', () => {
   const code = ref('')
-  const uid = ref('')
+  /** Results are keyed by the Google account, so a player has one entry on every device. */
+  const uid = computed(() => currentUser.value?.uid ?? '')
+  /** A code from a shared link, waiting for the player to sign in. */
+  const pendingCode = ref('')
   const challenge = ref(null)
   const serverOffset = ref(0)
   const now = ref(Date.now())
   const busy = ref('') // the reason, shown in the loading overlay
   const error = ref('')
   const justCreated = ref(false)
-  const savedName = ref(localStorage.getItem(NAME_KEY) ?? '')
 
   let unsubscribers = []
   let clock = null
@@ -89,6 +90,12 @@ export const useChallengeStore = defineStore('challenge', () => {
       .sort((a, b) => b.total - a.total),
   )
   const stillPlaying = computed(() => allResults.value.filter((r) => !r.finishedAt))
+  /** Everyone who has started, in the order they started: who's playing, without scores. */
+  const players = computed(() =>
+    [...allResults.value]
+      .sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0))
+      .map(({ id, name, photoURL, finishedAt }) => ({ id, name, photoURL, finished: Boolean(finishedAt) })),
+  )
 
   const challengeRef = (path = '') => dbRef(getDb(), `challenges/${code.value}${path ? `/${path}` : ''}`)
   const myRef = () => challengeRef(`results/${uid.value}`)
@@ -105,10 +112,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     }
   }
 
-  async function signIn() {
-    const user = await ensureUser()
-    uid.value = user.uid
-    return user
+  function signIn() {
+    return ensureUser()
   }
 
   function watchServerTime() {
@@ -145,6 +150,11 @@ export const useChallengeStore = defineStore('challenge', () => {
     return withBusy('Opening the challenge…', async () => {
       const c = normaliseCode(rawCode)
       if (c.length !== CODE_LENGTH) throw new Error(`Challenge codes are ${CODE_LENGTH} characters.`)
+      if (!currentUser.value) {
+        pendingCode.value = c
+        throw new Error(`Sign in with Google to open challenge ${c}.`)
+      }
+      pendingCode.value = ''
       await signIn()
       const snap = await get(dbRef(getDb(), `challenges/${c}`))
       if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
@@ -204,18 +214,17 @@ export const useChallengeStore = defineStore('challenge', () => {
     justCreated.value = false
   }
 
-  function start(name) {
+  /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
+  function start() {
     return withBusy('Starting…', async () => {
-      const trimmed = (name ?? '').trim().slice(0, 20)
-      if (!trimmed) throw new Error('Please enter your name.')
-      savedName.value = trimmed
-      localStorage.setItem(NAME_KEY, trimmed)
+      const user = await signIn()
+      const who = { name: user.displayName ?? 'Player', photoURL: user.photoURL ?? null }
       if (myResult.value) {
-        await update(myRef(), { name: trimmed, roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
         return
       }
       await update(myRef(), {
-        name: trimmed,
+        ...who,
         startedAt: serverTimestamp(),
         total: 0,
         roundStartedAt: Math.round(serverNow()),
@@ -253,8 +262,17 @@ export const useChallengeStore = defineStore('challenge', () => {
     }
   }
 
+  // Signing out leaves the challenge; signing in opens one waiting from a shared link.
+  watch(currentUser, (user, before) => {
+    if (!user && before && code.value) close()
+    if (user && pendingCode.value) {
+      error.value = ''
+      open(pendingCode.value)
+    }
+  })
+
   return {
-    code, uid, challenge, now, busy, error, savedName, justCreated,
+    code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
     active, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close,

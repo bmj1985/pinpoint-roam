@@ -3,9 +3,11 @@ import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { ui } from '../../lib/ui'
+import { currentUser } from '../../lib/firebase'
+import AccountBar from '../account/AccountBar.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: '', region: 'world', rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
+const form = reactive({ code: ch.pendingCode, region: 'world', rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
 function create() {
@@ -27,7 +29,9 @@ function create() {
     <p :class="[ui.muted, ui.small, 'text-center']">
       Everyone plays the same places on their own time. Scores stay hidden until you finish.
     </p>
-
+    <AccountBar />
+  </template>
+  <template v-if="ch.firebaseConfigured && currentUser">
     <fieldset :class="ui.box">
       <legend :class="ui.legend">Got a code?</legend>
       <div :class="ui.joinRow">
@@ -82,6 +86,6 @@ function create() {
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>
 
-    <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>
   </template>
+  <p v-if="ch.firebaseConfigured && ch.error" :class="ui.errorText">{{ ch.error }}</p>
 </template>

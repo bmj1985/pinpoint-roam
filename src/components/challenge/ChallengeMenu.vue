@@ -65,7 +65,7 @@ function create() {
           <option :value="0">No limit</option>
           <option :value="60">1 minute</option>
           <option :value="120">2 minutes</option>
-          <option :value="300">5 minutes</option>
+          <option :value="180">3 minutes</option>
         </select>
       </label>
       <label :class="ui.label">

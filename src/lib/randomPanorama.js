@@ -13,6 +13,7 @@ export async function findRandomPanorama(regionKey = 'world') {
   const maps = await loadGoogleMaps()
   const { StreetViewService, StreetViewSource, StreetViewPreference } =
     await maps.importLibrary('streetView')
+  const { spherical } = await maps.importLibrary('geometry')
   const service = new StreetViewService()
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -27,6 +28,13 @@ export async function findRandomPanorama(regionKey = 'world') {
       const latLng = data.location?.latLng
       // Skip user-contributed photospheres and indoor panos that slip through.
       if (!latLng || !/google/i.test(data.copyright ?? '')) continue
+      // Google occasionally answers with a pano far from the point asked for
+      // (one landed in the Indian Ocean for an Africa game), so skip those.
+      if (
+        spherical.computeDistanceBetween(location, latLng) >
+        SEARCH_RADIUS_M * 1.2
+      )
+        continue
       return {
         panoId: data.location.pano,
         lat: latLng.lat(),

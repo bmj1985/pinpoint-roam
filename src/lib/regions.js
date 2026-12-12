@@ -43,6 +43,41 @@ export const REGIONS = {
       { name: 'Central/Eastern Europe', box: [42, 14, 55, 30], weight: 3 },
     ],
   },
+  asia: {
+    label: 'Asia',
+    boxes: [
+      { name: 'Japan', box: [31, 130, 43.5, 145], weight: 5 },
+      { name: 'South Korea', box: [34.5, 126, 38.3, 129.5], weight: 2 },
+      { name: 'Taiwan', box: [22, 120, 25.3, 122], weight: 1 },
+      { name: 'Thailand/Cambodia', box: [6, 98, 20, 107], weight: 2 },
+      { name: 'Malaysia/Singapore', box: [1.2, 100, 6.7, 104.5], weight: 1.5 },
+      { name: 'Indonesia (Java/Bali)', box: [-8.8, 105, -5.8, 115.7], weight: 2 },
+      { name: 'Philippines', box: [5, 117, 19, 126.5], weight: 2 },
+      { name: 'India', box: [8, 72, 30, 88], weight: 2 },
+      { name: 'Sri Lanka', box: [5.9, 79.6, 9.8, 81.9], weight: 0.5 },
+      { name: 'Mongolia', box: [42, 88, 52, 120], weight: 0.5 },
+      { name: 'Turkey', box: [36, 26, 42, 44], weight: 1.5 },
+      { name: 'Israel/Jordan', box: [29.5, 34.2, 33.3, 37], weight: 0.5 },
+      { name: 'UAE', box: [22.6, 51.5, 26.1, 56.4], weight: 0.5 },
+    ],
+  },
+  africa: {
+    label: 'Africa',
+    boxes: [
+      { name: 'South Africa/Lesotho/Eswatini', box: [-34.5, 17, -22.5, 32.5], weight: 5 },
+      { name: 'Botswana', box: [-26.5, 20, -18, 29], weight: 1.5 },
+      { name: 'Namibia', box: [-28, 14, -17, 25], weight: 1 },
+      { name: 'Kenya', box: [-4.7, 34, 4.5, 41.5], weight: 2 },
+      { name: 'Uganda', box: [-1.5, 29.6, 4.2, 35], weight: 1.5 },
+      { name: 'Rwanda', box: [-2.8, 28.9, -1.1, 30.9], weight: 0.5 },
+      { name: 'Tanzania (Arusha to Dar es Salaam)', box: [-7.2, 36, -3, 39.5], weight: 1 },
+      { name: 'Ghana', box: [4.7, -3.2, 11.2, 1.2], weight: 1.5 },
+      { name: 'Nigeria (south)', box: [4.3, 2.7, 10, 9.5], weight: 1 },
+      { name: 'Senegal', box: [12.3, -17.5, 16.7, -11.4], weight: 1 },
+      { name: 'Tunisia (north)', box: [35, 8.5, 37.3, 11.2], weight: 1 },
+      { name: 'Réunion', box: [-21.4, 55.2, -20.9, 55.85], weight: 0.5 },
+    ],
+  },
 }
 
 export function randomPointIn(regionKey) {

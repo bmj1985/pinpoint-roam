@@ -35,7 +35,7 @@ async function signIn() {
       Sign in with Google
     </button>
     <p :class="[ui.muted, ui.small, 'text-center']">
-      Family challenges need a Google account, so everyone plays once and shows up under their real name.
+      Family challenges need a Google account.
       Only your name and photo are shared.
     </p>
   </template>

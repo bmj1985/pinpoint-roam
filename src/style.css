@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Phones: narrow portrait or short landscape screens. Matches src/lib/compact.js. */
+@custom-variant compact {
+  @media (max-width: 639px) { @slot; }
+  @media (max-height: 500px) { @slot; }
+}
+/* Short landscape screens only. */
+@custom-variant short (@media (max-height: 500px));
+
 /* The game's colours and font as Tailwind tokens: bg-paper, text-ink, bg-brand, text-urgent, ... */
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -13,6 +21,8 @@
 
 @layer base {
   html, body, #app { height: 100%; }
+  /* No rubber-band scrolling or pull-to-refresh while playing on a phone. */
+  html, body { overscroll-behavior: none; }
   /* Browser-default line height, as before Tailwind (Preflight would make it 1.5). */
   html { line-height: normal; }
   body {

@@ -9,7 +9,7 @@ export const ui = {
   btn: `${btnWhite} ${btnPad}`,
   btnPrimary: `${btnLook} ${btnPad} border-brand bg-brand text-white`,
   /** Square Street View control button. */
-  svBtn: `${btnWhite} h-11 min-w-11 px-[0.6rem] text-[1.3rem]`,
+  svBtn: `${btnWhite} h-11 min-w-11 px-[0.6rem] text-[1.3rem] compact:h-10 compact:min-w-10 compact:text-[1.1rem]`,
   /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
   screen: 'grid min-h-full place-items-center p-4',
   /** Card body; pair it with cardNarrow or cardWide for the width. */
@@ -37,15 +37,15 @@ export const ui = {
 
   // Play screen overlays sit above Street View (z-2).
   play: 'relative h-full',
-  hud: 'absolute top-3 left-1/2 z-2 flex -translate-x-1/2 gap-[1.2rem] rounded-full bg-paper/92 px-[1.2rem] py-2 font-bold',
-  returnBtn: `${btnWhite} ${btnPad} absolute top-3 left-3 z-2`,
-  exitBtn: `${btnWhite} absolute top-3 right-3 z-2 px-[0.8rem] py-[0.35rem] text-[0.9rem]`,
+  hud: 'absolute top-3 left-1/2 z-2 flex -translate-x-1/2 gap-[1.2rem] rounded-full bg-paper/92 px-[1.2rem] py-2 font-bold whitespace-nowrap compact:top-[max(0.75rem,env(safe-area-inset-top))] compact:gap-3 compact:px-3 compact:py-1.5 compact:text-[0.85rem]',
+  returnBtn: `${btnWhite} ${btnPad} absolute top-3 left-3 z-2 compact:top-[max(0.75rem,env(safe-area-inset-top))] compact:left-[max(0.75rem,env(safe-area-inset-left))] compact:size-9 compact:p-0`,
+  exitBtn: `${btnWhite} absolute top-3 right-3 z-2 px-[0.8rem] py-[0.35rem] text-[0.9rem] compact:top-[max(0.75rem,env(safe-area-inset-top))] compact:right-[max(0.75rem,env(safe-area-inset-right))] compact:size-9 compact:p-0`,
 
   // Result and summary screens.
   result: 'relative h-full',
   resultMap: 'absolute inset-0',
   resultPanel:
-    'absolute bottom-6 left-1/2 w-[min(460px,92vw)] -translate-x-1/2 rounded-[18px] bg-paper px-6 py-[1.2rem] text-center shadow-[0_10px_30px_rgb(0_0_0/0.3)]',
+    'absolute bottom-6 left-1/2 w-[min(460px,92vw)] -translate-x-1/2 rounded-[18px] bg-paper px-6 py-[1.2rem] text-center shadow-[0_10px_30px_rgb(0_0_0/0.3)] compact:bottom-[max(0.75rem,env(safe-area-inset-bottom))] compact:px-4 compact:py-3',
   big: 'mb-[0.6rem] text-[1.6rem] font-extrabold',
   bar: 'h-2.5 overflow-hidden rounded-full bg-[#e5e7eb]',
   barFill: 'h-full bg-linear-to-r from-accent to-brand',

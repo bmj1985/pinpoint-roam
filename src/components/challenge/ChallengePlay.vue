@@ -46,8 +46,8 @@ function exitGame() {
       <span>Score {{ (ch.myResult?.total ?? 0).toLocaleString() }}</span>
       <span v-if="clock" :class="{ 'text-urgent': remaining <= 10 }">⏱ {{ clock }}</span>
     </header>
-    <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲ Start point</button>
-    <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕ Exit</button>
+    <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
+    <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <GuessMap @guess="ch.submitGuess" />
     <p
       v-if="ch.error"

@@ -20,7 +20,11 @@ export const REGIONS = {
       { name: 'Russia (west)', box: [50, 30, 60, 60], weight: 3 },
       { name: 'Japan', box: [31, 130, 43.5, 145], weight: 5 },
       { name: 'South Korea/Taiwan', box: [22, 120, 38, 129.5], weight: 2 },
-      { name: 'Southeast Asia', box: [-8, 95, 20, 125], weight: 6 },
+      // Southeast Asia in land-heavy pieces, so fewer random points land at sea.
+      { name: 'Thailand/Cambodia', box: [6, 98, 20, 107], weight: 2 },
+      { name: 'Malaysia/Singapore', box: [1.2, 100, 6.7, 104.5], weight: 1 },
+      { name: 'Indonesia (Java/Bali)', box: [-8.8, 105, -5.8, 115.7], weight: 1.5 },
+      { name: 'Philippines', box: [5, 117, 19, 126.5], weight: 1.5 },
       { name: 'India/Sri Lanka', box: [7, 72, 30, 88], weight: 2 },
       { name: 'Australia', box: [-38.5, 114, -12, 153.5], weight: 6 },
       { name: 'New Zealand', box: [-46.5, 166.5, -34.5, 178.5], weight: 2 },

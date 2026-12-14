@@ -4,6 +4,20 @@ import { randomPointIn } from './regions'
 const SEARCH_RADIUS_M = 50_000
 const MAX_ATTEMPTS = 25
 
+// Words in a pano's place name that point to open water.
+const WATERY = /\b(ocean|sea|reef|underwater|ferry|cruise|boat|harbou?r|marina|strait|channel)\b/i
+
+/**
+ * Keeps players off open water. Google's own imagery includes one-off shots
+ * out at sea and underwater: those stand alone, with no link to neighbouring
+ * photos. Anything linked (roads, trails, beaches, boat trips along a coast)
+ * counts, unless its place name says it's out on the water.
+ */
+function looksLikeLand(data) {
+  if (!data.links?.length) return false
+  return !WATERY.test(data.location?.description ?? '')
+}
+
 /**
  * Finds a random official Google outdoor panorama in the chosen region by
  * sampling random points and asking StreetViewService for the nearest pano.
@@ -28,6 +42,7 @@ export async function findRandomPanorama(regionKey = 'world') {
       const latLng = data.location?.latLng
       // Skip user-contributed photospheres and indoor panos that slip through.
       if (!latLng || !/google/i.test(data.copyright ?? '')) continue
+      if (!looksLikeLand(data)) continue
       // Google occasionally answers with a pano far from the point asked for
       // (one landed in the Indian Ocean for an Africa game), so skip those.
       if (

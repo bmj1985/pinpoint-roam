@@ -8,16 +8,14 @@ const MAX_ATTEMPTS = 25
 const WATERY = /\b(ocean|sea|reef|underwater|ferry|cruise|boat|harbou?r|marina|strait|channel)\b/i
 
 /**
- * Keeps players on land. Google's own imagery includes boat trips, ferries and
- * underwater dives: those are single shots or sequences with no road or place
- * name. A real roadside pano is linked to its neighbours and, outside the few
- * places where Google leaves roads unnamed, has a street or place name.
+ * Keeps players off open water. Google's own imagery includes one-off shots
+ * out at sea and underwater: those stand alone, with no link to neighbouring
+ * photos. Anything linked (roads, trails, beaches, boat trips along a coast)
+ * counts, unless its place name says it's out on the water.
  */
-function looksLikeLand(data, box) {
+function looksLikeLand(data) {
   if (!data.links?.length) return false
-  const name = data.location?.description ?? ''
-  if (WATERY.test(name)) return false
-  return Boolean(name) || Boolean(box?.unnamedRoads)
+  return !WATERY.test(data.location?.description ?? '')
 }
 
 /**
@@ -33,7 +31,7 @@ export async function findRandomPanorama(regionKey = 'world') {
   const service = new StreetViewService()
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const { box, ...location } = randomPointIn(regionKey)
+    const location = randomPointIn(regionKey)
     try {
       const { data } = await service.getPanorama({
         location,
@@ -44,7 +42,7 @@ export async function findRandomPanorama(regionKey = 'world') {
       const latLng = data.location?.latLng
       // Skip user-contributed photospheres and indoor panos that slip through.
       if (!latLng || !/google/i.test(data.copyright ?? '')) continue
-      if (!looksLikeLand(data, box)) continue
+      if (!looksLikeLand(data)) continue
       // Google occasionally answers with a pano far from the point asked for
       // (one landed in the Indian Ocean for an Africa game), so skip those.
       if (

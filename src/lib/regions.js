@@ -1,6 +1,8 @@
 // Bounding boxes with good Google Street View coverage. `weight` controls how
 // often a region is picked in "World" mode, roughly in proportion to coverage.
-// Boxes are [south, west, north, east].
+// Boxes are [south, west, north, east]. `unnamedRoads` marks places where
+// Google gives most roads no name, so an unnamed spot there is still on land
+// (elsewhere an unnamed spot is usually a boat, a beach or open water).
 export const REGIONS = {
   world: {
     label: 'World',
@@ -19,8 +21,12 @@ export const REGIONS = {
       { name: 'Turkey', box: [36, 26, 42, 44], weight: 2 },
       { name: 'Russia (west)', box: [50, 30, 60, 60], weight: 3 },
       { name: 'Japan', box: [31, 130, 43.5, 145], weight: 5 },
-      { name: 'South Korea/Taiwan', box: [22, 120, 38, 129.5], weight: 2 },
-      { name: 'Southeast Asia', box: [-8, 95, 20, 125], weight: 6 },
+      { name: 'South Korea/Taiwan', box: [22, 120, 38, 129.5], weight: 2, unnamedRoads: true },
+      // Southeast Asia in land-heavy pieces, so fewer random points land at sea.
+      { name: 'Thailand/Cambodia', box: [6, 98, 20, 107], weight: 2 },
+      { name: 'Malaysia/Singapore', box: [1.2, 100, 6.7, 104.5], weight: 1, unnamedRoads: true },
+      { name: 'Indonesia (Java/Bali)', box: [-8.8, 105, -5.8, 115.7], weight: 1.5 },
+      { name: 'Philippines', box: [5, 117, 19, 126.5], weight: 1.5 },
       { name: 'India/Sri Lanka', box: [7, 72, 30, 88], weight: 2 },
       { name: 'Australia', box: [-38.5, 114, -12, 153.5], weight: 6 },
       { name: 'New Zealand', box: [-46.5, 166.5, -34.5, 178.5], weight: 2 },
@@ -47,18 +53,18 @@ export const REGIONS = {
     label: 'Asia',
     boxes: [
       { name: 'Japan', box: [31, 130, 43.5, 145], weight: 5 },
-      { name: 'South Korea', box: [34.5, 126, 38.3, 129.5], weight: 2 },
-      { name: 'Taiwan', box: [22, 120, 25.3, 122], weight: 1 },
+      { name: 'South Korea', box: [34.5, 126, 38.3, 129.5], weight: 2, unnamedRoads: true },
+      { name: 'Taiwan', box: [22, 120, 25.3, 122], weight: 1, unnamedRoads: true },
       { name: 'Thailand/Cambodia', box: [6, 98, 20, 107], weight: 2 },
-      { name: 'Malaysia/Singapore', box: [1.2, 100, 6.7, 104.5], weight: 1.5 },
+      { name: 'Malaysia/Singapore', box: [1.2, 100, 6.7, 104.5], weight: 1.5, unnamedRoads: true },
       { name: 'Indonesia (Java/Bali)', box: [-8.8, 105, -5.8, 115.7], weight: 2 },
       { name: 'Philippines', box: [5, 117, 19, 126.5], weight: 2 },
       { name: 'India', box: [8, 72, 30, 88], weight: 2 },
       { name: 'Sri Lanka', box: [5.9, 79.6, 9.8, 81.9], weight: 0.5 },
-      { name: 'Mongolia', box: [42, 88, 52, 120], weight: 0.5 },
+      { name: 'Mongolia', box: [42, 88, 52, 120], weight: 0.5, unnamedRoads: true },
       { name: 'Turkey', box: [36, 26, 42, 44], weight: 1.5 },
-      { name: 'Israel/Jordan', box: [29.5, 34.2, 33.3, 37], weight: 0.5 },
-      { name: 'UAE', box: [22.6, 51.5, 26.1, 56.4], weight: 0.5 },
+      { name: 'Israel/Jordan', box: [29.5, 34.2, 33.3, 37], weight: 0.5, unnamedRoads: true },
+      { name: 'UAE', box: [22.6, 51.5, 26.1, 56.4], weight: 0.5, unnamedRoads: true },
     ],
   },
   africa: {
@@ -74,12 +80,13 @@ export const REGIONS = {
       { name: 'Ghana', box: [4.7, -3.2, 11.2, 1.2], weight: 1.5 },
       { name: 'Nigeria (south)', box: [4.3, 2.7, 10, 9.5], weight: 1 },
       { name: 'Senegal', box: [12.3, -17.5, 16.7, -11.4], weight: 1 },
-      { name: 'Tunisia (north)', box: [35, 8.5, 37.3, 11.2], weight: 1 },
-      { name: 'Réunion', box: [-21.4, 55.2, -20.9, 55.85], weight: 0.5 },
+      { name: 'Tunisia (north)', box: [35, 8.5, 37.3, 11.2], weight: 1, unnamedRoads: true },
+      { name: 'Réunion', box: [-21.4, 55.2, -20.9, 55.85], weight: 0.5, unnamedRoads: true },
     ],
   },
 }
 
+/** A random point in the region, with the box it came from: { lat, lng, box }. */
 export function randomPointIn(regionKey) {
   const { boxes } = REGIONS[regionKey] ?? REGIONS.world
   const total = boxes.reduce((sum, b) => sum + b.weight, 0)
@@ -91,5 +98,5 @@ export function randomPointIn(regionKey) {
   const sinN = Math.sin((north * Math.PI) / 180)
   const lat = (Math.asin(sinS + Math.random() * (sinN - sinS)) * 180) / Math.PI
   const lng = west + Math.random() * (east - west)
-  return { lat, lng }
+  return { lat, lng, box: pick }
 }

@@ -4,6 +4,22 @@ import { randomPointIn } from './regions'
 const SEARCH_RADIUS_M = 50_000
 const MAX_ATTEMPTS = 25
 
+// Words in a pano's place name that point to open water.
+const WATERY = /\b(ocean|sea|reef|underwater|ferry|cruise|boat|harbou?r|marina|strait|channel)\b/i
+
+/**
+ * Keeps players on land. Google's own imagery includes boat trips, ferries and
+ * underwater dives: those are single shots or sequences with no road or place
+ * name. A real roadside pano is linked to its neighbours and, outside the few
+ * places where Google leaves roads unnamed, has a street or place name.
+ */
+function looksLikeLand(data, box) {
+  if (!data.links?.length) return false
+  const name = data.location?.description ?? ''
+  if (WATERY.test(name)) return false
+  return Boolean(name) || Boolean(box?.unnamedRoads)
+}
+
 /**
  * Finds a random official Google outdoor panorama in the chosen region by
  * sampling random points and asking StreetViewService for the nearest pano.
@@ -17,7 +33,7 @@ export async function findRandomPanorama(regionKey = 'world') {
   const service = new StreetViewService()
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const location = randomPointIn(regionKey)
+    const { box, ...location } = randomPointIn(regionKey)
     try {
       const { data } = await service.getPanorama({
         location,
@@ -28,6 +44,7 @@ export async function findRandomPanorama(regionKey = 'world') {
       const latLng = data.location?.latLng
       // Skip user-contributed photospheres and indoor panos that slip through.
       if (!latLng || !/google/i.test(data.copyright ?? '')) continue
+      if (!looksLikeLand(data, box)) continue
       // Google occasionally answers with a pano far from the point asked for
       // (one landed in the Indian Ocean for an Africa game), so skip those.
       if (

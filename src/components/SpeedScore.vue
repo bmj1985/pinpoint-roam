@@ -44,7 +44,7 @@ const brief = computed(() =>
       <template v-if="round.continentPenalty"> − {{ round.continentPenalty }} wrong continent</template>
       <template v-if="emptied"> = 0 (the lowest {{ latitude ? 'penalties can take it' : 'a round can go' }})</template>
       <br v-if="emptied && latitude" />
-      <template v-if="latitude"> + {{ latitude }} right latitude</template>
+      <template v-if="latitude"> + {{ latitude }} latitude ({{ round.latitudeOff.toFixed(1) }}° off)</template>
       <template v-if="latitude || !emptied"> = {{ round.score.toLocaleString() }}</template>
       <template v-if="timed"><br />Guessed in {{ formatClock(round.seconds) }}</template>
     </template>

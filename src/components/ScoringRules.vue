@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
-  hasPenalties, hasSum, LATITUDE_BONUS, LATITUDE_RANGE, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
+  hasPenalties, hasSum, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
 import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
@@ -144,19 +144,19 @@ const example = computed(() =>
     </section>
 
     <section v-if="latitude">
-      <h3 class="font-bold">{{ fast ? '4' : '3' }}. Right latitude</h3>
+      <h3 class="font-bold">{{ fast ? '4' : '3' }}. Latitude bonus</h3>
       <p v-if="choose" :class="ui.small">In No move World games only.</p>
       <table class="mt-1 w-full text-[0.9rem]">
         <tbody>
-          <tr>
-            <td :class="ui.td">Within {{ LATITUDE_RANGE }}° north or south</td>
-            <td :class="ui.tdNum">+{{ LATITUDE_BONUS }}</td>
+          <tr v-for="off in [0, 1, 3, 5, LATITUDE.range]" :key="off">
+            <td :class="ui.td">{{ off ? `${off}° too far north or south` : 'Exactly right' }}</td>
+            <td :class="ui.tdNum">+{{ latitudePoints(off) }}</td>
           </tr>
         </tbody>
       </table>
       <p :class="[ui.small, 'mt-1']">
-        That's about {{ Math.round(LATITUDE_RANGE * 11.1) * 10 }} km, and it doesn't matter how far off you are east or west. It's added
-        last, so penalties can't take it away, but a round still can't pass {{ MAX_ROUND_SCORE.toLocaleString() }}.
+        It slides evenly in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about 111 km. It doesn't matter how far
+        off you are east or west. It's added last, so penalties can't take it away, but a round still can't pass {{ MAX_ROUND_SCORE.toLocaleString() }}.
       </p>
     </section>
 
@@ -177,7 +177,7 @@ const example = computed(() =>
         </template>
         <template v-if="latitude">
           <dt class="font-bold">Latitude</dt>
-          <dd>= {{ LATITUDE_BONUS }} if within {{ LATITUDE_RANGE }}°{{ choose ? ' (No move World only)' : '' }}</dd>
+          <dd>= {{ LATITUDE.most }} − {{ LATITUDE.perDegree }} × degrees off</dd>
         </template>
       </dl>
       <p :class="[ui.small, 'mt-1']">
@@ -187,7 +187,9 @@ const example = computed(() =>
           ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
         </template>
         <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
-        <template v-if="latitude">{{ ' ' }}min({{ MAX_ROUND_SCORE.toLocaleString() }}, …) means a round can't go above {{ MAX_ROUND_SCORE.toLocaleString() }}.</template>
+        <template v-if="latitude">{{ ' ' }}min({{ MAX_ROUND_SCORE.toLocaleString() }}, …) means a round can't go above {{ MAX_ROUND_SCORE.toLocaleString() }}.
+          Latitude is 0 past {{ LATITUDE.range }}°{{ choose ? ', or in any game but No move World' : '' }}. Degrees
+          are rounded to one decimal.</template>
       </p>
     </section>
 

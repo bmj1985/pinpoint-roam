@@ -23,10 +23,15 @@ export const DISTANCE_SCALE_KM = 2000
 export const COUNTRY_PENALTY = 200
 export const CONTINENT_PENALTY = 300
 
-/** In No move World games, a pin this close to the right latitude (in degrees) earns a bonus, however far off it is. */
-export const LATITUDE_RANGE = 3
-/** Added last, so penalties can't take it away, but never past MAX_ROUND_SCORE. */
-export const LATITUDE_BONUS = 300
+/**
+ * In No move World games, a pin near the right latitude earns a bonus, however
+ * far off it is east or west: `most` points for exactly right, less `perDegree`
+ * for each degree off, and nothing past `range` degrees. It's added last, so
+ * penalties can't take it away, but never past MAX_ROUND_SCORE.
+ */
+export const LATITUDE = { most: 300, perDegree: 20, range: 10 }
+export const latitudePoints = (off) =>
+  off <= LATITUDE.range ? Math.round(LATITUDE.most - LATITUDE.perDegree * off) : 0
 
 /** Bonuses in older No move challenges (scoring 2), added before speed counts. */
 export const COUNTRY_BONUS = 200
@@ -64,7 +69,7 @@ export const gameHint = (settings) =>
     speedCounts(settings) &&
       `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,
     placeHint(settings),
-    hasLatitudeBonus(settings) && `A pin within ${LATITUDE_RANGE}° of the right latitude earns ${LATITUDE_BONUS}.`,
+    hasLatitudeBonus(settings) && `A pin within ${LATITUDE.range}° of the right latitude earns ${latitudePoints(LATITUDE.range)} to ${LATITUDE.most}.`,
   ].filter(Boolean).join(' ')
 
 /** The most one round can earn under a game's settings. */
@@ -75,7 +80,7 @@ const withLatitude = (points, bonus) => (bonus ? Math.min(MAX_ROUND_SCORE, point
 
 /** The most a perfect guess could earn when `share` of its points are left after speed. */
 export const mostPoints = (settings, share) =>
-  withLatitude(Math.round(maxRoundScore(settings) * share), hasLatitudeBonus(settings) && LATITUDE_BONUS)
+  withLatitude(Math.round(maxRoundScore(settings) * share), hasLatitudeBonus(settings) && LATITUDE.most)
 
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
@@ -94,8 +99,9 @@ export function scoreForDistance(km) {
  * countryBonus, continentPenalty, countryPenalty and latitudeBonus that
  * applied; seconds and multiplier are left out if speed doesn't count.
  * Nothing is taken off unless the place is known to be wrong, so a failed
- * lookup costs no points. latitudeBonus is what was really added, which is
- * less than the full bonus for a round near the maximum.
+ * lookup costs no points. latitudeBonus is what was really added, which can be
+ * less than was earned in a round near the maximum; it comes with latitudeOff,
+ * in degrees to one decimal.
  */
 export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry, latitudeOff } = {}) {
   const distanceScore = scoreForDistance(km)
@@ -119,8 +125,9 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
   }
   const off = (penalties.countryPenalty ?? 0) + (penalties.continentPenalty ?? 0)
   const points = Math.max(0, Math.round(before * (speed.multiplier ?? 1)) - off)
-  const score = withLatitude(points, hasLatitudeBonus(settings) && latitudeOff <= LATITUDE_RANGE && LATITUDE_BONUS)
-  const latitude = score > points ? { latitudeBonus: score - points } : {}
+  const off10 = Math.round(latitudeOff * 10) / 10 // as shown to players, so they can check the sum
+  const score = withLatitude(points, hasLatitudeBonus(settings) && latitudePoints(off10))
+  const latitude = score > points ? { latitudeBonus: score - points, latitudeOff: off10 } : {}
   return { score, distanceScore, ...bonuses, ...penalties, ...speed, ...latitude }
 }
 

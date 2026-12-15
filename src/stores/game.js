@@ -26,9 +26,9 @@ export const useGameStore = defineStore('game', () => {
   const totalScore = computed(() => rounds.value.reduce((s, r) => s + (r.score ?? 0), 0))
   const maxScore = computed(() => settings.value.rounds * maxRoundScore(settings.value))
   const isLastRound = computed(() => currentIndex.value >= settings.value.rounds - 1)
-  // No move games are scored differently, so they keep their own best.
+  // No move games are scored differently, so they keep their own best, for these scoring rules.
   const bestKey = computed(
-    () => `${settings.value.region}:${settings.value.rounds}${settings.value.movement === NO_MOVE ? ':no-move' : ''}`,
+    () => `${settings.value.region}:${settings.value.rounds}${settings.value.movement === NO_MOVE ? `:no-move-${SCORING_VERSION}` : ''}`,
   )
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 

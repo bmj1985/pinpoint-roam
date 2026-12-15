@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue'
-import { formatDistance } from '../lib/geo'
+import { formatDistance, hasPenalties } from '../lib/geo'
 import { NO_MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
 /** One line per round, showing how its score was made up. Works for single player and challenge rounds. */
 const props = defineProps({ rounds: { type: Array, required: true }, settings: { type: Object, required: true } })
 const noMove = computed(() => props.settings.movement === NO_MOVE)
+const penalties = computed(() => hasPenalties(props.settings))
+const penalty = (r) => (r.continentPenalty ?? 0) + (r.countryPenalty ?? 0)
 const bonus = (r) => (r.continentBonus ?? 0) + (r.countryBonus ?? 0)
 </script>
 
@@ -17,8 +19,9 @@ const bonus = (r) => (r.continentBonus ?? 0) + (r.countryBonus ?? 0)
         <th class="text-left font-normal">Round</th>
         <th class="text-left font-normal">Away</th>
         <th class="text-right font-normal">Distance</th>
-        <th class="text-right font-normal">Bonus</th>
+        <th v-if="!penalties" class="text-right font-normal">Bonus</th>
         <th class="text-right font-normal">Speed</th>
+        <th v-if="penalties" class="text-right font-normal">Penalty</th>
         <th class="text-right font-normal">Score</th>
       </tr>
     </thead>
@@ -28,8 +31,9 @@ const bonus = (r) => (r.continentBonus ?? 0) + (r.countryBonus ?? 0)
         <td :class="ui.td">{{ r.distanceKm == null ? 'No guess' : formatDistance(r.distanceKm) }}</td>
         <template v-if="noMove">
           <td class="text-right">{{ r.distanceScore?.toLocaleString() ?? '–' }}</td>
-          <td class="text-right">{{ bonus(r) ? `+${bonus(r)}` : '–' }}</td>
+          <td v-if="!penalties" class="text-right">{{ bonus(r) ? `+${bonus(r)}` : '–' }}</td>
           <td class="text-right">{{ r.multiplier != null ? `×${r.multiplier.toFixed(2)}` : '–' }}</td>
+          <td v-if="penalties" class="text-right">{{ penalty(r) ? `−${penalty(r)}` : '–' }}</td>
         </template>
         <td :class="ui.tdNum">{{ r.score.toLocaleString() }}</td>
       </tr>

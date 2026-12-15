@@ -2,7 +2,8 @@
 import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
-import { bonusHint, MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
+import { placeHint, SCORING_VERSION } from '../../lib/geo'
+import { MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
@@ -95,7 +96,7 @@ function create() {
         </select>
       </label>
       <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        {{ NO_MOVE_HINT }} {{ bonusHint(form.region) }}
+        {{ NO_MOVE_HINT }} {{ placeHint({ ...form, scoring: SCORING_VERSION }) }}
       </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>

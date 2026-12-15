@@ -17,17 +17,35 @@ export function haversineKm(a, b) {
 
 export const MAX_ROUND_SCORE = 5000
 
-/** Bonuses in No move rounds, added before speed counts. */
+/** Taken off a No move round after speed counts; a round never drops below 0. */
+export const COUNTRY_PENALTY = 200
+export const CONTINENT_PENALTY = 300
+
+/** Bonuses in older No move challenges (scoring 2), added before speed counts. */
 export const COUNTRY_BONUS = 200
 /** The right continent earns back this share of the points lost to distance. */
 export const CONTINENT_SHARE = 0.1
 
 /**
  * Which scoring rules a game uses, saved with each challenge so its scores
- * stay comparable: 2 adds the No move bonuses. Older challenges have none.
+ * stay comparable. For No move rounds, 2 has bonuses for the right country and
+ * continent, and 3 has penalties for the wrong ones. Older challenges have neither.
  */
-export const SCORING_VERSION = 2
-export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring >= 2
+export const SCORING_VERSION = 3
+export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
+export const hasPenalties = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring >= 3
+/** Whether a game needs to know which country a pin is in. */
+export const usesPlaces = (settings) => hasBonuses(settings) || hasPenalties(settings)
+
+/** One line on how places count in a game, for the settings screens. */
+export function placeHint(settings) {
+  const place = settings.region === 'usa' ? 'state' : 'country'
+  const world = settings.region === 'world'
+  if (hasPenalties(settings))
+    return `The wrong ${place} costs ${COUNTRY_PENALTY} points${world ? `, and the wrong continent ${CONTINENT_PENALTY} more` : ''}.`
+  if (hasBonuses(settings)) return `The right ${place}${world ? ' or continent' : ''} earns a bonus.`
+  return ''
+}
 
 /** The most one round can earn under a game's settings. */
 export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(settings) ? COUNTRY_BONUS : 0)
@@ -43,9 +61,11 @@ export function scoreForDistance(km, scaleKm = 2000) {
 }
 
 /**
- * Scores a round's distance, bonuses and speed. No move rounds return the
- * parts for the result screens: { score, distanceScore, continentBonus,
- * countryBonus, seconds, multiplier }; a bonus that wasn't earned is left out.
+ * Scores a round's distance, speed, and bonuses or penalties. No move rounds
+ * return the parts for the result screens: { score, distanceScore, seconds,
+ * multiplier } plus any of continentBonus, countryBonus, continentPenalty and
+ * countryPenalty that applied. Nothing is taken off unless the place is known
+ * to be wrong, so a failed lookup costs no points.
  */
 export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry } = {}) {
   const distanceScore = scoreForDistance(km)
@@ -60,14 +80,21 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
   const taken = Math.min(FREE_LOOK_SECONDS + limit, Math.max(0, Math.round(seconds)))
   const multiplier = speedMultiplier(taken, limit)
   const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)
-  return { score: Math.round(before * multiplier), distanceScore, ...bonuses, seconds: taken, multiplier }
+  const penalties = {}
+  if (hasPenalties(settings)) {
+    if (rightCountry === false) penalties.countryPenalty = COUNTRY_PENALTY
+    if (settings.region === 'world' && rightContinent === false) penalties.continentPenalty = CONTINENT_PENALTY
+  }
+  const off = (penalties.countryPenalty ?? 0) + (penalties.continentPenalty ?? 0)
+  const score = Math.max(0, Math.round(before * multiplier) - off)
+  return { score, distanceScore, ...bonuses, ...penalties, seconds: taken, multiplier }
 }
 
-/** Works out a guess's full result: its distance, and its score with any bonuses. */
+/** Works out a guess's full result: its distance, and its score. */
 export async function judgeGuess(guess, answer, settings, seconds) {
   const distanceKm = haversineKm(guess, answer)
-  const places = hasBonuses(settings)
-    ? await comparePlaces(settings.region, guess, answer).catch(() => ({})) // no outlines, no bonuses
+  const places = usesPlaces(settings)
+    ? await comparePlaces(settings.region, guess, answer).catch(() => ({})) // no outlines, only distance and speed count
     : {}
   return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, places) }
 }

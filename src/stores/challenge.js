@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
 import { currentUser, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { hasBonuses, judgeGuess, maxRoundScore, SCORING_VERSION } from '../lib/geo'
+import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
 import { count, zoneKey } from '../lib/usage'
@@ -223,7 +223,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
   function start() {
-    if (hasBonuses(settings.value)) preparePlaces(settings.value.region)
+    if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
     return withBusy('Starting…', async () => {
       const user = await signIn()
       const who = { name: user.displayName ?? 'Player', photoURL: user.photoURL ?? null }

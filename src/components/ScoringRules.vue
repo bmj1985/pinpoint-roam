@@ -49,7 +49,7 @@ const formula = computed(() => {
   const points = bonuses.value ? '(Distance + Bonuses)' : 'Distance'
   const sped = fast.value ? `round(${points} × Speed)` : points
   const kept = penalties.value ? `max(0, ${sped} − Penalties)` : sped
-  return latitude.value ? `min(${MAX_ROUND_SCORE.toLocaleString()}, ${kept} + Latitude)` : kept
+  return latitude.value ? `${kept} + Latitude` : kept
 })
 /** What 1,000 km further away leaves of the distance points, as a percentage. */
 const KEPT = Math.round(Math.exp(-1000 / DISTANCE_SCALE_KM) * 100)
@@ -147,7 +147,7 @@ const example = computed(() =>
     <section v-if="latitude">
       <h3 class="font-bold">{{ fast ? '4' : '3' }}. Latitude bonus</h3>
       <p v-if="choose" :class="ui.small">In No move World games only.</p>
-      <p :class="ui.small">If you're in the wrong country or continent, a pin near the right latitude still earns points.</p>
+      <p :class="ui.small">If you're in the wrong country or continent, a pin near the right latitude earns back points, up to what the penalties took.</p>
       <table class="mt-1 w-full text-[0.9rem]">
         <tbody>
           <tr v-for="off in [0, 1, 3, 5, LATITUDE.range]" :key="off">
@@ -157,8 +157,9 @@ const example = computed(() =>
         </tbody>
       </table>
       <p :class="[ui.small, 'mt-1']">
-        It slides evenly in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about 111 km. It doesn't matter how far
-        off you are east or west. It's added last, so penalties can't take it away, but a round still can't pass {{ MAX_ROUND_SCORE.toLocaleString() }}.
+        So it's at most {{ COUNTRY_PENALTY }} for the wrong country, or {{ COUNTRY_PENALTY + CONTINENT_PENALTY }} if the continent is wrong too. It slides evenly
+        in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about 111 km. It doesn't matter how far
+        off you are east or west. It's added last, so it counts even when penalties took everything.
       </p>
     </section>
 
@@ -179,7 +180,7 @@ const example = computed(() =>
         </template>
         <template v-if="latitude">
           <dt class="font-bold">Latitude</dt>
-          <dd>= {{ LATITUDE.most }} − {{ LATITUDE.perDegree }} × degrees off</dd>
+          <dd>= min(Penalties, {{ LATITUDE.most }} − {{ LATITUDE.perDegree }} × degrees off)</dd>
         </template>
       </dl>
       <p :class="[ui.small, 'mt-1']">
@@ -189,8 +190,8 @@ const example = computed(() =>
           ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
         </template>
         <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
-        <template v-if="latitude">{{ ' ' }}min({{ MAX_ROUND_SCORE.toLocaleString() }}, …) means a round can't go above {{ MAX_ROUND_SCORE.toLocaleString() }}.
-          Latitude is 0 past {{ LATITUDE.range }}°, or if the country is right{{ choose ? ', or in any game but No move World' : '' }}. Degrees
+        <template v-if="latitude">{{ ' ' }}min(Penalties, …) means the bonus can't be more than the penalties.
+          Latitude is 0 past {{ LATITUDE.range }}°{{ choose ? ', or in any game but No move World' : '' }}. Degrees
           are rounded to one decimal.</template>
       </p>
     </section>

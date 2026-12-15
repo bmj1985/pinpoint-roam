@@ -26,10 +26,12 @@ async function loadCountries() {
 
 /**
  * Greys out the countries the game can't drop you in, on a guess map. The
- * shading ignores clicks, so a pin can still go anywhere.
+ * shading ignores clicks, so a pin can still go anywhere. `stillWanted` is
+ * checked once the shapes load, in case the map has moved on by then.
  */
-export async function shadeUnplayableCountries(map, regionKey = 'world') {
+export async function shadeUnplayableCountries(map, regionKey = 'world', stillWanted = () => true) {
   const world = await loadCountries()
+  if (!stillWanted()) return
   // Antarctica's outline wraps the pole, which Google draws as a band across
   // the whole map, so it's left unshaded.
   const greyed = {

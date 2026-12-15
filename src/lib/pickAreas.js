@@ -1,0 +1,242 @@
+import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
+
+/**
+ * How strongly bigger places are favoured: each country (or US state) is
+ * picked with weight area ** WEIGHT_EXPONENT. 1 would be "in proportion to
+ * size", 0 "every place equally"; 0.5 gives small countries much better odds
+ * than their size alone would, without making them as common as big ones.
+ */
+export const WEIGHT_EXPONENT = 0.5
+
+const EARTH_RADIUS_KM = 6371
+const RAD = Math.PI / 180
+
+/**
+ * The places each region picks from, and the area the spot must stay inside
+ * ([south, west, north, east]): a country only partly in a region, such as
+ * Russia in Europe, only counts for that part.
+ */
+export const PICK_AREAS = {
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES },
+  usa: {
+    file: 'us-states',
+    // All 50 states and DC, Alaska and Hawaii included.
+    exclude: new Set([
+      'Puerto Rico', 'United States Virgin Islands', 'Guam', 'Commonwealth of the Northern Mariana Islands',
+      'American Samoa',
+    ]),
+    // Panos may land on the coast just outside the simplified state lines, but
+    // never inside Canada or Mexico.
+    parent: 'United States of America',
+  },
+  europe: {
+    file: 'countries',
+    clip: [32, -32, 72, 60],
+    names: new Set([
+      'United Kingdom', 'Ireland', 'Iceland', 'Norway', 'Sweden', 'Finland', 'Denmark', 'Estonia', 'Latvia',
+      'Lithuania', 'Poland', 'Germany', 'Netherlands', 'Belgium', 'Luxembourg', 'France', 'Spain', 'Portugal',
+      'Italy', 'Switzerland', 'Austria', 'Czechia', 'Slovakia', 'Hungary', 'Slovenia', 'Croatia',
+      'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
+      'Ukraine', 'Russia', 'Kosovo', 'Turkey',
+      'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
+      'Guernsey', 'Åland',
+    ]),
+  },
+  asia: {
+    file: 'countries',
+    clip: [-11, 25.5, 56, 150],
+    names: new Set([
+      'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
+      'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
+      'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Singapore', 'Indonesia', 'Philippines',
+      'Japan', 'South Korea', 'Taiwan', 'Hong Kong', 'Macao',
+    ]),
+  },
+  africa: {
+    file: 'countries',
+    // France counts only for Réunion and Mayotte, the parts inside this box.
+    clip: [-36, -20, 38, 60],
+    names: new Set([
+      'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
+      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'Madagascar', 'France',
+    ]),
+    // Mostly outside the region, so the guess map keeps France itself grey.
+    shadeGrey: new Set(['France']),
+  },
+}
+
+/** Rings come as whole hundredths of a degree: a start point, then steps. */
+function decodeRing(flat) {
+  const ring = []
+  let x = 0
+  let y = 0
+  for (let i = 0; i < flat.length; i += 2) {
+    x += flat[i]
+    y += flat[i + 1]
+    ring.push([x / 100, y / 100])
+  }
+  return ring
+}
+
+/** Signed area in km² (sinusoidal projection: x = lng·cos(lat), y = lat). */
+function ringAreaKm2(ring) {
+  let sum = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x1, y1] = ring[j]
+    const [x2, y2] = ring[i]
+    sum += x1 * Math.cos(y1 * RAD) * y2 - x2 * Math.cos(y2 * RAD) * y1
+  }
+  return (Math.abs(sum) / 2) * (RAD * EARTH_RADIUS_KM) ** 2
+}
+
+/** Even-odd test against every ring of a polygon (its outline and holes). */
+function inRings(rings, lng, lat) {
+  let inside = false
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]
+      const [xj, yj] = ring[j]
+      if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside
+    }
+  }
+  return inside
+}
+
+const inBox = ([s, w, n, e], lng, lat) => lat >= s && lat <= n && lng >= w && lng <= e
+
+/** Sutherland-Hodgman clip of a ring to a box; fine for any ring shape. */
+function clipRing(ring, [s, w, n, e]) {
+  const edges = [
+    [(p) => p[0] >= w, (a, b) => [w, a[1] + ((b[1] - a[1]) * (w - a[0])) / (b[0] - a[0])]],
+    [(p) => p[0] <= e, (a, b) => [e, a[1] + ((b[1] - a[1]) * (e - a[0])) / (b[0] - a[0])]],
+    [(p) => p[1] >= s, (a, b) => [a[0] + ((b[0] - a[0]) * (s - a[1])) / (b[1] - a[1]), s]],
+    [(p) => p[1] <= n, (a, b) => [a[0] + ((b[0] - a[0]) * (n - a[1])) / (b[1] - a[1]), n]],
+  ]
+  let out = ring
+  for (const [inside, cross] of edges) {
+    const input = out
+    out = []
+    for (let i = 0; i < input.length; i++) {
+      const cur = input[i]
+      const prev = input[(i + input.length - 1) % input.length]
+      if (inside(cur)) {
+        if (!inside(prev)) out.push(cross(prev, cur))
+        out.push(cur)
+      } else if (inside(prev)) out.push(cross(prev, cur))
+    }
+    if (out.length < 3) return null
+  }
+  return out
+}
+
+function ringBox(ring) {
+  let s = 90, w = 180, n = -90, e = -180
+  for (const [x, y] of ring) {
+    if (x < w) w = x
+    if (x > e) e = x
+    if (y < s) s = y
+    if (y > n) n = y
+  }
+  return [s, w, n, e]
+}
+
+/** A place: its polygons (each with its box and area), total area and pick weight. */
+function makePlace(name, polygons, clip) {
+  const parts = []
+  for (let rings of polygons) {
+    if (clip) {
+      const outline = clipRing(rings[0], clip)
+      if (!outline) continue
+      rings = [outline, ...rings.slice(1).map((h) => clipRing(h, clip)).filter(Boolean)]
+    }
+    const [outline, ...holes] = rings
+    const area = ringAreaKm2(outline) - holes.reduce((sum, h) => sum + ringAreaKm2(h), 0)
+    if (area > 0) parts.push({ rings, box: ringBox(outline), area })
+  }
+  const area = parts.reduce((sum, p) => sum + p.area, 0)
+  return { name, parts, area, weight: area ** WEIGHT_EXPONENT }
+}
+
+/** Whether a point is inside a place. Outlines across the antimeridian run past 180°. */
+export const contains = (place, { lat, lng }) =>
+  place.parts.some(
+    (p) =>
+      (inBox(p.box, lng, lat) && inRings(p.rings, lng, lat)) ||
+      (lng < 0 && inBox(p.box, lng + 360, lat) && inRings(p.rings, lng + 360, lat)),
+  )
+
+const files = {}
+
+/** Loads a shapes file from public/geo once (countries: about 110 KB gzipped). */
+function loadFile(file) {
+  files[file] ??= fetch(`${import.meta.env?.BASE_URL ?? "/"}geo/${file}.json`).then((res) => {
+    if (!res.ok) throw new Error(`Could not load ${file} outlines`)
+    return res.json().then((shapes) =>
+      shapes.map(({ name, polygons }) => ({ name, polygons: polygons.map((p) => p.map(decodeRing)) })),
+    )
+  })
+  return files[file]
+}
+
+const regions = {}
+
+/**
+ * The places a region picks from, with their weights, plus the outlines a
+ * spot must not land in (every other country, or for the USA every other
+ * state and every country but the USA).
+ */
+export function loadPickArea(regionKey) {
+  const config = PICK_AREAS[regionKey] ?? PICK_AREAS.world
+  regions[regionKey] ??= (async () => {
+    const shapes = await loadFile(config.file)
+    const places = shapes
+      .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
+      .map((s) => makePlace(s.name, s.polygons, config.clip))
+      .filter((p) => p.area > 0)
+    const others = shapes.map((s) => makePlace(s.name, s.polygons))
+    if (config.file !== 'countries') {
+      const countries = await loadFile('countries')
+      others.push(...countries.filter((c) => c.name !== config.parent).map((c) => makePlace(c.name, c.polygons)))
+    }
+    const totalWeight = places.reduce((sum, p) => sum + p.weight, 0)
+    return { config, places, others, totalWeight }
+  })()
+  return regions[regionKey]
+}
+
+/** A place, with odds in proportion to its weight. */
+export function pickPlace({ places, totalWeight }) {
+  let r = Math.random() * totalWeight
+  return places.find((p) => (r -= p.weight) < 0) ?? places[places.length - 1]
+}
+
+/** A uniformly random point inside a place (by area). */
+export function randomPointInPlace(place) {
+  let r = Math.random() * place.area
+  const part = place.parts.find((p) => (r -= p.area) < 0) ?? place.parts[place.parts.length - 1]
+  const [s, w, n, e] = part.box
+  const sinS = Math.sin(s * RAD)
+  const sinN = Math.sin(n * RAD)
+  for (let i = 0; i < 500; i++) {
+    const lat = Math.asin(sinS + Math.random() * (sinN - sinS)) / RAD
+    const lng = w + Math.random() * (e - w)
+    if (inRings(part.rings, lng, lat)) return { lat, lng: lng > 180 ? lng - 360 : lng }
+  }
+  // A sliver the sampling keeps missing: fall back to a corner of its outline.
+  const [lng, lat] = part.rings[0][0]
+  return { lat, lng: lng > 180 ? lng - 360 : lng }
+}
+
+/** How far to look for a pano around a point in this place, in metres. */
+export const searchRadiusM = (place) => Math.min(100, Math.max(5, Math.sqrt(place.area) / 4)) * 1000
+
+/**
+ * Whether a pano belongs to the chosen place: inside its outline or, since the
+ * outlines are simplified, off any outline (a coastline) but still in the
+ * region and inside no other place.
+ */
+export function belongsTo(area, place, position) {
+  if (contains(place, position)) return true
+  if (area.config.clip && !inBox(area.config.clip, position.lng, position.lat)) return false
+  return !area.others.some((o) => o.name !== place.name && contains(o, position))
+}

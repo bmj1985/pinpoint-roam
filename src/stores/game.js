@@ -10,7 +10,7 @@ const BEST_KEY = 'pinpoint-roam:best'
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
   const phase = ref('menu')
-  const settings = ref({ rounds: 5, timeLimit: 0, region: 'world', movement: MOVE, scoring: SCORING_VERSION, player: '' })
+  const settings = ref({ rounds: 5, timeLimit: 0, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)

@@ -61,7 +61,7 @@ function play() {
           :class="[ui.tab, mode === 'family' && ui.tabOn]"
           @click="mode = 'family'"
         >
-          Family challenge
+          Challenge
         </button>
       </div>
 

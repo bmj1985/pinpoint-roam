@@ -82,6 +82,6 @@ export function signOutUser() {
 export async function ensureUser() {
   const auth = getAuth(firebaseApp())
   await auth.authStateReady()
-  if (!isGoogle(auth.currentUser)) throw new Error('Please sign in with Google to play family challenges.')
+  if (!isGoogle(auth.currentUser)) throw new Error('Please sign in with Google to play challenges.')
   return auth.currentUser
 }

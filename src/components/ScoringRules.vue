@@ -140,7 +140,7 @@ const example = computed(() =>
     </template>
 
     <p v-if="family" :class="ui.small">
-      <b>Family challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.
+      <b>Challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.
     </p>
     <p :class="[ui.muted, ui.small]">
       If time runs out, a pin you've placed still counts. No pin scores 0.

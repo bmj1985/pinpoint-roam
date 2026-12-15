@@ -28,7 +28,7 @@ function create() {
 
 <template>
   <p v-if="!ch.firebaseConfigured" :class="ui.note">
-    Family challenges aren't set up yet. They need the Firebase settings in <code>.env.local</code>
+    Challenges aren't set up yet. They need the Firebase settings in <code>.env.local</code>
     (see <code>.env.example</code>) and a restart of the dev server. Single player still works.
   </p>
   <template v-else>

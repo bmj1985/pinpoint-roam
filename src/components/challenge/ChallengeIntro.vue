@@ -29,7 +29,7 @@ const finishedCount = computed(() => ch.standings.length)
       </template>
 
       <template v-else>
-        <h1 :class="ui.title">Family challenge</h1>
+        <h1 :class="ui.title">Challenge</h1>
         <p :class="[ui.muted, ui.para]">
           {{ REGIONS[ch.settings.region]?.label ?? ch.settings.region }} ·
           {{ MOVEMENTS[ch.settings.movement] }} ·

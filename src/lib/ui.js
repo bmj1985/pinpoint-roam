@@ -21,7 +21,7 @@ export const ui = {
   dialog:
     'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
   cardNarrow: 'max-w-[420px]',
-  /** Family challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
+  /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',
   title: 'text-center text-[2rem] font-bold',
   /** Paragraph with the browser's default spacing above and below. */

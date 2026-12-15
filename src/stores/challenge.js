@@ -27,7 +27,7 @@ export function normaliseCode(raw) {
 
 /** The link that opens a challenge straight away. */
 export function challengeLink(code) {
-  return `${window.location.origin}${window.location.pathname}?c=${code}`
+  return `${window.location.origin}/?c=${code}`
 }
 
 function setUrlCode(code) {

@@ -4,6 +4,8 @@ import { get, ref as dbRef } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { summarise } from '../../lib/adminStats'
 import { ui } from '../../lib/ui'
+import { challengeLink } from '../../stores/challenge'
+import CopyLinkButton from '../CopyLinkButton.vue'
 import BarList from './BarList.vue'
 import ColumnChart from './ColumnChart.vue'
 import LimitMeter from './LimitMeter.vue'
@@ -74,12 +76,14 @@ const tiles = computed(() => {
 const challengeTiles = computed(() => {
   const c = stats.value.challenges
   return [
-    { label: 'Created', value: c.created, note: `${c.openNow} open now` },
+    { label: 'Created', value: c.created, note: `${c.open.length} open now` },
     { label: 'Different players', value: c.players },
     { label: 'Players per challenge', value: c.perChallenge?.toFixed(1) ?? '–' },
     { label: 'Finished', value: percent(c.finished, stats.value.challengeGames), note: `${c.finished} of ${stats.value.challengeGames} games` },
   ]
 })
+const settingsOf = (c) => [c.region, c.movement, `${c.rounds} rounds`, c.speed && 'Speed counts'].filter(Boolean).join(' · ')
+const closing = (time) => new Date(time).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const card = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 rounded-[20px] bg-paper p-5 shadow-[0_10px_30px_rgb(0_0_0/0.25)] sm:p-6'
 const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
 </script>
@@ -199,6 +203,19 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           <dd v-if="t.note" :class="[ui.muted, 'text-[0.8rem]']">{{ t.note }}</dd>
         </div>
       </dl>
+      <div v-if="stats.challenges.open.length">
+        <h3 class="font-semibold">Open now</h3>
+        <ul class="mt-1 text-[0.85rem]">
+          <li v-for="c in stats.challenges.open" :key="c.code" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#e5e0cf] py-2">
+            <b class="text-[1.2rem] tracking-[0.12em] text-brand">{{ c.code }}</b>
+            <CopyLinkButton class="rounded-full border border-[#d1d5db] bg-white px-3 py-1" :link="challengeLink(c.code)" />
+            <span class="basis-full sm:basis-auto">
+              {{ settingsOf(c) }}<br />
+              <span class="text-[#6b7280]">Closes {{ closing(c.closesAt) }} · {{ c.players ? `${c.finished} of ${c.players} finished` : 'no players yet' }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
       <div v-if="stats.challenges.list.length" class="max-h-80 overflow-auto">
         <table class="w-full text-[0.85rem]">
           <thead>
@@ -212,7 +229,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           <tbody>
             <tr v-for="(c, i) in stats.challenges.list" :key="i" class="border-t border-[#e5e0cf]">
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.day.slice(5).replace('-', '/') }}</td>
-              <td class="py-1.5 pr-3">{{ c.region }} · {{ c.movement }} · {{ c.rounds }} rounds{{ c.speed ? ' · Speed counts' : '' }}</td>
+              <td class="py-1.5 pr-3">{{ settingsOf(c) }}</td>
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.finished }} of {{ c.players }}</td>
               <td class="py-1.5">{{ c.open ? 'Open' : 'Closed' }}</td>
             </tr>

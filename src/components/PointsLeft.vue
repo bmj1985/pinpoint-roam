@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { mostPoints } from '../lib/geo'
+import { maxRoundScore } from '../lib/geo'
 import { speedShare } from '../lib/movement'
 
 /**
@@ -16,7 +16,7 @@ const props = defineProps({
 })
 const now = ref(props.clock())
 const points = computed(() =>
-  mostPoints(props.settings, speedShare((now.value - props.startedAt) / 1000, props.settings.timeLimit)),
+  Math.round(maxRoundScore(props.settings) * speedShare((now.value - props.startedAt) / 1000, props.settings.timeLimit)),
 )
 
 let frame

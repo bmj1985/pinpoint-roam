@@ -55,8 +55,9 @@ const formula = computed(() => {
 const KEPT = Math.round(Math.exp(-1000 / DISTANCE_SCALE_KM) * 100)
 const EXAMPLE_KM = 500
 const EXAMPLE_SECONDS = 40
+const EXAMPLE_LATITUDE = 2
 const example = computed(() =>
-  scoreGuess(EXAMPLE_KM, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value }),
+  scoreGuess(EXAMPLE_KM, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value, latitudeOff: EXAMPLE_LATITUDE }),
 )
 </script>
 
@@ -146,6 +147,7 @@ const example = computed(() =>
     <section v-if="latitude">
       <h3 class="font-bold">{{ fast ? '4' : '3' }}. Latitude bonus</h3>
       <p v-if="choose" :class="ui.small">In No move World games only.</p>
+      <p :class="ui.small">If you're in the wrong country or continent, a pin near the right latitude still earns points.</p>
       <table class="mt-1 w-full text-[0.9rem]">
         <tbody>
           <tr v-for="off in [0, 1, 3, 5, LATITUDE.range]" :key="off">
@@ -188,13 +190,13 @@ const example = computed(() =>
         </template>
         <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
         <template v-if="latitude">{{ ' ' }}min({{ MAX_ROUND_SCORE.toLocaleString() }}, …) means a round can't go above {{ MAX_ROUND_SCORE.toLocaleString() }}.
-          Latitude is 0 past {{ LATITUDE.range }}°{{ choose ? ', or in any game but No move World' : '' }}. Degrees
+          Latitude is 0 past {{ LATITUDE.range }}°, or if the country is right{{ choose ? ', or in any game but No move World' : '' }}. Degrees
           are rounded to one decimal.</template>
       </p>
     </section>
 
     <div :class="[ui.note, ui.small]">
-      <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
+      <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
       <SpeedScore v-if="hasSum(example)" :round="example" :region="rules.region" />
       <template v-else>{{ example.score.toLocaleString() }} points, however long you took</template>
     </div>

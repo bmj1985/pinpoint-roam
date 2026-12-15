@@ -20,8 +20,11 @@ export const PICK_AREAS = {
   world: { file: 'countries', names: STREET_VIEW_COUNTRIES },
   usa: {
     file: 'us-states',
-    // The contiguous states and DC, like the region's old box.
-    clip: [24, -125, 50, -66],
+    // All 50 states and DC, Alaska and Hawaii included.
+    exclude: new Set([
+      'Puerto Rico', 'United States Virgin Islands', 'Guam', 'Commonwealth of the Northern Mariana Islands',
+      'American Samoa',
+    ]),
     // Panos may land on the coast just outside the simplified state lines, but
     // never inside Canada or Mexico.
     parent: 'United States of America',
@@ -187,7 +190,7 @@ export function loadPickArea(regionKey) {
   regions[regionKey] ??= (async () => {
     const shapes = await loadFile(config.file)
     const places = shapes
-      .filter((s) => !config.names || config.names.has(s.name))
+      .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
       .map((s) => makePlace(s.name, s.polygons, config.clip))
       .filter((p) => p.area > 0)
     const others = shapes.map((s) => makePlace(s.name, s.polygons))

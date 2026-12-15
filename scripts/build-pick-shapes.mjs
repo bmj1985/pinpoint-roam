@@ -80,6 +80,6 @@ function build(topoPath, objectName, outPath) {
 
 mkdirSync('public/geo', { recursive: true })
 build('node_modules/world-atlas/countries-50m.json', 'countries', 'public/geo/countries.json')
-// US states, if the us-atlas package is installed (npm i -D us-atlas).
+// US states (us-atlas, a dev dependency).
 if (existsSync('node_modules/us-atlas/states-10m.json'))
   build('node_modules/us-atlas/states-10m.json', 'states', 'public/geo/us-states.json')

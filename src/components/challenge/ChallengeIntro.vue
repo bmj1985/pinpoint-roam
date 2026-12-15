@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { formatCountdown } from '../../lib/time'
+import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
 import { hasBonuses } from '../../lib/geo'
 import { bonusHint, MOVEMENTS, NO_MOVE, NO_MOVE_HINT } from '../../lib/movement'
@@ -18,6 +19,7 @@ const finishedCount = computed(() => ch.standings.length)
 <template>
   <main :class="ui.screen">
     <div :class="[ui.card, ui.cardNarrow]">
+      <ScoringInfo :settings="ch.settings" family />
       <template v-if="ch.view === 'created'">
         <h1 :class="ui.title">Challenge ready!</h1>
         <p :class="[ui.muted, ui.para]">Send this code or link to the family. It closes in {{ closesIn }}.</p>

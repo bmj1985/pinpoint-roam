@@ -3,9 +3,8 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
-import { formatDistance } from '../lib/geo'
-import SpeedScore from './SpeedScore.vue'
-import { NO_MOVE } from '../lib/movement'
+import RoundBreakdown from './RoundBreakdown.vue'
+import ScoringInfo from './ScoringInfo.vue'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
@@ -35,20 +34,14 @@ onBeforeUnmount(() => session?.release())
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <section ref="card" :class="ui.resultPanel">
+    <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh-48px)] overflow-auto']">
+      <ScoringInfo :settings="game.settings" />
       <p :class="ui.big">
         {{ game.settings.player ? `${game.settings.player}: ` : '' }}{{ game.totalScore.toLocaleString() }}
         <span :class="ui.muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
       <p :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
-      <table :class="ui.table">
-        <tr v-for="(r, i) in game.rounds" :key="i">
-          <td :class="ui.td">Round {{ i + 1 }}</td>
-          <td :class="ui.td">{{ r.guess ? formatDistance(r.distanceKm) : 'No guess' }}</td>
-          <td v-if="game.settings.movement === NO_MOVE" :class="[ui.td, ui.muted, ui.small]"><SpeedScore :round="r" short /></td>
-          <td :class="ui.tdNum">{{ r.score.toLocaleString() }}</td>
-        </tr>
-      </table>
+      <RoundBreakdown :rounds="game.rounds" :settings="game.settings" />
       <div :class="ui.row">
         <button :class="ui.btnPrimary" @click="game.startGame()">Play again</button>
         <button :class="ui.btn" @click="game.reset()">Menu</button>

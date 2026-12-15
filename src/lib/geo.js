@@ -1,5 +1,5 @@
 import { comparePlaces } from './places'
-import { FREE_LOOK_SECONDS, NO_MOVE, NO_MOVE_TIME_LIMIT } from './movement'
+import { FREE_LOOK_SECONDS, NO_MOVE, NO_MOVE_TIME_LIMIT, speedMultiplier } from './movement'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -40,16 +40,6 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
 export function scoreForDistance(km, scaleKm = 2000) {
   if (km <= 0.025) return MAX_ROUND_SCORE
   return Math.round(MAX_ROUND_SCORE * Math.exp(-km / scaleKm))
-}
-
-/**
- * How much of the distance score a No move guess keeps: all of it during the
- * free look, then falling evenly to half at the time limit. Rounded to two
- * decimals so the sum shown to players adds up.
- */
-export function speedMultiplier(seconds, limit) {
-  const used = Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
-  return Math.round((1 - 0.5 * used) * 100) / 100
 }
 
 /**

@@ -10,6 +10,7 @@ import AccountBar from '../account/AccountBar.vue'
 const ch = useChallengeStore()
 const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
 keepTimeLimitValid(form)
+defineExpose({ form }) // the start card's scoring info follows these settings
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
 function create() {

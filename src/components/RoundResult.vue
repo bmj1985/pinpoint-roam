@@ -4,6 +4,7 @@ import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { formatDistance, maxRoundScore } from '../lib/geo'
+import ScoringInfo from './ScoringInfo.vue'
 import SpeedScore from './SpeedScore.vue'
 import { ui } from '../lib/ui'
 
@@ -33,6 +34,7 @@ onBeforeUnmount(() => session?.release())
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
     <section ref="card" :class="ui.resultPanel">
+      <ScoringInfo :settings="game.settings" />
       <template v-if="round.guess">
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>
       </template>

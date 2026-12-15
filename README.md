@@ -21,6 +21,7 @@ npm run dev                  # opens http://localhost:5173
 | Script loader | `src/lib/googleMaps.js` | Loads the Maps JavaScript API once with `loading=async`, then pulls libraries with `importLibrary`. |
 | Map helpers | `src/lib/mapHelpers.js` | Creates maps, coloured advanced markers and the dashed geodesic guess line. |
 | Scoring | `src/lib/geo.js` | Haversine distance and a 5,000-point exponential score (`5000 * e^(-km / 2000)`). No move rounds add bonuses for the right continent (World only) and the right country or US state, then multiply by speed. |
+| Scoring info | `src/components/ScoringInfo.vue` | The "i" button on the cards and the "How scoring works" window, with every number taken from the scoring code. |
 | Place bonuses | `src/lib/places.js` | Works out the country and continent under a pin, from the same outlines the game picks spots from. |
 | Movement setting | `src/lib/movement.js`, `src/lib/noMoveCountries.js` | Move around, or No move: one spot, a 10-second free look, then the clock. No move also uses people's 360° photos, which adds about 100 countries. |
 | Shared map and viewer | `src/lib/sharedMap.js`, `src/lib/sharedPanorama.js` | One Google map and one Street View viewer per visit, moved between screens, because Google bills each new one. |

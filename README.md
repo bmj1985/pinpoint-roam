@@ -54,9 +54,10 @@ Street View is the limit, at roughly 5,000 visits a month before anything is bil
 
 ## Usage stats
 
-`/admin` shows games per day, the settings people choose, the time zones games come from, challenge totals, challenge players by name and an estimate of Google usage. Single player games are anonymous.
+`/admin` shows games per day, the settings people choose, the time zones games come from, challenge totals, signed-in players by name and an estimate of Google usage.
 
 - `src/lib/usage.js` adds to plain daily counters in the database (`stats/daily/DATE`), only on the live site. Nothing that identifies a player is sent; the time zone ("America/Denver") comes from the device's clock settings, and no IP addresses are looked up or saved. Challenge numbers come from the saved challenges (`src/lib/adminStats.js`).
+- `src/lib/playerGames.js` saves a small record of each single player game (name, settings, rounds played, points, start and finish times) under the player's account, only if they're already signed in with Google. Other single player games are in the daily totals only. Players can write only their own records, and can't change finished ones or delete any.
 - Only accounts listed in the database under `admins/ACCOUNT_ID: true` can read the numbers; `database.rules.json` enforces it. Add one in the Firebase console, under Realtime Database. A Google account that isn't listed sees its own ID on the page.
 - Anyone can add to the counters, because single player has no sign-in, but only one step at a time, and nobody can lower, delete or read them.
 

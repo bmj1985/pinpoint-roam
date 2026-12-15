@@ -4,8 +4,8 @@ import { dayOf } from './usage'
 
 /**
  * Turns the saved challenges and the daily counters into the numbers on the
- * admin page. Names come from challenge results, which need a Google sign-in;
- * single player games are anonymous, so they aren't in the player list.
+ * admin page. Names come from challenge results and from the single player
+ * games of people who were signed in; other single player games are anonymous.
  */
 
 const DAY_MS = 86_400_000
@@ -33,8 +33,18 @@ function zoneRows(counts) {
   return [...rows.slice(0, MAX_ZONES - 1), { label: `${rest.length} other time zones`, value: sum(rest, (r) => r.value) }]
 }
 
-/** `span` is a number of days up to today, or 0 for everything. */
-export function summarise(challengeData, dailyData, span, now = Date.now()) {
+/** One way of playing, for one player. */
+const tally = (games) => {
+  const rounds = sum(games, (g) => g.played)
+  return { games: games.length, rounds, average: rounds ? Math.round(sum(games, (g) => g.points) / rounds) : null }
+}
+
+/**
+ * `singleData` is the signed-in players' single player games. They're also in
+ * the daily counters, so only the player list uses them.
+ * `span` is a number of days up to today, or 0 for everything.
+ */
+export function summarise(challengeData, dailyData, singleData, span, now = Date.now()) {
   const today = dayOf(now)
   const daily = Object.entries(dailyData ?? {})
     .map(([day, counts]) => ({ day, ...counts }))
@@ -55,7 +65,13 @@ export function summarise(challengeData, dailyData, span, now = Date.now()) {
     })),
   }))
 
-  const everyDay = [...daily.map((d) => d.day), ...challenges.flatMap((c) => [c.day, ...c.plays.map((p) => p.day)])]
+  const signedIn = Object.entries(singleData ?? {}).flatMap(([id, games]) =>
+    Object.values(games).map((g) => ({
+      id, name: g.name, at: g.startedAt, day: dayOf(g.startedAt), played: g.played, points: g.points,
+    })),
+  )
+
+  const everyDay = [...[...daily, ...signedIn].map((d) => d.day), ...challenges.flatMap((c) => [c.day, ...c.plays.map((p) => p.day)])]
   const first = span ? addDays(today, 1 - span) : everyDay.reduce((a, b) => (a < b ? a : b), today)
   const inSpan = (x) => x.day >= first && x.day <= today
 
@@ -96,15 +112,20 @@ export function summarise(challengeData, dailyData, span, now = Date.now()) {
     return { label, rounds, average: rounds ? Math.round(points / rounds) : null }
   })
 
-  // One row per account, under the name from its latest game, most recent first.
-  const players = new Map()
-  for (const p of [...plays].sort((a, b) => b.at - a.at)) {
-    if (!players.has(p.id)) players.set(p.id, { id: p.id, name: p.name, day: p.day, games: 0, rounds: 0, points: 0 })
-    const player = players.get(p.id)
-    player.games++
-    player.rounds += p.rounds.length
-    player.points += sum(p.rounds, (r) => r.score)
-  }
+  // One entry per account, under the name from its latest game, most recent first.
+  const single = signedIn.filter(inSpan)
+  const challenge = plays.map((p) => ({ ...p, played: p.rounds.length, points: sum(p.rounds, (r) => r.score) }))
+  const latest = new Map()
+  for (const g of [...single, ...challenge]) if (!(latest.get(g.id)?.at >= g.at)) latest.set(g.id, g)
+  const players = [...latest.values()]
+    .sort((a, b) => b.at - a.at)
+    .map(({ id, name, day }) => ({
+      id,
+      name,
+      day,
+      single: tally(single.filter((g) => g.id === id)),
+      challenge: tally(challenge.filter((g) => g.id === id)),
+    }))
 
   const singleGames = sum(counts, (d) => d.games)
   const month = daily.filter((d) => d.day.startsWith(today.slice(0, 7)))
@@ -128,7 +149,7 @@ export function summarise(challengeData, dailyData, span, now = Date.now()) {
     challenges: {
       created: created.length,
       openNow: challenges.filter((c) => c.open).length,
-      players: players.size,
+      players: new Set(plays.map((p) => p.id)).size,
       perChallenge: created.length ? sum(created, (c) => c.plays.length) / created.length : null,
       finished: plays.filter((p) => p.finished).length,
       list: [...created]
@@ -143,10 +164,7 @@ export function summarise(challengeData, dailyData, span, now = Date.now()) {
           open: c.open,
         })),
     },
-    players: [...players.values()].map(({ points, ...p }) => ({
-      ...p,
-      average: p.rounds ? Math.round(points / p.rounds) : null,
-    })),
+    players,
     zones: zoneRows(counts),
     google: {
       mapsToday: sum(daily.filter((d) => d.day === today), (d) => d.maps),

@@ -15,7 +15,7 @@ export const dayOf = (time = Date.now()) => pacificDay.format(time)
 const databaseURL = import.meta.env?.VITE_FIREBASE_DATABASE_URL
 
 // Only the live site counts: not this computer, and not preview links ("site--name-id.web.app").
-const live = () =>
+export const isLiveSite = () =>
   Boolean(import.meta.env?.PROD && databaseURL) && !/^(localhost|127\.|\[::1\])|--/.test(window.location.hostname)
 
 /**
@@ -23,7 +23,7 @@ const live = () =>
  * rather than the Firebase library, so single player keeps no connection open.
  */
 export function count(amounts) {
-  if (!live()) return
+  if (!isLiveSite()) return
   const body = {}
   for (const [key, by] of Object.entries(amounts)) if (by > 0) body[key] = { '.sv': { increment: by } }
   if (!Object.keys(body).length) return

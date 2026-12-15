@@ -34,6 +34,17 @@ export function count(amounts) {
   }).catch(() => {})
 }
 
+/**
+ * The counter for this device's time zone, e.g. "tz-America|Denver": roughly
+ * where a game is played, without looking anyone up. Database keys can't
+ * contain "/". A name the database rules wouldn't take counts as Unknown,
+ * because one refused counter would lose the others sent with it.
+ */
+export function zoneKey(zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const name = String(zone ?? '').replaceAll('/', '|')
+  return /^[A-Za-z0-9_+|-]{2,40}$/.test(name) ? `tz-${name}` : 'tz-Unknown'
+}
+
 /** Counts a single player game and the settings it used. */
 export const countGame = ({ region, movement, timeLimit, rounds }) =>
   count({
@@ -42,6 +53,7 @@ export const countGame = ({ region, movement, timeLimit, rounds }) =>
     [`movement-${movement}`]: 1,
     [`limit-${timeLimit}`]: 1,
     [`length-${rounds}`]: 1,
+    [zoneKey()]: 1,
   })
 
 /** Counts a finished single player round and its points. */

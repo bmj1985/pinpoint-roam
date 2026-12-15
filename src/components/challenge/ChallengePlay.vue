@@ -9,6 +9,8 @@ const ch = useChallengeStore()
 const streetView = ref(null)
 const now = ref(ch.serverNow())
 const location = computed(() => ch.locations[ch.roundIndex])
+/** The pin on the guess map, if any, not yet sent with Guess. */
+const pin = ref(null)
 let timer
 
 const remaining = computed(() => {
@@ -27,7 +29,7 @@ onMounted(() => {
     now.value = ch.serverNow()
     if (remaining.value === 0) {
       clearInterval(timer)
-      ch.submitGuess(null)
+      ch.submitGuess(pin.value) // a pin that's down counts, even without pressing Guess
     }
   }, 250)
 })
@@ -48,7 +50,7 @@ function exitGame() {
     </header>
     <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <GuessMap :region="ch.settings.region" @guess="ch.submitGuess" />
+    <GuessMap @pin="pin = $event" :region="ch.settings.region" @guess="ch.submitGuess" />
     <p
       v-if="ch.error"
       class="absolute top-16 left-1/2 z-3 -translate-x-1/2 rounded-[10px] bg-[#fee2e2] px-4 py-2 font-semibold text-urgent"

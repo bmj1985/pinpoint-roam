@@ -1,5 +1,6 @@
 import { push, ref as dbRef, serverTimestamp, update } from 'firebase/database'
 import { currentUser, getDb } from './firebase'
+import { speedCounts } from './movement'
 import { isLiveSite } from './usage'
 
 /**
@@ -20,12 +21,17 @@ async function save(values) {
 const quietly = (promise) => promise.catch(() => {})
 
 /** Starts a record, if someone is signed in. */
-export function recordGame({ region, movement, rounds, timeLimit }) {
+export function recordGame(settings) {
+  const { region, movement, rounds, timeLimit } = settings
   game = null
   const user = currentUser.value
   if (!user || !isLiveSite()) return
   game = { uid: user.uid, id: push(dbRef(getDb(), `singlePlayer/${user.uid}`)).key }
-  quietly(save({ name: user.name, startedAt: serverTimestamp(), region, movement, rounds, timeLimit, played: 0, points: 0 }))
+  quietly(save({
+    name: user.name, startedAt: serverTimestamp(),
+    region, movement, rounds, timeLimit, speed: speedCounts(settings),
+    played: 0, points: 0,
+  }))
 }
 
 /** Updates the record after each round. */

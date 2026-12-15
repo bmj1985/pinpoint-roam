@@ -14,7 +14,7 @@ export const STREET_VIEW_COUNTRIES = new Set([
   'Lithuania', 'Poland', 'Germany', 'Netherlands', 'Belgium', 'Luxembourg', 'France', 'Spain', 'Portugal',
   'Italy', 'Switzerland', 'Austria', 'Czechia', 'Slovakia', 'Hungary', 'Slovenia', 'Croatia',
   'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
-  'Ukraine', 'Russia',
+  'Ukraine', 'Russia', 'Kosovo',
   // Asia and the Middle East
   'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
   'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
@@ -23,6 +23,8 @@ export const STREET_VIEW_COUNTRIES = new Set([
   // Africa
   'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
   'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'Madagascar',
+  // Some coverage near borders the game's African areas reach over
+  'Togo', 'Mauritania', 'Mozambique',
   // Oceania
   'Australia', 'New Zealand',
 ])
@@ -39,15 +41,21 @@ function bounds(geometry) {
   return [s, w, n, e]
 }
 
-const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
+// The game snaps to the nearest pano up to 50 km away, so a box reaches about
+// half a degree past its edges into neighbouring countries.
+const REACH = 0.5
+const overlaps = (a, b) =>
+  a[0] <= b[2] + REACH && b[0] - REACH <= a[2] && a[1] <= b[3] + REACH && b[1] - REACH <= a[3]
 
 /**
- * Whether the game can drop you in this country for the chosen region: it has
- * Street View and lies (at least partly) inside one of the region's boxes.
+ * Whether to leave this country clear for the chosen region. World mode clears
+ * every country with Street View; the other regions also need the country to
+ * be within reach of one of their boxes.
  */
-function playable(feature, regionKey) {
+export function playable(feature, regionKey) {
   if (!STREET_VIEW_COUNTRIES.has(feature.properties.name)) return false
-  const { boxes } = REGIONS[regionKey] ?? REGIONS.world
+  if (!REGIONS[regionKey] || regionKey === 'world') return true
+  const { boxes } = REGIONS[regionKey]
   const b = bounds(feature.geometry)
   return boxes.some(({ box }) => overlaps(b, box))
 }

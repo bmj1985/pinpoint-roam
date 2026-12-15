@@ -48,6 +48,6 @@ const clock = computed(() => {
     </header>
     <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <GuessMap @guess="game.submitGuess" />
+    <GuessMap :region="game.settings.region" @guess="game.submitGuess" />
   </div>
 </template>

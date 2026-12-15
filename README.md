@@ -76,3 +76,7 @@ Setup:
 - `npm run dev` starts the dev server with hot reload.
 - `npm run build` creates a production build in `dist/`.
 - `npm run preview` serves the production build locally.
+
+## Credits
+
+Country shapes on the guess map, used to grey out countries without Street View, come from [Natural Earth](https://www.naturalearthdata.com/) (public domain), via the [world-atlas](https://github.com/topojson/world-atlas) package (ISC licence).

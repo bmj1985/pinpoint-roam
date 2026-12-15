@@ -1,20 +1,29 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { SCORING_CHOICES, speedCounts } from '../lib/movement'
 import { ui } from '../lib/ui'
 import ScoringRules from './ScoringRules.vue'
 
 /**
  * The "i" button in a card's top right corner, and the "How scoring works"
- * window it opens. `choose` means no game has started yet; otherwise it
- * explains the game being played. `family` adds a note on challenges.
+ * window it opens. With `choose` (before a game) players can compare both
+ * Scoring choices; otherwise it explains just the rules of the game being
+ * played. `family` adds a note on challenges.
  */
-defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
+const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
 
 const dialog = ref(null)
+const speed = ref(false)
+const shown = computed(() => (props.choose ? [false, true] : [speed.value]))
+
+function open() {
+  speed.value = speedCounts(props.settings)
+  dialog.value.showModal()
+}
 </script>
 
 <template>
-  <button type="button" :class="ui.infoBtn" aria-label="How scoring works" title="How scoring works" @click="dialog.showModal()">
+  <button type="button" :class="ui.infoBtn" aria-label="How scoring works" title="How scoring works" @click="open">
     i
   </button>
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
@@ -25,8 +34,32 @@ const dialog = ref(null)
           <h2 class="text-[1.4rem] font-bold">How scoring works</h2>
           <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
         </div>
+        <div v-if="choose" :class="ui.tabs">
+          <button
+            v-for="[value, label] in SCORING_CHOICES"
+            :key="label"
+            type="button"
+            :aria-pressed="speed === value"
+            :class="[ui.tab, speed === value && ui.tabOn]"
+            @click="speed = value"
+          >
+            {{ label }}
+          </button>
+        </div>
       </div>
-      <ScoringRules class="min-h-0 overflow-y-auto px-6 pb-6" :settings="settings" :choose="choose" :family="family" />
+      <!-- Both choices share one grid cell, so the window is always as tall as the longer one and never jumps. -->
+      <div class="grid min-h-0 grid-rows-[minmax(0,1fr)]">
+        <ScoringRules
+          v-for="value in shown"
+          :key="value"
+          class="col-start-1 row-start-1 min-w-0 overflow-y-auto px-6 pb-6"
+          :class="{ invisible: value !== speed }"
+          :settings="settings"
+          :speed="value"
+          :choose="choose"
+          :family="family"
+        />
+      </div>
     </div>
   </dialog>
 </template>

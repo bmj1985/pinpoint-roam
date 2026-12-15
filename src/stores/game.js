@@ -1,14 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { haversineKm, scoreForDistance, MAX_ROUND_SCORE } from '../lib/geo'
+import { haversineKm, scoreGuess, MAX_ROUND_SCORE } from '../lib/geo'
+import { MOVE, NO_MOVE } from '../lib/movement'
 
 const BEST_KEY = 'pinpoint-roam:best'
 
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
   const phase = ref('menu')
-  const settings = ref({ rounds: 5, timeLimit: 0, region: 'world', player: '' })
+  const settings = ref({ rounds: 5, timeLimit: 0, region: 'world', movement: MOVE, player: '' })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -22,11 +23,14 @@ export const useGameStore = defineStore('game', () => {
   const totalScore = computed(() => rounds.value.reduce((s, r) => s + (r.score ?? 0), 0))
   const maxScore = computed(() => settings.value.rounds * MAX_ROUND_SCORE)
   const isLastRound = computed(() => currentIndex.value >= settings.value.rounds - 1)
-  const bestKey = computed(() => `${settings.value.region}:${settings.value.rounds}`)
+  // No move games are scored differently, so they keep their own best.
+  const bestKey = computed(
+    () => `${settings.value.region}:${settings.value.rounds}${settings.value.movement === NO_MOVE ? ':no-move' : ''}`,
+  )
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
   function prefetchNext() {
-    nextLocationPromise = findRandomPanorama(settings.value.region)
+    nextLocationPromise = findRandomPanorama(settings.value.region, settings.value.movement)
     nextLocationPromise.catch(() => {}) // surfaced when awaited
   }
 
@@ -34,7 +38,7 @@ export const useGameStore = defineStore('game', () => {
     loading.value = true
     error.value = ''
     try {
-      const location = await (nextLocationPromise ?? findRandomPanorama(settings.value.region))
+      const location = await (nextLocationPromise ?? findRandomPanorama(settings.value.region, settings.value.movement))
       nextLocationPromise = null
       rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
       currentIndex.value = rounds.value.length - 1
@@ -61,7 +65,8 @@ export const useGameStore = defineStore('game', () => {
     if (!round || phase.value !== 'playing') return
     round.guess = guess
     round.distanceKm = guess ? haversineKm(guess, round.location) : null
-    round.score = guess ? scoreForDistance(round.distanceKm) : 0
+    const seconds = (Date.now() - round.startedAt) / 1000
+    Object.assign(round, guess ? scoreGuess(round.distanceKm, settings.value, seconds) : { score: 0 })
     phase.value = 'result'
     if (!isLastRound.value) prefetchNext()
   }

@@ -1,0 +1,107 @@
+import { loadGoogleMaps } from './googleMaps'
+import { haversineKm } from './geo'
+
+/**
+ * One Street View viewer for the whole visit, like the map in sharedMap.js.
+ * Google bills each new StreetViewPanorama as a panorama load, so the game
+ * keeps one and moves it to each round's spot.
+ */
+
+/** Counts viewers created, for checking that the game stays at one. */
+export const panoramaLoads = { count: 0 }
+
+// Keys Street View uses to step forwards and back.
+const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S'])
+// A pano this close to the start is the same spot under another id.
+const SAME_SPOT_KM = 0.003
+
+let panorama
+let element
+let current = null
+
+function create(StreetViewPanorama, options) {
+  element = document.createElement('div')
+  element.style.cssText = 'position:absolute;inset:0'
+  element.addEventListener(
+    'keydown',
+    (e) => {
+      if (current?.locked && MOVE_KEYS.has(e.key)) {
+        e.stopPropagation()
+        e.preventDefault()
+      }
+    },
+    true,
+  )
+  panoramaLoads.count++
+  panorama = new StreetViewPanorama(element, options)
+  panorama.addListener('position_changed', () => {
+    const at = panorama.getPosition()
+    if (!current || !at) return
+    const km = haversineKm({ lat: at.lat(), lng: at.lng() }, current.start)
+    // In a locked round nothing should move the viewer; if something does, go back.
+    if (current.locked && panorama.getPano() !== current.start.panoId && km > SAME_SPOT_KM) {
+      panorama.setPano(current.start.panoId)
+      return
+    }
+    reveal()
+  })
+}
+
+/** Shows the viewer once it has left the last round's spot. */
+function reveal() {
+  if (element) element.style.opacity = '1'
+}
+
+let parking
+
+/** A hidden, full-screen place on the page for the viewer between rounds. */
+function holder() {
+  if (!parking) {
+    parking = document.createElement('div')
+    parking.setAttribute('aria-hidden', 'true')
+    parking.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1'
+    document.body.append(parking)
+  }
+  return parking
+}
+
+/**
+ * Puts the viewer in `container` at `start` ({ panoId, lat, lng }) with the
+ * given options. `locked` keeps it on that spot: it can turn and zoom but not
+ * move. Resolves with a session holding the panorama; call release() before
+ * the container leaves the page.
+ */
+export async function takePanorama(container, { start, locked = false, options = {} }) {
+  current?.release()
+  const session = {
+    active: true,
+    panorama: null,
+    start,
+    locked,
+    release() {
+      if (!session.active) return
+      session.active = false
+      if (current !== session) return
+      current = null
+      if (element) holder().append(element)
+    },
+  }
+  current = session
+  const maps = await loadGoogleMaps()
+  const { StreetViewPanorama } = await maps.importLibrary('streetView')
+  if (!session.active) return session
+
+  const all = { ...options, pano: start.panoId, linksControl: !locked, clickToGo: !locked }
+  if (!panorama) create(StreetViewPanorama, all)
+  else {
+    // Keep the last round's picture hidden until the new one arrives.
+    if (panorama.getPano() !== start.panoId) {
+      element.style.opacity = '0'
+      setTimeout(reveal, 3000)
+    }
+    panorama.setOptions(all)
+  }
+  container.append(element)
+  session.panorama = panorama
+  return session
+}

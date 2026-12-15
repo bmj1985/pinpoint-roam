@@ -1,6 +1,7 @@
 import { loadGoogleMaps } from './googleMaps'
 import { randomPointIn } from './regions'
-import { belongsTo, loadPickArea, pickPlace, randomPointInPlace, searchRadiusM } from './pickAreas'
+import { belongsTo, loadPickArea, onLandOf, pickPlace, randomPointInPlace, searchRadiusM } from './pickAreas'
+import { NO_MOVE } from './movement'
 
 const MAX_ATTEMPTS = 40
 // Points tried in one country (or US state) before picking another.
@@ -22,52 +23,90 @@ function looksLikeLand(data) {
   return !WATERY.test(data.location?.description ?? '')
 }
 
+// Place names that point to a photo taken indoors or under water. Only a rough
+// filter: many people's 360° photos are named after the photographer instead.
+const INDOORS =
+  /(?:^|[^\p{L}])(?:hotel|hostel|guest ?house|apartments?|suite|room|lobby|restaurant|caf[eé]|bar|pub|bistro|pizzeria|bakery|shop|store|mall|supermarket|market hall|showroom|salon|spa|gym|fitness|clinic|hospital|pharmacy|dental|office|bank|museum|gallery|studio|theat(?:er|re)|cinema|library|school|college|university|church|cathedral|mosque|temple|interior|indoors?|inside|cave|diving|scuba|snorkel\w*)(?:$|[^\p{L}])/iu
+// Full 360° photos are twice as wide as they are tall; wider ones are strips
+// with blank bands above and below.
+const MAX_ASPECT = 2.1
+const MIN_WIDTH = 3000
+
 /**
- * Finds a random official Google outdoor panorama in the chosen region.
- * Picks a country (a state, for the USA) with odds by its size, softened by
- * WEIGHT_EXPONENT, then a random point inside it, and asks StreetViewService
- * for the nearest pano within a radius that grows with the country's size.
- * The pano has to be inside that country. Resolves with
- * { panoId, lat, lng, description }.
+ * Whether a pano is good enough to stand still in. People's own 360° photos
+ * count here, linked to others or not.
  */
-export async function findRandomPanorama(regionKey = 'world') {
+function worksStandingStill(data) {
+  const name = data.location?.description ?? ''
+  if (WATERY.test(name) || INDOORS.test(name)) return false
+  if (/google/i.test(data.copyright ?? '')) return looksLikeLand(data)
+  const { width, height } = data.tiles?.worldSize ?? {}
+  return width >= MIN_WIDTH && width / height <= MAX_ASPECT
+}
+
+/**
+ * Sets up the search for a region: the area it picks from (null when the
+ * outlines can't be loaded, offline say), and `tryIn(place)`, which looks for
+ * a pano near one random point there and resolves with it, or null.
+ */
+export async function createSearch(regionKey, movement) {
   const maps = await loadGoogleMaps()
   const { StreetViewService, StreetViewSource, StreetViewPreference } =
     await maps.importLibrary('streetView')
   const { spherical } = await maps.importLibrary('geometry')
   const service = new StreetViewService()
-  // Without the outlines (offline, say), fall back to the region's boxes.
-  const area = await loadPickArea(regionKey).catch(() => null)
+  const area = await loadPickArea(regionKey, movement).catch(() => null)
+  const standingStill = movement === NO_MOVE
 
+  async function tryIn(place) {
+    const location = place ? randomPointInPlace(place) : randomPointIn(regionKey)
+    const radius = place ? searchRadiusM(place) : FALLBACK_RADIUS_M
+    let data
+    try {
+      ;({ data } = await service.getPanorama({
+        location,
+        radius,
+        sources: [standingStill ? StreetViewSource.DEFAULT : StreetViewSource.GOOGLE],
+        preference: StreetViewPreference.NEAREST,
+      }))
+    } catch {
+      return null // ZERO_RESULTS: nothing within the radius.
+    }
+    const latLng = data.location?.latLng
+    if (!latLng) return null
+    if (standingStill) {
+      if (!worksStandingStill(data)) return null
+    } else {
+      // Skip user-contributed photospheres and indoor panos that slip through.
+      if (!/google/i.test(data.copyright ?? '')) return null
+      if (!looksLikeLand(data)) return null
+    }
+    // Google occasionally answers with a pano far from the point asked for
+    // (one landed in the Indian Ocean for an Africa game), so skip those.
+    if (spherical.computeDistanceBetween(location, latLng) > radius * 1.2) return null
+    const position = { lat: latLng.lat(), lng: latLng.lng() }
+    if (place && !(standingStill ? onLandOf : belongsTo)(area, place, position)) return null
+    return { panoId: data.location.pano, ...position, description: data.location.description ?? '' }
+  }
+  return { area, tryIn }
+}
+
+/**
+ * Finds a random outdoor panorama in the chosen region. Picks a country (a
+ * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT, then
+ * a random point inside it, and asks StreetViewService for the nearest pano
+ * within a radius that grows with the country's size. The pano has to be
+ * inside that country. Normal rounds use only Google's own imagery; No move
+ * rounds also take people's 360° photos, so they reach more countries.
+ * Resolves with { panoId, lat, lng, description }.
+ */
+export async function findRandomPanorama(regionKey = 'world', movement) {
+  const { area, tryIn } = await createSearch(regionKey, movement)
   let place = null
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     if (area && attempt % TRIES_PER_PLACE === 0) place = pickPlace(area)
-    const location = place ? randomPointInPlace(place) : randomPointIn(regionKey)
-    const radius = place ? searchRadiusM(place) : FALLBACK_RADIUS_M
-    try {
-      const { data } = await service.getPanorama({
-        location,
-        radius,
-        sources: [StreetViewSource.GOOGLE],
-        preference: StreetViewPreference.NEAREST,
-      })
-      const latLng = data.location?.latLng
-      // Skip user-contributed photospheres and indoor panos that slip through.
-      if (!latLng || !/google/i.test(data.copyright ?? '')) continue
-      if (!looksLikeLand(data)) continue
-      // Google occasionally answers with a pano far from the point asked for
-      // (one landed in the Indian Ocean for an Africa game), so skip those.
-      if (spherical.computeDistanceBetween(location, latLng) > radius * 1.2) continue
-      const position = { lat: latLng.lat(), lng: latLng.lng() }
-      if (place && !belongsTo(area, place, position)) continue
-      return {
-        panoId: data.location.pano,
-        ...position,
-        description: data.location.description ?? '',
-      }
-    } catch {
-      // ZERO_RESULTS: nothing within the radius, so try another point.
-    }
+    const pano = await tryIn(place)
+    if (pano) return pano
   }
   throw new Error('Could not find a Street View location. Please try again.')
 }

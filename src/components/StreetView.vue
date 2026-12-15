@@ -1,21 +1,25 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { loadGoogleMaps } from '../lib/googleMaps'
+import { takePanorama } from '../lib/sharedPanorama'
+import { MOVE, NO_MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 import { compact } from '../lib/compact'
 
-const props = defineProps({ panoId: { type: String, required: true } })
+const props = defineProps({
+  /** The round's spot: { panoId, lat, lng }. */
+  location: { type: Object, required: true },
+  movement: { type: String, default: MOVE },
+})
 const el = ref(null)
+let session
 let panorama
 
 onMounted(async () => {
   const maps = await loadGoogleMaps()
-  const [{ StreetViewPanorama }, { ControlPosition }] = await Promise.all([
-    maps.importLibrary('streetView'),
-    maps.importLibrary('core'),
-  ])
-  panorama = new StreetViewPanorama(el.value, {
-    pano: props.panoId,
+  const { ControlPosition } = await maps.importLibrary('core')
+  if (!el.value) return
+  const options = {
     pov: { heading: Math.random() * 360, pitch: 0 },
     zoom: 0,
     // Hide everything that would give the answer away.
@@ -25,14 +29,17 @@ onMounted(async () => {
     motionTracking: false,
     motionTrackingControl: false,
     enableCloseButton: false,
-    linksControl: true,
     // The compass sits on the left so the guess map (bottom right) never covers it.
     panControl: !compact.value,
     panControlOptions: { position: ControlPosition.LEFT_CENTER },
     // Zoom is handled by the larger buttons in the control bar below.
     zoomControl: false,
-  })
+  }
+  session = await takePanorama(el.value, { start: props.location, locked: props.movement === NO_MOVE, options })
+  panorama = session.panorama
+  if (!el.value) session.release() // the round ended while this was loading
 })
+onBeforeUnmount(() => session?.release())
 
 const TURN_STEP = 45
 
@@ -58,7 +65,7 @@ function resetView() {
 
 /** Jumps back to the panorama the round started at. */
 function returnToStart() {
-  panorama?.setPano(props.panoId)
+  panorama?.setPano(props.location.panoId)
 }
 
 defineExpose({ returnToStart })

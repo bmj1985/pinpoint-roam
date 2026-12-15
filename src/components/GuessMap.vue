@@ -4,9 +4,10 @@ import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
 import { shadeUnplayableCountries } from '../lib/countryShading'
+import { MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
-const props = defineProps({ region: { type: String, default: 'world' } })
+const props = defineProps({ region: { type: String, default: 'world' }, movement: { type: String, default: MOVE } })
 /** `pin` fires whenever the pin moves, so the round can still be scored if time runs out. */
 const emit = defineEmits(['guess', 'pin'])
 const el = ref(null)
@@ -20,7 +21,7 @@ onMounted(async () => {
   session = await takeMap(el.value)
   const { map } = session
   // Only a hint: the map works without it.
-  shadeUnplayableCountries(map, props.region, () => session.active).catch(() => {})
+  shadeUnplayableCountries(map, props, () => session.active).catch(() => {})
   session.listen('click', async (e) => {
     guess.value = { lat: e.latLng.lat(), lng: e.latLng.lng() }
     emit('pin', guess.value)

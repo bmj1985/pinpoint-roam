@@ -4,6 +4,8 @@ import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { formatDistance } from '../lib/geo'
+import SpeedScore from './SpeedScore.vue'
+import { NO_MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
@@ -43,6 +45,7 @@ onBeforeUnmount(() => session?.release())
         <tr v-for="(r, i) in game.rounds" :key="i">
           <td :class="ui.td">Round {{ i + 1 }}</td>
           <td :class="ui.td">{{ r.guess ? formatDistance(r.distanceKm) : 'No guess' }}</td>
+          <td v-if="game.settings.movement === NO_MOVE" :class="[ui.td, ui.muted, ui.small]"><SpeedScore :round="r" short /></td>
           <td :class="ui.tdNum">{{ r.score.toLocaleString() }}</td>
         </tr>
       </table>

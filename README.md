@@ -20,7 +20,9 @@ npm run dev                  # opens http://localhost:5173
 | Location finder | `src/lib/randomPanorama.js`, `src/lib/regions.js` | Samples a random point inside weighted regions with good coverage, then asks `StreetViewService` for the nearest official Google outdoor panorama within 50 km, retrying up to 25 times. |
 | Script loader | `src/lib/googleMaps.js` | Loads the Maps JavaScript API once with `loading=async`, then pulls libraries with `importLibrary`. |
 | Map helpers | `src/lib/mapHelpers.js` | Creates maps, coloured advanced markers and the dashed geodesic guess line. |
-| Scoring | `src/lib/geo.js` | Haversine distance and a 5,000-point exponential score (`5000 * e^(-km / 2000)`). |
+| Scoring | `src/lib/geo.js` | Haversine distance and a 5,000-point exponential score (`5000 * e^(-km / 2000)`). No move rounds multiply it by speed. |
+| Movement setting | `src/lib/movement.js`, `src/lib/noMoveCountries.js` | Move around, or No move: one spot, a 10-second free look, then the clock. No move also uses people's 360° photos, which adds about 100 countries. |
+| Shared map and viewer | `src/lib/sharedMap.js`, `src/lib/sharedPanorama.js` | One Google map and one Street View viewer per visit, moved between screens, because Google bills each new one. |
 | Screens | `src/components/*.vue` | `StartScreen`, `PlayScreen` (Street View, HUD, timer, guess map), `RoundResult` and `GameSummary`. |
 
 Street View is shown with road labels and the address box turned off so the answer isn't given away.
@@ -42,11 +44,11 @@ Prices from the [Google Maps Platform pricing page](https://developers.google.co
 
 | SKU | Free per month | Price after that | Used per 5-round game |
 |---|---|---|---|
-| Dynamic Street View | 5,000 loads | $14 per 1,000 | about 5 |
-| Dynamic Maps | 10,000 loads | $7 per 1,000 | about 11 (5 guess maps, 5 result maps, 1 summary) |
+| Dynamic Street View | 5,000 loads | $14 per 1,000 | 1 per visit, if Google bills only new viewers |
+| Dynamic Maps | 10,000 loads | $7 per 1,000 | 1 per visit |
 | Street View Metadata | Unlimited | Free | location lookups |
 
-Street View is the limit, at roughly 1,000 five-round games a month, or about 33 games a day, before anything is billed. Family play should cost $0, and the daily quota cap above makes an accidental bill impossible.
+Street View is the limit, at roughly 5,000 visits a month before anything is billed (or 1,000 five-round games, if moving the viewer turns out to be billed too). Family play should cost $0, and the daily quota cap above makes an accidental bill impossible.
 
 ## Family challenge
 

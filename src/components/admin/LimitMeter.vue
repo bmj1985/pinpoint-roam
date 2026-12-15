@@ -1,0 +1,33 @@
+<script setup>
+import { computed } from 'vue'
+
+/** How much of a limit is used. Near the limit it says so in words, not only in colour. */
+const props = defineProps({
+  label: { type: String, required: true },
+  value: { type: Number, required: true },
+  limit: { type: Number, required: true },
+})
+const share = computed(() => props.value / props.limit)
+const state = computed(() =>
+  share.value >= 1 ? { text: '⚠ Limit reached', bar: 'bg-urgent', track: 'bg-urgent/15' }
+  : share.value >= 0.75 ? { text: '⚠ Getting close', bar: 'bg-accent', track: 'bg-accent/20' }
+  : { text: '', bar: 'bg-brand', track: 'bg-brand/15' },
+)
+</script>
+
+<template>
+  <div>
+    <p class="text-[0.85rem]">{{ label }}</p>
+    <p>
+      <b class="text-[1.4rem]">{{ value.toLocaleString() }}</b>
+      <span class="text-[0.85rem] text-[#6b7280]"> of {{ limit.toLocaleString() }}</span>
+      <b v-if="state.text" class="ml-2 text-[0.8rem]">{{ state.text }}</b>
+    </p>
+    <div
+      class="mt-1 h-2 overflow-hidden rounded-full" :class="state.track"
+      role="meter" :aria-label="label" aria-valuemin="0" :aria-valuemax="limit" :aria-valuenow="value"
+    >
+      <div class="h-full rounded-full" :class="state.bar" :style="{ width: `${Math.min(100, share * 100)}%` }"></div>
+    </div>
+  </div>
+</template>

@@ -1,5 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { haversineKm } from './geo'
+import { count } from './usage'
 
 /**
  * One Street View viewer for the whole visit, like the map in sharedMap.js.
@@ -33,6 +34,7 @@ function create(StreetViewPanorama, options) {
     true,
   )
   panoramaLoads.count++
+  count({ viewers: 1 })
   panorama = new StreetViewPanorama(element, options)
   panorama.addListener('position_changed', () => {
     const at = panorama.getPosition()

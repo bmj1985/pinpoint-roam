@@ -1,0 +1,219 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { get, ref as dbRef } from 'firebase/database'
+import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
+import { summarise } from '../../lib/adminStats'
+import { ui } from '../../lib/ui'
+import BarList from './BarList.vue'
+import ColumnChart from './ColumnChart.vue'
+import LimitMeter from './LimitMeter.vue'
+
+/**
+ * Usage stats, at /admin. Anyone can open the page, but the database only
+ * gives the numbers to accounts listed under `admins` (see database.rules.json).
+ */
+
+const SINGLE = '#0d9488'
+const CHALLENGE = '#d97706'
+const SPANS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']]
+// The daily cap is set in Google Cloud; the monthly numbers are Google's free allowance.
+const LIMITS = { mapsToday: 300, mapsMonth: 10_000, viewersMonth: 5_000 }
+
+const span = ref(30)
+const data = ref(null)
+const loading = ref(false)
+const denied = ref(false)
+const error = ref('')
+const updated = ref(0)
+
+async function load() {
+  const user = currentUser.value?.uid
+  loading.value = true
+  error.value = ''
+  denied.value = false
+  try {
+    const [challenges, daily] = await Promise.all(
+      ['challenges', 'stats/daily'].map((path) => get(dbRef(getDb(), path)).then((s) => s.val())),
+    )
+    if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
+    data.value = { challenges, daily }
+    updated.value = Date.now()
+  } catch (e) {
+    if (currentUser.value?.uid !== user) return
+    if (/permission/i.test(e.message)) denied.value = true
+    else error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+watch(() => currentUser.value?.uid, (uid) => {
+  data.value = null
+  denied.value = false
+  if (uid) load()
+}, { immediate: true })
+
+async function signIn() {
+  error.value = ''
+  await signInWithGoogle().catch((e) => (error.value = e.message))
+}
+
+const stats = computed(() => data.value && summarise(data.value.challenges, data.value.daily, span.value, updated.value))
+const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
+const tiles = computed(() => {
+  const s = stats.value
+  return [
+    { label: 'Games started', value: s.games, note: `${s.singleGames.toLocaleString()} single, ${s.challengeGames.toLocaleString()} challenge` },
+    { label: 'Rounds played', value: s.rounds },
+    { label: 'Games finished', value: percent(s.singleFinished + s.challenges.finished, s.games) },
+    { label: 'Visits', value: s.visits },
+  ]
+})
+const challengeTiles = computed(() => {
+  const c = stats.value.challenges
+  return [
+    { label: 'Created', value: c.created, note: `${c.openNow} open now` },
+    { label: 'Different players', value: c.players },
+    { label: 'Players per challenge', value: c.perChallenge?.toFixed(1) ?? '–' },
+    { label: 'Finished', value: percent(c.finished, stats.value.challengeGames), note: `${c.finished} of ${stats.value.challengeGames} games` },
+  ]
+})
+const card = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 rounded-[20px] bg-paper p-5 shadow-[0_10px_30px_rgb(0_0_0/0.25)] sm:p-6'
+const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
+</script>
+
+<template>
+  <main v-if="!stats" :class="ui.screen">
+    <div :class="[ui.card, ui.cardNarrow, 'text-center']">
+      <h1 :class="ui.title">Usage stats</h1>
+      <p v-if="!firebaseConfigured">This page needs the Firebase settings in <code>.env.local</code>.</p>
+      <p v-else-if="!authReady || loading" :class="ui.muted">Loading…</p>
+      <template v-else-if="!currentUser">
+        <p :class="ui.muted">Only the game's owner can see this page.</p>
+        <button :class="ui.btnPrimary" @click="signIn">Sign in with Google</button>
+      </template>
+      <template v-else-if="denied">
+        <p>This Google account can't see the stats.</p>
+        <p :class="[ui.muted, ui.small]">Account ID: <code class="break-all">{{ currentUser.uid }}</code></p>
+        <button :class="ui.btn" @click="signOutUser()">Sign out</button>
+      </template>
+      <button v-else :class="ui.btn" @click="load">Try again</button>
+      <p v-if="error" :class="ui.errorText">{{ error }}</p>
+      <a href="/" class="text-[0.9rem] underline">Back to the game</a>
+    </div>
+  </main>
+
+  <main v-else class="mx-auto grid max-w-[960px] grid-cols-[minmax(0,1fr)] gap-4 p-4">
+    <header :class="card">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-[1.6rem] font-bold">Usage stats</h1>
+        <div class="flex gap-4 text-[0.9rem]">
+          <a href="/" class="underline">Back to the game</a>
+          <button class="underline" @click="signOutUser()">Sign out</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          v-for="[days, label] in SPANS"
+          :key="days"
+          :aria-pressed="span === days"
+          class="rounded-full border px-3 py-1 text-[0.85rem]"
+          :class="span === days ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white'"
+          @click="span = days"
+        >
+          {{ label }}
+        </button>
+        <button :class="[ui.muted, 'ml-auto text-[0.85rem] underline']" :disabled="loading" @click="load">
+          {{ loading ? 'Updating…' : 'Refresh' }}
+        </button>
+      </div>
+      <p v-if="error" class="text-urgent">{{ error }}</p>
+    </header>
+
+    <section :class="card">
+      <h2 class="text-[1.2rem] font-bold">Activity</h2>
+      <dl :class="tileRow">
+        <div v-for="t in tiles" :key="t.label">
+          <dt class="text-[0.85rem]">{{ t.label }}</dt>
+          <dd class="text-[1.6rem] font-semibold">{{ t.value.toLocaleString() }}</dd>
+          <dd v-if="t.note" :class="[ui.muted, 'text-[0.8rem]']">{{ t.note }}</dd>
+        </div>
+      </dl>
+      <ColumnChart
+        :title="`Games per ${stats.unit}`"
+        :buckets="stats.buckets"
+        :series="[{ key: 'single', name: 'Single player', color: SINGLE }, { key: 'challenge', name: 'Challenge', color: CHALLENGE }]"
+      />
+      <p class="text-[0.9rem]">
+        Average score per round:
+        <template v-for="(a, i) in stats.averages" :key="a.label">
+          <template v-if="i"> · </template>{{ a.label }} <b>{{ a.average?.toLocaleString() ?? '–' }}</b>
+        </template>
+      </p>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Settings used</h2>
+        <p :class="[ui.muted, ui.small]">Games started with each choice, single player and challenges together.</p>
+      </div>
+      <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <BarList v-for="s in stats.settings" :key="s.title" :title="s.title" :rows="s.rows" :color="SINGLE" />
+      </div>
+    </section>
+
+    <section :class="card">
+      <h2 class="text-[1.2rem] font-bold">Challenges</h2>
+      <dl :class="tileRow">
+        <div v-for="t in challengeTiles" :key="t.label">
+          <dt class="text-[0.85rem]">{{ t.label }}</dt>
+          <dd class="text-[1.6rem] font-semibold">{{ t.value.toLocaleString() }}</dd>
+          <dd v-if="t.note" :class="[ui.muted, 'text-[0.8rem]']">{{ t.note }}</dd>
+        </div>
+      </dl>
+      <div v-if="stats.challenges.list.length" class="max-h-80 overflow-auto">
+        <table class="w-full text-[0.85rem]">
+          <thead>
+            <tr class="text-left text-[#6b7280]">
+              <th class="pr-3 font-normal">Created</th>
+              <th class="pr-3 font-normal">Settings</th>
+              <th class="pr-3 font-normal">Finished</th>
+              <th class="font-normal">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(c, i) in stats.challenges.list" :key="i" class="border-t border-[#e5e0cf]">
+              <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.day.slice(5).replace('-', '/') }}</td>
+              <td class="py-1.5 pr-3">{{ c.region }} · {{ c.movement }} · {{ c.rounds }} rounds</td>
+              <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.finished }} of {{ c.players }}</td>
+              <td class="py-1.5">{{ c.open ? 'Open' : 'Closed' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else :class="ui.muted">No challenges in this period.</p>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Google usage</h2>
+        <p :class="[ui.muted, ui.small]">
+          An estimate from the game's own counts.
+          <a class="underline" href="https://console.cloud.google.com/google/maps-apis/metrics" target="_blank" rel="noopener">Google Cloud's numbers</a>
+          are the official ones. Days and months follow Pacific time, like Google's limits.
+        </p>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-3">
+        <LimitMeter label="Map loads today (daily cap)" :value="stats.google.mapsToday" :limit="LIMITS.mapsToday" />
+        <LimitMeter label="Map loads this month (free)" :value="stats.google.mapsMonth" :limit="LIMITS.mapsMonth" />
+        <LimitMeter label="Street View loads this month (free)" :value="stats.google.viewersMonth" :limit="LIMITS.viewersMonth" />
+      </div>
+      <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <ColumnChart :title="`Map loads per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'maps', name: 'Map loads', color: SINGLE }]" />
+        <ColumnChart :title="`Street View loads per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'viewers', name: 'Street View loads', color: SINGLE }]" />
+      </div>
+    </section>
+    <p class="text-center text-[0.85rem] text-white">
+      Single player, visits and Google usage are counted only from the day this page went live.
+    </p>
+  </main>
+</template>

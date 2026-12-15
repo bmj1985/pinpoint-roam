@@ -4,6 +4,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { judgeGuess, maxRoundScore, SCORING_VERSION } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, NO_MOVE } from '../lib/movement'
+import { count, countGame, countRound } from '../lib/usage'
 
 const BEST_KEY = 'pinpoint-roam:best'
 
@@ -59,6 +60,7 @@ export const useGameStore = defineStore('game', () => {
     nextLocationPromise = null
     if (settings.value.movement === NO_MOVE) preparePlaces(settings.value.region)
     await beginRound()
+    if (!error.value) countGame(settings.value)
   }
 
   /** Records a guess ({ lat, lng }) or a timeout (null) for the current round. */
@@ -73,6 +75,7 @@ export const useGameStore = defineStore('game', () => {
     if (currentRound.value !== round) return // left the game meanwhile
     Object.assign(round, { guess }, result)
     phase.value = 'result'
+    countRound(settings.value, round.score)
     if (!isLastRound.value) prefetchNext()
   }
 
@@ -86,6 +89,7 @@ export const useGameStore = defineStore('game', () => {
 
   function finishGame() {
     phase.value = 'summary'
+    count({ finished: 1 })
     if (totalScore.value > bestScore.value) {
       bestScores.value = { ...bestScores.value, [bestKey.value]: totalScore.value }
       localStorage.setItem(BEST_KEY, JSON.stringify(bestScores.value))

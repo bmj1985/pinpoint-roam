@@ -1,5 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { MAP_ID } from './mapHelpers'
+import { count } from './usage'
 
 /**
  * One Google map for the whole visit. Google bills every `new Map()` as a map
@@ -37,6 +38,7 @@ function getMap() {
       .then((maps) => maps.importLibrary('maps'))
       .then(({ Map }) => {
         mapLoads.count++
+        count({ maps: 1 })
         return new Map(element, DEFAULTS)
       })
     mapPromise.catch(() => (mapPromise = undefined))

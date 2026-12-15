@@ -52,6 +52,14 @@ Prices from the [Google Maps Platform pricing page](https://developers.google.co
 
 Street View is the limit, at roughly 5,000 visits a month before anything is billed (or 1,000 five-round games, if moving the viewer turns out to be billed too). Family play should cost $0, and the daily quota cap above makes an accidental bill impossible.
 
+## Usage stats
+
+`/admin` shows games per day, the settings people choose, challenge totals and an estimate of Google usage. It has no names in it.
+
+- `src/lib/usage.js` adds to plain daily counters in the database (`stats/daily/DATE`), only on the live site. Nothing that identifies a player is sent. Challenge numbers come from the saved challenges (`src/lib/adminStats.js`).
+- Only accounts listed in the database under `admins/ACCOUNT_ID: true` can read the numbers; `database.rules.json` enforces it. Add one in the Firebase console, under Realtime Database. A Google account that isn't listed sees its own ID on the page.
+- Anyone can add to the counters, because single player has no sign-in, but only one step at a time, and nobody can lower, delete or read them.
+
 ## Challenge
 
 The **Challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `?c=CODE` link, and everyone plays the same locations on their own time. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.

@@ -21,7 +21,7 @@
             "total": { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "rounds": {
               "$round": {
-                ".validate": "!data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5000"
+                ".validate": "!data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5200"
               }
             }
           }

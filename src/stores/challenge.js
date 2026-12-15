@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
 import { currentUser, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { haversineKm, scoreGuess, MAX_ROUND_SCORE } from '../lib/geo'
+import { hasBonuses, judgeGuess, maxRoundScore, SCORING_VERSION } from '../lib/geo'
+import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
 
 // No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
@@ -71,7 +72,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Index of the round being played (or about to be): the number of rounds already played. */
   const roundIndex = computed(() => myRounds.value.length)
   const allRoundsPlayed = computed(() => roundIndex.value >= settings.value.rounds)
-  const maxScore = computed(() => settings.value.rounds * MAX_ROUND_SCORE)
+  const maxScore = computed(() => settings.value.rounds * maxRoundScore(settings.value))
 
   /** Which screen to show: created | intro | playing | round-result | standings. */
   const view = computed(() => {
@@ -193,7 +194,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         createdBy: user.uid,
         createdAt: serverTimestamp(),
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
-        settings: { rounds, timeLimit, region, movement },
+        settings: { rounds, timeLimit, region, movement, scoring: SCORING_VERSION },
         locations: picked,
       }
       for (let attempt = 0; attempt < 10; attempt++) {
@@ -221,6 +222,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
   function start() {
+    if (hasBonuses(settings.value)) preparePlaces(settings.value.region)
     return withBusy('Starting…', async () => {
       const user = await signIn()
       const who = { name: user.displayName ?? 'Player', photoURL: user.photoURL ?? null }
@@ -244,9 +246,9 @@ export const useChallengeStore = defineStore('challenge', () => {
     if (view.value !== 'playing' || !location) return
     let entry = { timedOut: true, score: 0 }
     if (guess) {
-      const distanceKm = haversineKm(guess, location)
       const seconds = (serverNow() - (myResult.value?.roundStartedAt ?? serverNow())) / 1000
-      entry = { lat: guess.lat, lng: guess.lng, distanceKm, ...scoreGuess(distanceKm, settings.value, seconds) }
+      entry = { lat: guess.lat, lng: guess.lng, ...(await judgeGuess(guess, location, settings.value, seconds)) }
+      if (view.value !== 'playing' || roundIndex.value !== index) return // already saved, or left
     }
     try {
       await update(myRef(), {

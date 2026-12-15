@@ -1,3 +1,4 @@
+import { comparePlaces } from './places'
 import { FREE_LOOK_SECONDS, NO_MOVE, NO_MOVE_TIME_LIMIT } from './movement'
 
 const EARTH_RADIUS_KM = 6371
@@ -15,6 +16,21 @@ export function haversineKm(a, b) {
 }
 
 export const MAX_ROUND_SCORE = 5000
+
+/** Bonuses in No move rounds, added before speed counts. */
+export const COUNTRY_BONUS = 200
+/** The right continent earns back this share of the points lost to distance. */
+export const CONTINENT_SHARE = 0.1
+
+/**
+ * Which scoring rules a game uses, saved with each challenge so its scores
+ * stay comparable: 2 adds the No move bonuses. Older challenges have none.
+ */
+export const SCORING_VERSION = 2
+export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring >= 2
+
+/** The most one round can earn under a game's settings. */
+export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(settings) ? COUNTRY_BONUS : 0)
 
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
@@ -37,17 +53,33 @@ export function speedMultiplier(seconds, limit) {
 }
 
 /**
- * Scores a guess made `seconds` into the round. No move rounds also count
- * speed, and return the parts for the result screens:
- * { score, distanceScore, seconds, multiplier }.
+ * Scores a round's distance, bonuses and speed. No move rounds return the
+ * parts for the result screens: { score, distanceScore, continentBonus,
+ * countryBonus, seconds, multiplier }; a bonus that wasn't earned is left out.
  */
-export function scoreGuess(km, { movement, timeLimit } = {}, seconds = 0) {
+export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry } = {}) {
   const distanceScore = scoreForDistance(km)
-  if (movement !== NO_MOVE) return { score: distanceScore }
-  const limit = timeLimit || NO_MOVE_TIME_LIMIT
+  if (settings.movement !== NO_MOVE) return { score: distanceScore }
+  const bonuses = {}
+  if (hasBonuses(settings)) {
+    const back = Math.round((MAX_ROUND_SCORE - distanceScore) * CONTINENT_SHARE)
+    if (rightContinent && back) bonuses.continentBonus = back
+    if (rightCountry) bonuses.countryBonus = COUNTRY_BONUS
+  }
+  const limit = settings.timeLimit || NO_MOVE_TIME_LIMIT
   const taken = Math.min(FREE_LOOK_SECONDS + limit, Math.max(0, Math.round(seconds)))
   const multiplier = speedMultiplier(taken, limit)
-  return { score: Math.round(distanceScore * multiplier), distanceScore, seconds: taken, multiplier }
+  const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)
+  return { score: Math.round(before * multiplier), distanceScore, ...bonuses, seconds: taken, multiplier }
+}
+
+/** Works out a guess's full result: its distance, and its score with any bonuses. */
+export async function judgeGuess(guess, answer, settings, seconds) {
+  const distanceKm = haversineKm(guess, answer)
+  const places = hasBonuses(settings)
+    ? await comparePlaces(settings.region, guess, answer).catch(() => ({})) // no outlines, no bonuses
+    : {}
+  return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, places) }
 }
 
 export function formatDistance(km) {

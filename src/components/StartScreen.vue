@@ -4,7 +4,7 @@ import { useGameStore } from "../stores/game";
 import { useChallengeStore } from "../stores/challenge";
 import { REGIONS } from "../lib/regions";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
-import { MOVEMENTS, NO_MOVE, keepTimeLimitValid, timeLimitsFor } from "../lib/movement";
+import { bonusHint, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from "../lib/movement";
 import { ui } from "../lib/ui";
 
 const game = useGameStore();
@@ -90,8 +90,7 @@ function play() {
           </select>
         </label>
         <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small]">
-          Look all around from one spot. After a 10-second free look, the faster
-          you guess, the more you score.
+          {{ NO_MOVE_HINT }} {{ bonusHint(form.region) }}
         </p>
         <label :class="ui.label">
           Rounds

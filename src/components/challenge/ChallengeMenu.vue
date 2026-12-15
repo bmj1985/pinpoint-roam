@@ -2,7 +2,7 @@
 import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
-import { MOVE, MOVEMENTS, NO_MOVE, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
+import { bonusHint, MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
@@ -90,7 +90,7 @@ function create() {
         <input v-model="form.customHours" :class="ui.input" type="number" min="1" :max="MAX_WINDOW_HOURS" />
       </label>
       <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.
+        {{ NO_MOVE_HINT }} {{ bonusHint(form.region) }}
       </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>

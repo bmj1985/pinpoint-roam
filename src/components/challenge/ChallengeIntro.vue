@@ -4,7 +4,8 @@ import { useChallengeStore } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
-import { MOVEMENTS, NO_MOVE } from '../../lib/movement'
+import { hasBonuses } from '../../lib/geo'
+import { bonusHint, MOVEMENTS, NO_MOVE, NO_MOVE_HINT } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -34,7 +35,7 @@ const finishedCount = computed(() => ch.standings.length)
           {{ ch.settings.timeLimit ? `${ch.settings.timeLimit / 60} min per round` : 'no time limit' }}
         </p>
         <p v-if="ch.settings.movement === NO_MOVE" :class="[ui.muted, ui.small, ui.para]">
-          Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.
+          {{ NO_MOVE_HINT }} {{ hasBonuses(ch.settings) ? bonusHint(ch.settings.region) : '' }}
         </p>
         <p :class="[ui.muted, ui.small, ui.para]">
           Closes in {{ closesIn }} ·

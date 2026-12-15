@@ -155,7 +155,7 @@ function ringBox(ring) {
 }
 
 /** A place: its polygons (each with its box and area), total area and pick weight. */
-function makePlace(name, polygons, clip) {
+export function makePlace(name, polygons, clip) {
   const parts = []
   for (let rings of polygons) {
     if (clip) {
@@ -182,13 +182,14 @@ export const contains = (place, { lat, lng }) =>
 const files = {}
 
 /** Loads a shapes file from public/geo once (countries: about 110 KB gzipped). */
-function loadFile(file) {
+export function loadFile(file) {
   files[file] ??= fetch(`${import.meta.env?.BASE_URL ?? "/"}geo/${file}.json`).then((res) => {
     if (!res.ok) throw new Error(`Could not load ${file} outlines`)
     return res.json().then((shapes) =>
       shapes.map(({ name, polygons }) => ({ name, polygons: polygons.map((p) => p.map(decodeRing)) })),
     )
   })
+  files[file].catch(() => delete files[file]) // let a later try fetch it again
   return files[file]
 }
 

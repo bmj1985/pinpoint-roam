@@ -9,6 +9,14 @@ export const MOVEMENTS = {
   [NO_MOVE]: 'No move',
 }
 
+export const NO_MOVE_HINT =
+  'Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.'
+
+/** What earns a bonus in a region. */
+export const bonusHint = (region) =>
+  ({ world: 'The right country or continent earns a bonus.', usa: 'The right state earns a bonus.' })[region] ??
+  'The right country earns a bonus.'
+
 /** No move rounds always have a time limit, because speed counts (seconds). */
 export const NO_MOVE_TIME_LIMIT = 120
 

@@ -1,32 +1,37 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
-import { createMap, addMarker, addGuessLine, fitTo, COLORS } from '../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
+import { takeMap } from '../lib/sharedMap'
 import { formatDistance, MAX_ROUND_SCORE } from '../lib/geo'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
 const round = game.currentRound
 const el = ref(null)
+const card = ref(null)
+let session
 
 onMounted(async () => {
-  const map = await createMap(el.value, { draggableCursor: null })
+  session = await takeMap(el.value, { draggableCursor: null })
+  const { map, keep } = session
   const answer = { lat: round.location.lat, lng: round.location.lng }
-  await addMarker(map, answer, { color: COLORS.answer, title: 'Actual location' })
+  keep(await addMarker(map, answer, { color: COLORS.answer, title: 'Actual location' }))
+  const points = [answer]
   if (round.guess) {
-    await addMarker(map, round.guess, { color: COLORS.guess, title: 'Your guess' })
-    await addGuessLine(map, round.guess, answer)
-    await fitTo(map, [round.guess, answer])
-  } else {
-    await fitTo(map, [answer])
+    keep(await addMarker(map, round.guess, { color: COLORS.guess, title: 'Your guess' }))
+    keep(await addGuessLine(map, round.guess, answer))
+    points.push(round.guess)
   }
+  if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
+onBeforeUnmount(() => session?.release())
 </script>
 
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <section :class="ui.resultPanel">
+    <section ref="card" :class="ui.resultPanel">
       <template v-if="round.guess">
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>
       </template>

@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
-import { createMap, addMarker, COLORS } from '../lib/mapHelpers'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { addMarker, COLORS } from '../lib/mapHelpers'
+import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
 import { shadeUnplayableCountries } from '../lib/countryShading'
 import { ui } from '../lib/ui'
@@ -13,20 +14,24 @@ const el = ref(null)
 const expanded = ref(false)
 const guess = ref(null)
 let marker
+let session
 
 onMounted(async () => {
-  const map = await createMap(el.value)
-  shadeUnplayableCountries(map, props.region).catch(() => {}) // only a hint: the map works without it
-  map.addListener('click', async (e) => {
+  session = await takeMap(el.value)
+  const { map } = session
+  // Only a hint: the map works without it.
+  shadeUnplayableCountries(map, props.region, () => session.active).catch(() => {})
+  session.listen('click', async (e) => {
     guess.value = { lat: e.latLng.lat(), lng: e.latLng.lng() }
     emit('pin', guess.value)
     if (marker) {
       marker.position = guess.value
     } else {
-      marker = await addMarker(map, guess.value, { color: COLORS.guess, title: 'Your guess' })
+      marker = session.keep(await addMarker(map, guess.value, { color: COLORS.guess, title: 'Your guess' }))
     }
   })
 })
+onBeforeUnmount(() => session?.release())
 
 // Turning a phone round can switch layouts; start the new one closed.
 watch(compact, () => {
@@ -79,7 +84,7 @@ watch(compact, () => {
       </button>
     </div>
     <div class="relative flex min-h-0 flex-1">
-      <div ref="el" class="flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
+      <div ref="el" class="relative flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
       <button
         v-if="!compact && !expanded"
         class="absolute inset-0 cursor-zoom-in rounded-xl"

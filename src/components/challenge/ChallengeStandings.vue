@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
-import { createMap, addMarker, addGuessLine, fitTo, COLORS } from '../../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../../lib/mapHelpers'
+import { takeMap } from '../../lib/sharedMap'
 import { formatDistance } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
@@ -10,6 +11,8 @@ import PlayerBadge from '../account/PlayerBadge.vue'
 
 const ch = useChallengeStore()
 const el = ref(null)
+const card = ref(null)
+let session
 const shownRound = ref(0)
 let map
 let drawn = []
@@ -19,29 +22,31 @@ const top = computed(() => ch.standings[0]?.total ?? 0)
 
 /** Redraws the chosen round: the answer plus every finished player's pin. */
 async function draw() {
-  if (!map) return
+  if (!map || !session.active) return
   drawn.forEach((o) => (o.setMap ? o.setMap(null) : (o.map = null)))
   drawn = []
   const loc = ch.locations[shownRound.value]
   if (!loc) return
   const answer = { lat: loc.lat, lng: loc.lng }
   const points = [answer]
-  drawn.push(await addMarker(map, answer, { color: COLORS.answer, title: `Round ${shownRound.value + 1}` }))
+  drawn.push(session.keep(await addMarker(map, answer, { color: COLORS.answer, title: `Round ${shownRound.value + 1}` })))
   for (const p of ch.standings) {
     const g = p.rounds[shownRound.value]
     if (!g || g.timedOut) continue
     const guess = { lat: g.lat, lng: g.lng }
     points.push(guess)
-    drawn.push(await addMarker(map, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
-    drawn.push(await addGuessLine(map, guess, answer))
+    drawn.push(session.keep(await addMarker(map, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name })))
+    drawn.push(session.keep(await addGuessLine(map, guess, answer)))
   }
-  await fitTo(map, points)
+  if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 }
 
 onMounted(async () => {
-  map = await createMap(el.value, { draggableCursor: null })
+  session = await takeMap(el.value, { draggableCursor: null })
+  map = session.map
   await draw()
 })
+onBeforeUnmount(() => session?.release())
 // Live: redraw when another player finishes or a different round is picked.
 watch(() => [shownRound.value, ch.standings.length], draw)
 </script>
@@ -49,7 +54,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <section :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
+    <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
         <template v-if="ch.closed">This challenge has closed.</template>

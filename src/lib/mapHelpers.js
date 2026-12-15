@@ -2,24 +2,6 @@ import { loadGoogleMaps } from './googleMaps'
 
 export const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID'
 
-/** Creates a Google dynamic map with the game's default options. */
-export async function createMap(el, options = {}) {
-  const maps = await loadGoogleMaps()
-  const { Map } = await maps.importLibrary('maps')
-  return new Map(el, {
-    mapId: MAP_ID,
-    center: { lat: 20, lng: 0 },
-    zoom: 1,
-    minZoom: 1,
-    disableDefaultUI: true,
-    zoomControl: true,
-    clickableIcons: false,
-    gestureHandling: 'greedy',
-    draggableCursor: 'crosshair',
-    ...options,
-  })
-}
-
 /** Builds a coloured pin element for an AdvancedMarkerElement. */
 export async function makePin({ color, label = '' }) {
   const maps = await loadGoogleMaps()
@@ -46,17 +28,34 @@ export async function addGuessLine(map, from, to) {
   })
 }
 
-export async function fitTo(map, points) {
+/**
+ * Fits the map to the points. `bottom` keeps that many pixels at the bottom
+ * clear, for a card drawn over the map.
+ */
+export async function fitTo(map, points, { bottom = 60 } = {}) {
   const maps = await loadGoogleMaps()
   const { LatLngBounds } = await maps.importLibrary('core')
   if (points.length === 1) {
     map.setCenter(points[0])
     map.setZoom(5)
+    // Nudge the point up into the middle of the space above the card.
+    map.panBy(0, Math.max(0, bottom - 60) / 2)
     return
   }
   const bounds = new LatLngBounds()
   points.forEach((p) => bounds.extend(p))
-  map.fitBounds(bounds, 60)
+  map.fitBounds(bounds, { top: 60, left: 40, right: 40, bottom })
+}
+
+/**
+ * How much of the map's bottom a card covers, plus a margin. Capped so a tall
+ * card (like the leaderboard) still leaves room to show the points.
+ */
+export function cardClearance(card, mapEl) {
+  if (!card || !mapEl) return 60
+  const mapRect = mapEl.getBoundingClientRect()
+  const covered = mapRect.bottom - card.getBoundingClientRect().top
+  return Math.round(Math.min(Math.max(60, covered + 40), mapRect.height * 0.6))
 }
 
 export const COLORS = { guess: '#f59e0b', answer: '#0f766e' }

@@ -16,6 +16,8 @@ export function haversineKm(a, b) {
 }
 
 export const MAX_ROUND_SCORE = 5000
+/** How quickly points fall with distance: this far away keeps 1/e of them, about 37%. */
+export const DISTANCE_SCALE_KM = 2000
 
 /** Taken off a round after speed; a round never drops below 0. */
 export const COUNTRY_PENALTY = 200
@@ -65,9 +67,9 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
  * earns roughly a third, and anything near the antipode earns close to zero.
  * Guesses within 25 m are treated as perfect.
  */
-export function scoreForDistance(km, scaleKm = 2000) {
+export function scoreForDistance(km) {
   if (km <= 0.025) return MAX_ROUND_SCORE
-  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / scaleKm))
+  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / DISTANCE_SCALE_KM))
 }
 
 /**

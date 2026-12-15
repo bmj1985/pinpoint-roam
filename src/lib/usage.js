@@ -1,0 +1,49 @@
+/**
+ * Anonymous daily totals for the admin page: plain counters such as "games
+ * started today". Nothing about who played, or where, is ever sent. Counting
+ * never gets in the way of playing: if it fails, the game carries on.
+ */
+
+/** Days follow Pacific time, because that's when Google's daily limits reset. */
+const pacificDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+})
+
+/** A moment as its Pacific day, "2026-12-15". */
+export const dayOf = (time = Date.now()) => pacificDay.format(time)
+
+const databaseURL = import.meta.env?.VITE_FIREBASE_DATABASE_URL
+
+// Only the live site counts: not this computer, and not preview links ("site--name-id.web.app").
+const live = () =>
+  Boolean(import.meta.env?.PROD && databaseURL) && !/^(localhost|127\.|\[::1\])|--/.test(window.location.hostname)
+
+/**
+ * Adds to today's counters, e.g. count({ visits: 1 }). Uses a plain request
+ * rather than the Firebase library, so single player keeps no connection open.
+ */
+export function count(amounts) {
+  if (!live()) return
+  const body = {}
+  for (const [key, by] of Object.entries(amounts)) if (by > 0) body[key] = { '.sv': { increment: by } }
+  if (!Object.keys(body).length) return
+  fetch(`${databaseURL.replace(/\/$/, '')}/stats/daily/${dayOf()}.json?print=silent`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    keepalive: true, // still sent if the page is closing
+  }).catch(() => {})
+}
+
+/** Counts a single player game and the settings it used. */
+export const countGame = ({ region, movement, timeLimit, rounds }) =>
+  count({
+    games: 1,
+    [`region-${region}`]: 1,
+    [`movement-${movement}`]: 1,
+    [`limit-${timeLimit}`]: 1,
+    [`length-${rounds}`]: 1,
+  })
+
+/** Counts a finished single player round and its points. */
+export const countRound = ({ movement }, score) =>
+  count({ [`rounds-${movement}`]: 1, [`points-${movement}`]: score })

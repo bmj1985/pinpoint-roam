@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import {
-  CONTINENT_SHARE, COUNTRY_BONUS, hasBonuses, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess,
-  SCORING_VERSION,
+  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, hasBonuses, hasPenalties, MAX_ROUND_SCORE,
+  maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
 import { formatClock, FREE_LOOK_SECONDS, NO_MOVE, NO_MOVE_TIME_LIMIT, speedMultiplier, timeLimitsFor } from '../lib/movement'
 import { ui } from '../lib/ui'
@@ -27,6 +27,7 @@ const rules = computed(() => ({
 }))
 const noMove = computed(() => props.movement === NO_MOVE)
 const bonuses = computed(() => hasBonuses(rules.value))
+const penalties = computed(() => hasPenalties(rules.value))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
 const limit = computed(
@@ -50,7 +51,7 @@ const EXAMPLE_SECONDS = 40
 const example = computed(() =>
   scoreGuess(EXAMPLE_KM, { ...rules.value, timeLimit: limit.value }, EXAMPLE_SECONDS, {
     rightContinent: world.value,
-    rightCountry: true,
+    rightCountry: !penalties.value,
   }),
 )
 </script>
@@ -81,7 +82,6 @@ const example = computed(() =>
             <b>Right continent:</b> earns back {{ CONTINENT_SHARE * 100 }}% of the points you lost to distance, so it
             helps most when you're far off.
           </li>
-          <li v-else-if="choose">World games also have a bonus for the right continent.</li>
         </ul>
       </section>
 
@@ -117,21 +117,44 @@ const example = computed(() =>
         </table>
       </section>
 
+      <section v-if="penalties">
+        <h3 class="font-bold">3. Penalties</h3>
+        <p :class="ui.small">Taken off after speed. A round never drops below 0.</p>
+        <table class="mt-1 w-full text-[0.9rem]">
+          <tbody>
+            <tr>
+              <td :class="ui.td">Wrong {{ place }}</td>
+              <td :class="ui.tdNum">−{{ COUNTRY_PENALTY }}</td>
+            </tr>
+            <tr v-if="world || choose">
+              <td :class="ui.td">Wrong continent{{ world ? '' : ' (World games only)' }}</td>
+              <td :class="ui.tdNum">−{{ CONTINENT_PENALTY }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p :class="[ui.small, 'mt-1']">
+          <template v-if="world">
+            They add up, so the wrong continent usually costs {{ COUNTRY_PENALTY + CONTINENT_PENALTY }}.
+          </template>
+          A pin in the sea counts as the wrong {{ place }}<template v-if="world">, but still as the right continent if it's near its coast</template>.
+        </p>
+      </section>
+
       <div :class="[ui.note, ui.small]">
-        <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template>, with a {{ limit / 60 }}-minute limit<br />
+        <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template>, with a {{ limit / 60 }}-minute limit<br />
         <SpeedScore :round="example" :region="rules.region" />
       </div>
     </template>
     <template v-else>
       <section>
-        <h3 class="font-bold">2. Bonuses</h3>
-        <p :class="ui.small">None. Only distance counts, so it pays to explore until you find a clue.</p>
-      </section>
-      <section>
-        <h3 class="font-bold">3. Speed</h3>
+        <h3 class="font-bold">2. Speed</h3>
         <p :class="ui.small">
           Doesn't count. If you set a time limit, it only decides when the round ends, so use all the time you have.
         </p>
+      </section>
+      <section>
+        <h3 class="font-bold">3. Penalties</h3>
+        <p :class="ui.small">None. Only distance counts, so it pays to explore until you find a clue.</p>
       </section>
       <div :class="[ui.note, ui.small]">
         <b>Example:</b> {{ EXAMPLE_KM }} km away<br />

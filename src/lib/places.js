@@ -2,7 +2,7 @@ import { contains, loadFile, makePlace, PICK_AREAS } from './pickAreas'
 
 /**
  * Works out whether a pin is in the right country (state, in the USA region)
- * and on the right continent, for the No move bonuses. Uses the same outlines
+ * and on the right continent, for No move scoring. Uses the same outlines
  * the game picks its spots from.
  */
 
@@ -159,20 +159,23 @@ export const preparePlaces = (regionKey) =>
 /**
  * Compares a guess with the answer: { rightContinent, rightCountry }. The
  * continent only counts in World, where it isn't already given away; in the
- * USA region `rightCountry` means the right state.
+ * USA region `rightCountry` means the right state. Empty if the answer itself
+ * can't be placed, so nobody gains or loses points over it.
  */
 export async function comparePlaces(regionKey, guess, answer) {
   const pieces = await loadCountryPieces()
   if (regionKey === 'usa') {
     const list = await loadStates()
+    const answerState = landAt(list, answer)
+    if (!answerState) return {}
     const inState = landAt(list, guess)
     // Pins over the border in Canada or Mexico, however close, are out.
     const abroad = pieces.some((p) => p.name !== PICK_AREAS.usa.parent && contains(p, guess))
-    return { rightContinent: false, rightCountry: !abroad && !!inState && inState === landAt(list, answer) }
+    return { rightContinent: false, rightCountry: !abroad && inState === answerState }
   }
   const here = landAt(pieces, answer)
   const there = landAt(pieces, guess)
-  if (!here) return { rightContinent: false, rightCountry: false }
+  if (!here) return {}
   const onContinent = there
     ? share(there.continents, here.continents)
     : pieces.some((p) => share(p.continents, here.continents) && withinKm(p, guess, SEA_REACH_KM))

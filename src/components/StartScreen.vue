@@ -5,7 +5,8 @@ import { useChallengeStore } from "../stores/challenge";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
-import { bonusHint, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from "../lib/movement";
+import { placeHint, SCORING_VERSION } from "../lib/geo";
+import { MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from "../lib/movement";
 import { ui } from "../lib/ui";
 
 const game = useGameStore();
@@ -84,7 +85,7 @@ function play() {
           </select>
         </label>
         <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small]">
-          {{ NO_MOVE_HINT }} {{ bonusHint(form.region) }}
+          {{ NO_MOVE_HINT }} {{ placeHint({ ...form, scoring: SCORING_VERSION }) }}
         </p>
         <label :class="ui.label">
           Rounds

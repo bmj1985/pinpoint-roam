@@ -3,7 +3,8 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
-import { formatDistance, MAX_ROUND_SCORE } from '../lib/geo'
+import { formatDistance, maxRoundScore } from '../lib/geo'
+import ScoringInfo from './ScoringInfo.vue'
 import SpeedScore from './SpeedScore.vue'
 import { ui } from '../lib/ui'
 
@@ -33,12 +34,13 @@ onBeforeUnmount(() => session?.release())
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
     <section ref="card" :class="ui.resultPanel">
+      <ScoringInfo :settings="game.settings" />
       <template v-if="round.guess">
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>
       </template>
       <p v-else :class="ui.big">Time ran out</p>
-      <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / MAX_ROUND_SCORE) * 100 + '%' }"></div></div>
-      <p v-if="round.multiplier != null" :class="[ui.muted, ui.para]"><SpeedScore :round="round" /></p>
+      <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(game.settings)) * 100 + '%' }"></div></div>
+      <p v-if="round.multiplier != null" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="game.settings.region" /></p>
       <p :class="ui.para">{{ round.score.toLocaleString() }} points · total {{ game.totalScore.toLocaleString() }}</p>
       <button :class="ui.btnPrimary" :disabled="game.loading" @click="game.nextRound()">
         {{ game.isLastRound ? 'See summary' : 'Next round' }}

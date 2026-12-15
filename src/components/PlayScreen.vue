@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import StreetView from './StreetView.vue'
 import GuessMap from './GuessMap.vue'
+import PointsLeft from './PointsLeft.vue'
 import { NO_MOVE, roundClock } from '../lib/movement'
 import { ui } from '../lib/ui'
 
@@ -40,6 +41,7 @@ function exitGame() {
       <span>Score {{ game.totalScore.toLocaleString() }}</span>
       <span v-if="clock?.freeLook" class="text-brand">👀 Free look {{ clock.text }}</span>
       <span v-else-if="clock" :class="{ 'text-urgent': clock.urgent }">⏱ {{ clock.text }}</span>
+      <PointsLeft v-if="game.settings.movement === NO_MOVE" :settings="game.settings" :started-at="game.currentRound.startedAt" />
     </header>
     <button v-if="game.settings.movement !== NO_MOVE" :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>

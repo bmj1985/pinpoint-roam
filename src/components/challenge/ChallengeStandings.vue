@@ -6,6 +6,8 @@ import { takeMap } from '../../lib/sharedMap'
 import { formatDistance } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
+import RoundBreakdown from '../RoundBreakdown.vue'
+import ScoringInfo from '../ScoringInfo.vue'
 import SpeedScore from '../SpeedScore.vue'
 import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
@@ -57,6 +59,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
     <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
+      <ScoringInfo :settings="ch.settings" family />
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
         {{ MOVEMENTS[ch.settings.movement] }} ·
@@ -99,6 +102,10 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </button>
       </div>
 
+      <details v-if="ch.myRounds.length" :class="[ui.small, 'mb-2']">
+        <summary class="cursor-pointer">How your score adds up</summary>
+        <RoundBreakdown :rounds="ch.myRounds" :settings="ch.settings" />
+      </details>
       <details v-if="!ch.closed" :class="ui.small">
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />

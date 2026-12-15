@@ -13,7 +13,13 @@ export const ui = {
   /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
   screen: 'grid min-h-full place-items-center p-4',
   /** Card body; pair it with cardNarrow or cardWide for the width. */
-  card: 'grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  card: 'relative grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  /** Round "i" in a card's top right corner, and the window it opens. */
+  infoBtn:
+    'absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white font-serif text-[1.05rem] font-bold text-brand italic',
+  closeBtn: 'grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink',
+  dialog:
+    'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-y-auto rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
   cardNarrow: 'max-w-[420px]',
   /** Family challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',

@@ -9,6 +9,14 @@ export const MOVEMENTS = {
   [NO_MOVE]: 'No move',
 }
 
+export const NO_MOVE_HINT =
+  'Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.'
+
+/** What earns a bonus in a region. */
+export const bonusHint = (region) =>
+  ({ world: 'The right country or continent earns a bonus.', usa: 'The right state earns a bonus.' })[region] ??
+  'The right country earns a bonus.'
+
 /** No move rounds always have a time limit, because speed counts (seconds). */
 export const NO_MOVE_TIME_LIMIT = 120
 
@@ -21,6 +29,16 @@ export const TIME_LIMITS = [
 
 /** No move rounds open with this many seconds that cost nothing, before the clock starts. */
 export const FREE_LOOK_SECONDS = 10
+
+/**
+ * The share of its points a No move guess keeps: all of it during the free
+ * look, then falling evenly to half at the time limit.
+ */
+export const speedShare = (seconds, limit) =>
+  1 - 0.5 * Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
+
+/** The share used for scores: rounded to two decimals, so the sum shown to players adds up. */
+export const speedMultiplier = (seconds, limit) => Math.round(speedShare(seconds, limit) * 100) / 100
 
 /**
  * What the round's clock shows after `elapsed` seconds: the free look counting

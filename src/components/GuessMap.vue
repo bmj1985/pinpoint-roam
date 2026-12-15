@@ -2,8 +2,10 @@
 import { onMounted, ref, watch } from 'vue'
 import { createMap, addMarker, COLORS } from '../lib/mapHelpers'
 import { compact } from '../lib/compact'
+import { shadeUnplayableCountries } from '../lib/countryShading'
 import { ui } from '../lib/ui'
 
+const props = defineProps({ region: { type: String, default: 'world' } })
 const emit = defineEmits(['guess'])
 const el = ref(null)
 /** Desktop: the corner map is enlarged. Phones: the full-screen map sheet is open. */
@@ -13,6 +15,7 @@ let marker
 
 onMounted(async () => {
   const map = await createMap(el.value)
+  shadeUnplayableCountries(map, props.region).catch(() => {}) // only a hint: the map works without it
   map.addListener('click', async (e) => {
     guess.value = { lat: e.latLng.lat(), lng: e.latLng.lng() }
     if (marker) {

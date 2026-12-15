@@ -19,7 +19,7 @@ export const ui = {
     'absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white font-serif text-[1.05rem] font-bold text-brand italic',
   closeBtn: 'grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink',
   dialog:
-    'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-y-auto rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
+    'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
   cardNarrow: 'max-w-[420px]',
   /** Family challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',

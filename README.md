@@ -54,7 +54,7 @@ Street View is the limit, at roughly 5,000 visits a month before anything is bil
 
 ## Usage stats
 
-`/admin` shows games per day, the settings people choose, average scores with and without speed, the time zones games come from, challenge totals, signed-in players by name and an estimate of Google usage.
+`/admin` shows games per day, the settings people choose, average scores with and without speed, the time zones games come from, challenge totals, join codes for open challenges, signed-in players by name and an estimate of Google usage.
 
 - `src/lib/usage.js` adds to plain daily counters in the database (`stats/daily/DATE`), only on the live site. Nothing that identifies a player is sent; the time zone ("America/Denver") comes from the device's clock settings, and no IP addresses are looked up or saved. Challenge numbers come from the saved challenges (`src/lib/adminStats.js`).
 - `src/lib/playerGames.js` saves a small record of each single player game (name, settings including whether speed counts, rounds played, points, start and finish times) under the player's account, only if they're already signed in with Google. Other single player games are in the daily totals only. Players can write only their own records, and can't change finished ones or delete any.

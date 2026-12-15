@@ -47,6 +47,20 @@ const tally = (games) => {
   return { games: games.length, rounds, average: rounds ? Math.round(sum(games, (g) => g.points) / rounds) : null }
 }
 
+/** A challenge as the admin page lists it. */
+const challengeRow = (c) => ({
+  code: c.code,
+  closesAt: c.closesAt,
+  day: c.day,
+  region: REGIONS[c.settings.region]?.label ?? c.settings.region,
+  movement: MOVEMENTS[c.settings.movement] ?? c.settings.movement,
+  rounds: c.settings.rounds,
+  speed: speedCounts(c.settings),
+  players: c.plays.length,
+  finished: c.plays.filter((p) => p.finished).length,
+  open: c.open,
+})
+
 /**
  * `singleData` is the signed-in players' single player games. They're also in
  * the daily counters, so only the player list uses them.
@@ -57,8 +71,9 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
   const daily = Object.entries(dailyData ?? {})
     .map(([day, counts]) => ({ day, ...counts }))
     .filter((d) => d.day <= today)
-  const challenges = Object.values(challengeData ?? {}).map((c) => ({
+  const challenges = Object.entries(challengeData ?? {}).map(([code, c]) => ({
     ...c,
+    code,
     settings: { movement: 'move', ...c.settings }, // the first challenges had no Movement setting
     day: dayOf(c.createdAt ?? now),
     open: c.closesAt > now,
@@ -173,22 +188,12 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     ],
     challenges: {
       created: created.length,
-      openNow: challenges.filter((c) => c.open).length,
       players: new Set(plays.map((p) => p.id)).size,
       perChallenge: created.length ? sum(created, (c) => c.plays.length) / created.length : null,
       finished: plays.filter((p) => p.finished).length,
-      list: [...created]
-        .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
-        .map((c) => ({
-          day: c.day,
-          region: REGIONS[c.settings.region]?.label ?? c.settings.region,
-          movement: MOVEMENTS[c.settings.movement] ?? c.settings.movement,
-          rounds: c.settings.rounds,
-          speed: speedCounts(c.settings),
-          players: c.plays.length,
-          finished: c.plays.filter((p) => p.finished).length,
-          open: c.open,
-        })),
+      // Every open one, whatever the span, soonest to close first.
+      open: challenges.filter((c) => c.open).sort((a, b) => a.closesAt - b.closesAt).map(challengeRow),
+      list: [...created].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)).map(challengeRow),
     },
     players,
     zones: zoneRows(counts),

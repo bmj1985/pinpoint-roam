@@ -6,7 +6,8 @@ import { shadeUnplayableCountries } from '../lib/countryShading'
 import { ui } from '../lib/ui'
 
 const props = defineProps({ region: { type: String, default: 'world' } })
-const emit = defineEmits(['guess'])
+/** `pin` fires whenever the pin moves, so the round can still be scored if time runs out. */
+const emit = defineEmits(['guess', 'pin'])
 const el = ref(null)
 /** Desktop: the corner map is enlarged. Phones: the full-screen map sheet is open. */
 const expanded = ref(false)
@@ -18,6 +19,7 @@ onMounted(async () => {
   shadeUnplayableCountries(map, props.region).catch(() => {}) // only a hint: the map works without it
   map.addListener('click', async (e) => {
     guess.value = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+    emit('pin', guess.value)
     if (marker) {
       marker.position = guess.value
     } else {

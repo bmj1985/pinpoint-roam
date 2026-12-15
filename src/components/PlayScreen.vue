@@ -8,6 +8,8 @@ import { ui } from '../lib/ui'
 const game = useGameStore()
 const streetView = ref(null)
 const now = ref(Date.now())
+/** The pin on the guess map, if any, not yet sent with Guess. */
+const pin = ref(null)
 let timer
 
 const remaining = computed(() => {
@@ -22,7 +24,7 @@ onMounted(() => {
     now.value = Date.now()
     if (remaining.value === 0) {
       clearInterval(timer)
-      game.submitGuess(null)
+      game.submitGuess(pin.value) // a pin that's down counts, even without pressing Guess
     }
   }, 250)
 })
@@ -48,6 +50,6 @@ const clock = computed(() => {
     </header>
     <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <GuessMap :region="game.settings.region" @guess="game.submitGuess" />
+    <GuessMap @pin="pin = $event" :region="game.settings.region" @guess="game.submitGuess" />
   </div>
 </template>

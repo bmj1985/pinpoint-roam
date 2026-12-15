@@ -146,18 +146,33 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
         :buckets="stats.buckets"
         :series="[{ key: 'single', name: 'Single player', color: SINGLE }, { key: 'challenge', name: 'Challenge', color: CHALLENGE }]"
       />
-      <p class="text-[0.9rem]">
-        Average score per round:
-        <template v-for="(a, i) in stats.averages" :key="a.label">
-          <template v-if="i"> · </template>{{ a.label }} <b>{{ a.average?.toLocaleString() ?? '–' }}</b>
-        </template>
-      </p>
+      <div>
+        <h3 class="font-semibold">Average score per round</h3>
+        <table class="mt-1 w-full max-w-md text-[0.85rem]">
+          <thead>
+            <tr class="text-left text-[#6b7280]">
+              <th class="font-normal">Movement</th>
+              <th class="font-normal">Scoring</th>
+              <th class="text-right font-normal">Rounds</th>
+              <th class="text-right font-normal">Average</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in stats.styles" :key="s.label + s.scoring" class="border-t border-[#e5e0cf]">
+              <td class="py-1">{{ s.label }}</td>
+              <td class="py-1">{{ s.scoring }}</td>
+              <td class="py-1 text-right tabular-nums">{{ s.rounds.toLocaleString() }}</td>
+              <td class="py-1 text-right font-semibold tabular-nums">{{ s.average?.toLocaleString() ?? '–' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section :class="card">
       <div>
         <h2 class="text-[1.2rem] font-bold">Settings used</h2>
-        <p :class="[ui.muted, ui.small]">Games started with each choice, single player and challenges together.</p>
+        <p :class="[ui.muted, ui.small]">Games started with each choice, single player and challenges together. Games without a time limit are Accuracy only.</p>
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <BarList v-for="s in stats.settings" :key="s.title" :title="s.title" :rows="s.rows" :color="SINGLE" />
@@ -197,7 +212,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           <tbody>
             <tr v-for="(c, i) in stats.challenges.list" :key="i" class="border-t border-[#e5e0cf]">
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.day.slice(5).replace('-', '/') }}</td>
-              <td class="py-1.5 pr-3">{{ c.region }} · {{ c.movement }} · {{ c.rounds }} rounds</td>
+              <td class="py-1.5 pr-3">{{ c.region }} · {{ c.movement }} · {{ c.rounds }} rounds{{ c.speed ? ' · Speed counts' : '' }}</td>
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.finished }} of {{ c.players }}</td>
               <td class="py-1.5">{{ c.open ? 'Open' : 'Closed' }}</td>
             </tr>
@@ -219,21 +234,21 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
               <th class="pr-2 font-normal">Name</th>
               <th class="pr-2 text-right font-normal">Games</th>
               <th class="pr-2 text-right font-normal">Rounds</th>
-              <th class="pr-2 text-right font-normal">Average</th>
-              <th class="text-right font-normal">Last played</th>
+              <th class="text-right font-normal">Average</th>
             </tr>
           </thead>
           <tbody v-for="p in stats.players" :key="p.id" class="border-t border-[#e5e0cf]">
             <tr>
-              <th scope="rowgroup" colspan="4" class="pt-1.5 pr-2 text-left font-semibold break-words">{{ p.name }}</th>
-              <td class="pt-1.5 text-right whitespace-nowrap tabular-nums">{{ p.day.slice(5).replace('-', '/') }}</td>
+              <th scope="rowgroup" colspan="4" class="pt-1.5 text-left font-semibold break-words">
+                {{ p.name }}
+                <span class="font-normal whitespace-nowrap text-[#6b7280]">· last played {{ p.day.slice(5).replace('-', '/') }}</span>
+              </th>
             </tr>
-            <tr v-for="[label, t] in [['Single player', p.single], ['Challenge', p.challenge]].filter(([, t]) => t.games)" :key="label">
-              <td class="pr-2 pb-1.5 whitespace-nowrap text-[#6b7280]">{{ label }}</td>
+            <tr v-for="t in p.rows" :key="t.label">
+              <td class="pr-2 pb-1.5 whitespace-nowrap text-[#6b7280]">{{ t.label }}</td>
               <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.games }}</td>
               <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.rounds }}</td>
-              <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.average?.toLocaleString() ?? '–' }}</td>
-              <td></td>
+              <td class="pb-1.5 text-right tabular-nums">{{ t.average?.toLocaleString() ?? '–' }}</td>
             </tr>
           </tbody>
         </table>

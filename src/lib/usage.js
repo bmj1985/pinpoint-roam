@@ -1,3 +1,5 @@
+import { speedCounts } from './movement'
+
 /**
  * Anonymous daily totals for the admin page: plain counters such as "games
  * started today". Nothing about who played, or where, is ever sent. Counting
@@ -45,17 +47,25 @@ export function zoneKey(zone = Intl.DateTimeFormat().resolvedOptions().timeZone)
   return /^[A-Za-z0-9_+|-]{2,40}$/.test(name) ? `tz-${name}` : 'tz-Unknown'
 }
 
+/**
+ * How a game is played, for counter names: "none-speed" is No move where speed
+ * counts. Counters from before the Scoring setting have only the movement.
+ */
+export const playStyle = (settings) => `${settings.movement}-${speedCounts(settings) ? 'speed' : 'accuracy'}`
+
 /** Counts a single player game and the settings it used. */
-export const countGame = ({ region, movement, timeLimit, rounds }) =>
+export const countGame = (settings) => {
+  const { region, timeLimit, rounds } = settings
   count({
     games: 1,
     [`region-${region}`]: 1,
-    [`movement-${movement}`]: 1,
+    [`movement-${playStyle(settings)}`]: 1,
     [`limit-${timeLimit}`]: 1,
     [`length-${rounds}`]: 1,
     [zoneKey()]: 1,
   })
+}
 
 /** Counts a finished single player round and its points. */
-export const countRound = ({ movement }, score) =>
-  count({ [`rounds-${movement}`]: 1, [`points-${movement}`]: score })
+export const countRound = (settings, score) =>
+  count({ [`rounds-${playStyle(settings)}`]: 1, [`points-${playStyle(settings)}`]: score })

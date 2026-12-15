@@ -1,6 +1,6 @@
-import { MOVEMENTS, TIME_LIMITS } from './movement'
+import { MOVEMENTS, SCORING_CHOICES, speedCounts, TIME_LIMITS } from './movement'
 import { REGIONS } from './regions'
-import { dayOf } from './usage'
+import { dayOf, playStyle } from './usage'
 
 /**
  * Turns the saved challenges and the daily counters into the numbers on the
@@ -15,6 +15,14 @@ const MAX_ZONES = 10
 
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : Object.values(v ?? {}))
 const sum = (items, value) => items.reduce((s, x) => s + (value(x) ?? 0), 0)
+
+/** A daily counter for one way of playing, e.g. ("rounds", "none", true). */
+function styleCount(counts, prefix, movement, speed) {
+  const settings = { movement, timeLimit: 1 }
+  // Counters from before the Scoring setting name only the movement; speedCounts knows the rule back then.
+  const before = speedCounts(settings) === speed ? `${prefix}-${movement}` : null
+  return sum(counts, (d) => (d[`${prefix}-${playStyle({ ...settings, speed })}`] ?? 0) + (d[before] ?? 0))
+}
 
 /** Calendar days as text, worked out in UTC so that clock changes can't skip one. */
 const addDays = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10)
@@ -62,12 +70,13 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       finished: Boolean(r.finishedAt),
       rounds: list(r.rounds),
       settings: { movement: 'move', ...c.settings },
+      speed: speedCounts({ movement: 'move', ...c.settings }),
     })),
   }))
 
   const signedIn = Object.entries(singleData ?? {}).flatMap(([id, games]) =>
     Object.values(games).map((g) => ({
-      id, name: g.name, at: g.startedAt, day: dayOf(g.startedAt), played: g.played, points: g.points,
+      id, name: g.name, speed: speedCounts(g), at: g.startedAt, day: dayOf(g.startedAt), played: g.played, points: g.points,
     })),
   )
 
@@ -105,12 +114,22 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
         plays.filter((p) => String(p.settings[setting]) === String(value)).length,
     }))
 
-  const averages = Object.entries(MOVEMENTS).map(([key, label]) => {
-    const played = plays.filter((p) => p.settings.movement === key).flatMap((p) => p.rounds)
-    const rounds = sum(counts, (d) => d[`rounds-${key}`]) + played.length
-    const points = sum(counts, (d) => d[`points-${key}`]) + sum(played, (r) => r.score)
-    return { label, rounds, average: rounds ? Math.round(points / rounds) : null }
-  })
+  /** Games, rounds and average score for each Movement and Scoring choice, which score differently. */
+  const styles = Object.entries(MOVEMENTS).flatMap(([movement, label]) =>
+    SCORING_CHOICES.map(([speed, scoring]) => {
+      const games = plays.filter((p) => p.settings.movement === movement && p.speed === speed)
+      const played = games.flatMap((p) => p.rounds)
+      const rounds = styleCount(counts, 'rounds', movement, speed) + played.length
+      const points = styleCount(counts, 'points', movement, speed) + sum(played, (r) => r.score)
+      return {
+        label, scoring, rounds,
+        games: styleCount(counts, 'movement', movement, speed) + games.length,
+        average: rounds ? Math.round(points / rounds) : null,
+      }
+    }),
+  )
+  const gamesBy = (key, labels) =>
+    labels.map((label) => ({ label, value: sum(styles.filter((s) => s[key] === label), (s) => s.games) }))
 
   // One entry per account, under the name from its latest game, most recent first.
   const single = signedIn.filter(inSpan)
@@ -123,8 +142,13 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       id,
       name,
       day,
-      single: tally(single.filter((g) => g.id === id)),
-      challenge: tally(challenge.filter((g) => g.id === id)),
+      // Averages with and without speed can't be compared, so they're kept apart.
+      rows: [['Single', single], ['Challenge', challenge]].flatMap(([mode, games]) =>
+        SCORING_CHOICES.map(([speed]) => ({
+          label: `${mode}, ${speed ? 'speed' : 'accuracy'}`,
+          ...tally(games.filter((g) => g.id === id && g.speed === speed)),
+        })),
+      ).filter((r) => r.games),
     }))
 
   const singleGames = sum(counts, (d) => d.games)
@@ -138,11 +162,12 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     singleGames,
     singleFinished: sum(counts, (d) => d.finished),
     challengeGames: plays.length,
-    rounds: sum(averages, (a) => a.rounds),
-    averages,
+    rounds: sum(styles, (s) => s.rounds),
+    styles,
     settings: [
       { title: 'Region', rows: usage('region', 'region', Object.entries(REGIONS).map(([k, r]) => [k, r.label])) },
-      { title: 'Movement', rows: usage('movement', 'movement', Object.entries(MOVEMENTS)) },
+      { title: 'Movement', rows: gamesBy('label', Object.values(MOVEMENTS)) },
+      { title: 'Scoring', rows: gamesBy('scoring', SCORING_CHOICES.map(([, label]) => label)) },
       { title: 'Time per round', rows: usage('limit', 'timeLimit', TIME_LIMITS.map((t) => [t.seconds, t.label])) },
       { title: 'Rounds', rows: usage('length', 'rounds', [3, 5, 10].map((n) => [n, `${n} rounds`])) },
     ],
@@ -159,6 +184,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
           region: REGIONS[c.settings.region]?.label ?? c.settings.region,
           movement: MOVEMENTS[c.settings.movement] ?? c.settings.movement,
           rounds: c.settings.rounds,
+          speed: speedCounts(c.settings),
           players: c.plays.length,
           finished: c.plays.filter((p) => p.finished).length,
           open: c.open,

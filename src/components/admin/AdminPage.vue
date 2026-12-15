@@ -32,11 +32,11 @@ async function load() {
   error.value = ''
   denied.value = false
   try {
-    const [challenges, daily] = await Promise.all(
-      ['challenges', 'stats/daily'].map((path) => get(dbRef(getDb(), path)).then((s) => s.val())),
+    const [challenges, daily, single] = await Promise.all(
+      ['challenges', 'stats/daily', 'singlePlayer'].map((path) => get(dbRef(getDb(), path)).then((s) => s.val())),
     )
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily }
+    data.value = { challenges, daily, single }
     updated.value = Date.now()
   } catch (e) {
     if (currentUser.value?.uid !== user) return
@@ -57,7 +57,10 @@ async function signIn() {
   await signInWithGoogle().catch((e) => (error.value = e.message))
 }
 
-const stats = computed(() => data.value && summarise(data.value.challenges, data.value.daily, span.value, updated.value))
+const stats = computed(() => {
+  const d = data.value
+  return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
+})
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
 const tiles = computed(() => {
   const s = stats.value
@@ -207,7 +210,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
     <section :class="card">
       <div>
         <h2 class="text-[1.2rem] font-bold">Players</h2>
-        <p :class="[ui.muted, ui.small]">Challenge games only, with the average score per round. Single player doesn't record who played.</p>
+        <p :class="[ui.muted, ui.small]">Games, rounds and average score per round. Single player games are listed only if the player was signed in, from the day that was added.</p>
       </div>
       <div v-if="stats.players.length" class="max-h-80 overflow-auto">
         <table class="w-full text-[0.85rem]">
@@ -220,18 +223,22 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
               <th class="text-right font-normal">Last played</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="p in stats.players" :key="p.id" class="border-t border-[#e5e0cf]">
-              <td class="py-1.5 pr-2 break-words">{{ p.name }}</td>
-              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.games }}</td>
-              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.rounds }}</td>
-              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.average?.toLocaleString() ?? '–' }}</td>
-              <td class="py-1.5 text-right whitespace-nowrap tabular-nums">{{ p.day.slice(5).replace('-', '/') }}</td>
+          <tbody v-for="p in stats.players" :key="p.id" class="border-t border-[#e5e0cf]">
+            <tr>
+              <th scope="rowgroup" colspan="4" class="pt-1.5 pr-2 text-left font-semibold break-words">{{ p.name }}</th>
+              <td class="pt-1.5 text-right whitespace-nowrap tabular-nums">{{ p.day.slice(5).replace('-', '/') }}</td>
+            </tr>
+            <tr v-for="[label, t] in [['Single player', p.single], ['Challenge', p.challenge]].filter(([, t]) => t.games)" :key="label">
+              <td class="pr-2 pb-1.5 whitespace-nowrap text-[#6b7280]">{{ label }}</td>
+              <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.games }}</td>
+              <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.rounds }}</td>
+              <td class="pr-2 pb-1.5 text-right tabular-nums">{{ t.average?.toLocaleString() ?? '–' }}</td>
+              <td></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p v-else :class="ui.muted">No challenge players in this period.</p>
+      <p v-else :class="ui.muted">No signed-in players in this period.</p>
     </section>
 
     <section :class="card">

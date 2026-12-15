@@ -3,7 +3,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
-import { formatDistance, maxRoundScore } from '../../lib/geo'
+import { formatDistance, hasSum, maxRoundScore } from '../../lib/geo'
 import ScoringInfo from '../ScoringInfo.vue'
 import SpeedScore from '../SpeedScore.vue'
 import { ui } from '../../lib/ui'
@@ -40,7 +40,7 @@ onBeforeUnmount(() => session?.release())
       <ScoringInfo :settings="ch.settings" family />
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(ch.settings)) * 100 + '%' }"></div></div>
-      <p v-if="round.multiplier != null" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="ch.settings.region" /></p>
+      <p v-if="hasSum(round)" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="ch.settings.region" /></p>
       <p :class="ui.para">
         Round {{ index + 1 }} / {{ ch.settings.rounds }} · {{ round.score.toLocaleString() }} points ·
         total {{ (ch.myResult?.total ?? 0).toLocaleString() }}

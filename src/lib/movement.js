@@ -9,11 +9,12 @@ export const MOVEMENTS = {
   [NO_MOVE]: 'No move',
 }
 
-export const NO_MOVE_HINT =
-  'Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.'
+/** The time limit No move starts out with (seconds). */
+const NO_MOVE_TIME_LIMIT = 120
 
-/** No move rounds always have a time limit, because speed counts (seconds). */
-export const NO_MOVE_TIME_LIMIT = 120
+/** Whether speed counts in a game, which takes a time limit. Older games had no such setting: it always counted in No move. */
+export const speedCounts = ({ movement, timeLimit, speed }) =>
+  Boolean(Number(timeLimit)) && (speed ?? movement === NO_MOVE)
 
 export const TIME_LIMITS = [
   { seconds: 0, label: 'No limit' },
@@ -22,11 +23,11 @@ export const TIME_LIMITS = [
   { seconds: 180, label: '3 minutes' },
 ]
 
-/** No move rounds open with this many seconds that cost nothing, before the clock starts. */
+/** Rounds where speed counts open with this many seconds that cost nothing, before the clock starts. */
 export const FREE_LOOK_SECONDS = 10
 
 /**
- * The share of its points a No move guess keeps: all of it during the free
+ * The share of its points a guess keeps when speed counts: all of it during the free
  * look, then falling evenly to half at the time limit.
  */
 export const speedShare = (seconds, limit) =>
@@ -37,11 +38,12 @@ export const speedMultiplier = (seconds, limit) => Math.round(speedShare(seconds
 
 /**
  * What the round's clock shows after `elapsed` seconds: the free look counting
- * down first in No move rounds, then the time limit. Null without a limit.
+ * down first if speed counts, then the time limit. Null without a limit.
  */
-export function roundClock({ movement, timeLimit }, elapsed) {
+export function roundClock(settings, elapsed) {
+  const { timeLimit } = settings
   if (!timeLimit) return null
-  const free = movement === NO_MOVE ? FREE_LOOK_SECONDS : 0
+  const free = speedCounts(settings) ? FREE_LOOK_SECONDS : 0
   const freeLook = elapsed < free
   const remaining = Math.max(0, Math.ceil((freeLook ? free : free + timeLimit) - elapsed))
   return {
@@ -57,11 +59,11 @@ export function roundClock({ movement, timeLimit }, elapsed) {
 export const formatClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
- * Keeps a settings form's time limit valid: choosing No move sets 2 minutes,
+ * Gives a settings form its usual time limit: choosing No move sets 2 minutes,
  * and going back restores what was chosen before.
  */
-export function keepTimeLimitValid(form) {
-  let before = form.timeLimit
+export function useUsualTimeLimit(form) {
+  let before = form.movement === NO_MOVE ? 0 : form.timeLimit
   watch(
     () => form.movement,
     (movement) => {
@@ -72,6 +74,3 @@ export function keepTimeLimitValid(form) {
     },
   )
 }
-
-export const timeLimitsFor = (movement) =>
-  movement === NO_MOVE ? TIME_LIMITS.filter((t) => t.seconds) : TIME_LIMITS

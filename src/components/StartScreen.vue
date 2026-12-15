@@ -4,14 +4,15 @@ import { useGameStore } from "../stores/game";
 import { useChallengeStore } from "../stores/challenge";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
+import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
-import { placeHint, SCORING_VERSION } from "../lib/geo";
-import { MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from "../lib/movement";
+import { gameHint, SCORING_VERSION } from "../lib/geo";
+import { MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from "../lib/movement";
 import { ui } from "../lib/ui";
 
 const game = useGameStore();
 const form = reactive({ ...game.settings });
-keepTimeLimitValid(form);
+useUsualTimeLimit(form);
 const mode = ref("single");
 const menu = ref(null); // the family tab, which has its own settings form
 
@@ -30,6 +31,7 @@ function play() {
     ...form,
     rounds: Number(form.rounds),
     timeLimit: Number(form.timeLimit),
+    speed: speedCounts(form),
   });
 }
 </script>
@@ -84,9 +86,6 @@ function play() {
             </option>
           </select>
         </label>
-        <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small]">
-          {{ NO_MOVE_HINT }} {{ placeHint({ ...form, scoring: SCORING_VERSION }) }}
-        </p>
         <label :class="ui.label">
           Rounds
           <select :class="ui.input" v-model="form.rounds">
@@ -96,11 +95,13 @@ function play() {
         <label :class="ui.label">
           Time per round
           <select :class="ui.input" v-model="form.timeLimit">
-            <option v-for="t in timeLimitsFor(form.movement)" :key="t.seconds" :value="t.seconds">
+            <option v-for="t in TIME_LIMITS" :key="t.seconds" :value="t.seconds">
               {{ t.label }}
             </option>
           </select>
         </label>
+        <ScoringField v-if="Number(form.timeLimit)" v-model="form.speed" />
+        <p :class="[ui.muted, ui.small]">{{ gameHint({ ...form, scoring: SCORING_VERSION }) }}</p>
 
         <button :class="ui.btnPrimary" :disabled="game.loading" @click="play">
           Start game

@@ -5,8 +5,8 @@ import { REGIONS } from '../../lib/regions'
 import { formatCountdown } from '../../lib/time'
 import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
-import { placeHint } from '../../lib/geo'
-import { MOVEMENTS, NO_MOVE, NO_MOVE_HINT } from '../../lib/movement'
+import { gameHint } from '../../lib/geo'
+import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -36,8 +36,8 @@ const finishedCount = computed(() => ch.standings.length)
           {{ ch.settings.rounds }} rounds ·
           {{ ch.settings.timeLimit ? `${ch.settings.timeLimit / 60} min per round` : 'no time limit' }}
         </p>
-        <p v-if="ch.settings.movement === NO_MOVE" :class="[ui.muted, ui.small, ui.para]">
-          {{ NO_MOVE_HINT }} {{ placeHint(ch.settings) }}
+        <p v-if="gameHint(ch.settings)" :class="[ui.muted, ui.small, ui.para]">
+          {{ gameHint(ch.settings) }}
         </p>
         <p :class="[ui.muted, ui.small, ui.para]">
           Closes in {{ closesIn }} ·

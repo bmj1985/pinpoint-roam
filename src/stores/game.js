@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { judgeGuess, maxRoundScore, SCORING_VERSION } from '../lib/geo'
+import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE, NO_MOVE } from '../lib/movement'
+import { MOVE, speedCounts } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound } from '../lib/playerGames'
 
@@ -12,7 +12,7 @@ const BEST_KEY = 'pinpoint-roam:best'
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
   const phase = ref('menu')
-  const settings = ref({ rounds: 5, timeLimit: 0, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
+  const settings = ref({ rounds: 5, timeLimit: 0, speed: false, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -26,10 +26,11 @@ export const useGameStore = defineStore('game', () => {
   const totalScore = computed(() => rounds.value.reduce((s, r) => s + (r.score ?? 0), 0))
   const maxScore = computed(() => settings.value.rounds * maxRoundScore(settings.value))
   const isLastRound = computed(() => currentIndex.value >= settings.value.rounds - 1)
-  // No move games are scored differently, so they keep their own best, for these scoring rules.
-  const bestKey = computed(
-    () => `${settings.value.region}:${settings.value.rounds}${settings.value.movement === NO_MOVE ? `:no-move-${SCORING_VERSION}` : ''}`,
-  )
+  // Games with different rules keep their own best, so it's always a fair comparison.
+  const bestKey = computed(() => {
+    const { region, rounds, movement } = settings.value
+    return `${region}:${rounds}:${movement}:${SCORING_VERSION}${speedCounts(settings.value) ? ':speed' : ''}`
+  })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
   function prefetchNext() {
@@ -59,7 +60,7 @@ export const useGameStore = defineStore('game', () => {
     rounds.value = []
     currentIndex.value = 0
     nextLocationPromise = null
-    if (settings.value.movement === NO_MOVE) preparePlaces(settings.value.region)
+    if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
     await beginRound()
     if (error.value) return
     countGame(settings.value)

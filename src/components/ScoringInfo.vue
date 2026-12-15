@@ -1,30 +1,20 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
-import { MOVE, MOVEMENTS } from '../lib/movement'
+import { ref } from 'vue'
 import { ui } from '../lib/ui'
 import ScoringRules from './ScoringRules.vue'
 
 /**
  * The "i" button in a card's top right corner, and the "How scoring works"
- * window it opens. With `choose` (before a game) players can compare both
- * movement modes; otherwise it explains just the rules of the game being
- * played. `family` adds a note on challenges.
+ * window it opens. `choose` means no game has started yet; otherwise it
+ * explains the game being played. `family` adds a note on challenges.
  */
-const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
+defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
 
 const dialog = ref(null)
-const movement = ref(MOVE)
-const shown = computed(() => (props.choose ? Object.keys(MOVEMENTS) : [movement.value]))
-
-async function open() {
-  movement.value = props.settings.movement ?? MOVE
-  await nextTick()
-  dialog.value.showModal()
-}
 </script>
 
 <template>
-  <button type="button" :class="ui.infoBtn" aria-label="How scoring works" title="How scoring works" @click="open">
+  <button type="button" :class="ui.infoBtn" aria-label="How scoring works" title="How scoring works" @click="dialog.showModal()">
     i
   </button>
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
@@ -35,32 +25,8 @@ async function open() {
           <h2 class="text-[1.4rem] font-bold">How scoring works</h2>
           <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
         </div>
-        <div v-if="choose" :class="ui.tabs">
-          <button
-            v-for="(label, key) in MOVEMENTS"
-            :key="key"
-            type="button"
-            :aria-pressed="movement === key"
-            :class="[ui.tab, movement === key && ui.tabOn]"
-            @click="movement = key"
-          >
-            {{ label }}
-          </button>
-        </div>
       </div>
-      <!-- Both modes share one grid cell, so the window is always as tall as the longer one and never jumps. -->
-      <div class="grid min-h-0 grid-rows-[minmax(0,1fr)]">
-        <ScoringRules
-          v-for="key in shown"
-          :key="key"
-          class="col-start-1 row-start-1 min-w-0 overflow-y-auto px-6 pb-6"
-          :class="{ invisible: key !== movement }"
-          :settings="settings"
-          :movement="key"
-          :choose="choose"
-          :family="family"
-        />
-      </div>
+      <ScoringRules class="min-h-0 overflow-y-auto px-6 pb-6" :settings="settings" :choose="choose" :family="family" />
     </div>
   </dialog>
 </template>

@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
-import { formatDistance, maxRoundScore } from '../lib/geo'
+import { formatDistance, hasSum, maxRoundScore } from '../lib/geo'
 import ScoringInfo from './ScoringInfo.vue'
 import SpeedScore from './SpeedScore.vue'
 import { ui } from '../lib/ui'
@@ -40,7 +40,7 @@ onBeforeUnmount(() => session?.release())
       </template>
       <p v-else :class="ui.big">Time ran out</p>
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(game.settings)) * 100 + '%' }"></div></div>
-      <p v-if="round.multiplier != null" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="game.settings.region" /></p>
+      <p v-if="hasSum(round)" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="game.settings.region" /></p>
       <p :class="ui.para">{{ round.score.toLocaleString() }} points · total {{ game.totalScore.toLocaleString() }}</p>
       <button :class="ui.btnPrimary" :disabled="game.loading" @click="game.nextRound()">
         {{ game.isLastRound ? 'See summary' : 'Next round' }}

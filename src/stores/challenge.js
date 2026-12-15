@@ -175,7 +175,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
-  function create({ rounds, timeLimit, region, movement, windowHours }) {
+  function create({ rounds, timeLimit, speed, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
       const user = await signIn()
       watchServerTime()
@@ -195,7 +195,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         createdBy: user.uid,
         createdAt: serverTimestamp(),
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
-        settings: { rounds, timeLimit, region, movement, scoring: SCORING_VERSION },
+        settings: { rounds, timeLimit, speed, region, movement, scoring: SCORING_VERSION },
         locations: picked,
       }
       for (let attempt = 0; attempt < 10; attempt++) {

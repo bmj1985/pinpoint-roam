@@ -4,7 +4,7 @@ import { useChallengeStore } from '../../stores/challenge'
 import StreetView from '../StreetView.vue'
 import GuessMap from '../GuessMap.vue'
 import PointsLeft from '../PointsLeft.vue'
-import { NO_MOVE, roundClock } from '../../lib/movement'
+import { NO_MOVE, roundClock, speedCounts } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
@@ -45,7 +45,7 @@ function exitGame() {
       <span v-if="clock?.freeLook" class="text-brand">👀 Free look {{ clock.text }}</span>
       <span v-else-if="clock" :class="{ 'text-urgent': clock.urgent }">⏱ {{ clock.text }}</span>
       <PointsLeft
-        v-if="ch.settings.movement === NO_MOVE && ch.myResult?.roundStartedAt"
+        v-if="speedCounts(ch.settings) && ch.myResult?.roundStartedAt"
         :settings="ch.settings"
         :started-at="ch.myResult.roundStartedAt"
         :clock="ch.serverNow"

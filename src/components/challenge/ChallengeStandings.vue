@@ -3,7 +3,7 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
-import { formatDistance } from '../../lib/geo'
+import { formatDistance, hasSum } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
 import RoundBreakdown from '../RoundBreakdown.vue'
@@ -76,7 +76,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
           <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
             {{ p.rounds[shownRound]?.timedOut ? 'timed out' : formatDistance(p.rounds[shownRound]?.distanceKm ?? 0) }}
-            <template v-if="p.rounds[shownRound]?.multiplier != null"><br /><SpeedScore :round="p.rounds[shownRound]" short /></template>
+            <template v-if="hasSum(p.rounds[shownRound])"><br /><SpeedScore :round="p.rounds[shownRound]" short /></template>
           </td>
           <td :class="ui.tdNum">{{ p.total.toLocaleString() }}</td>
         </tr>

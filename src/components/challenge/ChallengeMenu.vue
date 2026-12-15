@@ -2,17 +2,18 @@
 import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
-import { placeHint, SCORING_VERSION } from '../../lib/geo'
-import { MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_HINT, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
+import { gameHint, SCORING_VERSION } from '../../lib/geo'
+import { MOVE, MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
+import ScoringField from '../ScoringField.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, window: 24, customDays: 2 })
+const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, speed: false, window: 24, customDays: 2 })
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
-keepTimeLimitValid(form)
+useUsualTimeLimit(form)
 defineExpose({ form }) // the start card's scoring info follows these settings
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
@@ -22,6 +23,7 @@ function create() {
     movement: form.movement,
     rounds: Number(form.rounds),
     timeLimit: Number(form.timeLimit),
+    speed: speedCounts(form),
     windowHours: form.window === 'custom' ? Number(form.customDays) * 24 : Number(form.window),
   })
 }
@@ -79,9 +81,10 @@ function create() {
       <label :class="ui.label">
         Time per round
         <select v-model="form.timeLimit" :class="ui.input">
-          <option v-for="t in timeLimitsFor(form.movement)" :key="t.seconds" :value="t.seconds">{{ t.label }}</option>
+          <option v-for="t in TIME_LIMITS" :key="t.seconds" :value="t.seconds">{{ t.label }}</option>
         </select>
       </label>
+      <ScoringField v-if="Number(form.timeLimit)" v-model="form.speed" />
       <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
@@ -95,8 +98,8 @@ function create() {
           <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">{{ d }} days</option>
         </select>
       </label>
-      <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        {{ NO_MOVE_HINT }} {{ placeHint({ ...form, scoring: SCORING_VERSION }) }}
+      <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
+        {{ gameHint({ ...form, scoring: SCORING_VERSION }) }}
       </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>

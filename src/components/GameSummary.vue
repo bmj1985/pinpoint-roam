@@ -37,7 +37,7 @@ onBeforeUnmount(() => session?.release())
     <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh-48px)] overflow-auto']">
       <ScoringInfo :settings="game.settings" />
       <p :class="ui.big">
-        {{ game.settings.player ? `${game.settings.player}: ` : '' }}{{ game.totalScore.toLocaleString() }}
+        {{ game.totalScore.toLocaleString() }}
         <span :class="ui.muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
       <p :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>

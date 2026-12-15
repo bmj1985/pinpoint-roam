@@ -68,15 +68,6 @@ function play() {
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
       <template v-else>
         <label :class="ui.label">
-          Player name
-          <input
-            :class="ui.input"
-            v-model="form.player"
-            placeholder="Optional"
-            maxlength="20"
-          />
-        </label>
-        <label :class="ui.label">
           Region
           <select :class="ui.input" v-model="form.region">
             <option v-for="(r, key) in REGIONS" :key="key" :value="key">

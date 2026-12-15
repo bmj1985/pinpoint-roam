@@ -8,6 +8,7 @@ import { ui } from '../../lib/ui'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
 import ScoringField from '../ScoringField.vue'
+import OpenChallenges from './OpenChallenges.vue'
 
 const ch = useChallengeStore()
 const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, speed: false, window: 24, customDays: 2 })
@@ -41,6 +42,8 @@ function create() {
     <AccountBar />
   </template>
   <template v-if="ch.firebaseConfigured && currentUser">
+    <OpenChallenges :key="currentUser.uid" />
+
     <fieldset :class="ui.box">
       <legend :class="ui.legend">Got a code?</legend>
       <div :class="ui.joinRow">
@@ -100,6 +103,7 @@ function create() {
       </label>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
         {{ gameHint({ ...form, scoring: SCORING_VERSION }) }}
+        While it's open, anyone signed in can see and join it here.
       </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>

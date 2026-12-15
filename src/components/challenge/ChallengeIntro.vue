@@ -1,12 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
-import { REGIONS } from '../../lib/regions'
+import { describeSettings } from '../../lib/openChallenges'
 import { formatCountdown } from '../../lib/time'
 import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
 import { gameHint } from '../../lib/geo'
-import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -31,10 +30,7 @@ const finishedCount = computed(() => ch.standings.length)
       <template v-else>
         <h1 :class="ui.title">Challenge</h1>
         <p :class="[ui.muted, ui.para]">
-          {{ REGIONS[ch.settings.region]?.label ?? ch.settings.region }} ·
-          {{ MOVEMENTS[ch.settings.movement] }} ·
-          {{ ch.settings.rounds }} rounds ·
-          {{ ch.settings.timeLimit ? `${ch.settings.timeLimit / 60} min per round` : 'no time limit' }}
+          {{ describeSettings(ch.settings) }}
         </p>
         <p v-if="gameHint(ch.settings)" :class="[ui.muted, ui.small, ui.para]">
           {{ gameHint(ch.settings) }}

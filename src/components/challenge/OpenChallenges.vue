@@ -1,0 +1,67 @@
+<script setup>
+import { computed, onUnmounted, ref } from 'vue'
+import { onValue, orderByChild, query, ref as dbRef, startAt } from 'firebase/database'
+import { getDb } from '../../lib/firebase'
+import { openChallenges } from '../../lib/openChallenges'
+import { formatCountdown } from '../../lib/time'
+import { useChallengeStore } from '../../stores/challenge'
+import { ui } from '../../lib/ui'
+
+/**
+ * Every challenge that's still open, for any signed-in player to join. Stays
+ * up to date while it's on screen. The database only allows this exact kind of
+ * query: challenges by closing time, from now on (see database.rules.json).
+ */
+const ACTIONS = { new: 'Join', started: 'Carry on', finished: 'See scores' }
+
+const ch = useChallengeStore()
+const data = ref(null)
+const loading = ref(true)
+const failed = ref(false)
+const now = ref(Date.now())
+const list = computed(() => openChallenges(data.value, ch.uid, now.value))
+
+const stop = onValue(
+  query(dbRef(getDb(), 'challenges'), orderByChild('closesAt'), startAt(Date.now())),
+  (snap) => {
+    data.value = snap.val()
+    now.value = Date.now()
+    loading.value = false
+  },
+  () => {
+    failed.value = true
+    loading.value = false
+  },
+)
+const clock = setInterval(() => (now.value = Date.now()), 1000)
+onUnmounted(() => {
+  stop()
+  clearInterval(clock)
+})
+</script>
+
+<template>
+  <fieldset :class="ui.box">
+    <legend :class="ui.legend">Open challenges</legend>
+    <p v-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
+    <p v-else-if="failed" :class="[ui.muted, ui.small]">Couldn't load the open challenges. You can still use a code.</p>
+    <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Start one below.</p>
+    <ul v-else class="-my-2 max-h-80 divide-y divide-[#e5e0cf] overflow-y-auto">
+      <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
+        <div class="min-w-0" :class="ui.small">
+          <p class="font-semibold">{{ c.about }}</p>
+          <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>
+        </div>
+        <button
+          class="flex-none rounded-full border-2 px-3 py-1 text-[0.9rem] font-semibold disabled:opacity-55"
+          :class="c.mine === 'finished' ? 'border-ink bg-white' : 'border-brand bg-brand text-white'"
+          :disabled="!!ch.busy"
+          :aria-label="`${ACTIONS[c.mine]}: ${c.about}`"
+          @click="ch.open(c.code)"
+        >
+          {{ ACTIONS[c.mine] }}
+        </button>
+      </li>
+    </ul>
+  </fieldset>
+</template>

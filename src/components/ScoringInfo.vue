@@ -4,7 +4,7 @@ import {
   CONTINENT_SHARE, COUNTRY_BONUS, hasBonuses, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess,
   SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_TIME_LIMIT, speedMultiplier } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, MOVE, MOVEMENTS, NO_MOVE, NO_MOVE_TIME_LIMIT, speedMultiplier, timeLimitsFor } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
@@ -42,9 +42,16 @@ const speeds = computed(() => [
   { when: `${formatClock(limit.value / 2)} left`, at: FREE_LOOK_SECONDS + limit.value / 2 },
   { when: 'At the buzzer', at: FREE_LOOK_SECONDS + limit.value },
 ])
+/** Before a game, every time limit side by side: [seconds into the round, a multiplier per limit]. */
+const limits = timeLimitsFor(NO_MOVE)
+const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
+  const at = FREE_LOOK_SECONDS + used
+  return { at, cells: limits.map((l) => (used <= l.seconds ? `× ${speedMultiplier(at, l.seconds).toFixed(2)}` : '–')) }
+})
 const EXAMPLE_KM = 500
+const EXAMPLE_SECONDS = 40
 const example = computed(() =>
-  scoreGuess(EXAMPLE_KM, { ...rules.value, timeLimit: limit.value }, FREE_LOOK_SECONDS + limit.value / 4, {
+  scoreGuess(EXAMPLE_KM, { ...rules.value, timeLimit: limit.value }, EXAMPLE_SECONDS, {
     rightContinent: world.value,
     rightCountry: true,
   }),
@@ -109,10 +116,25 @@ const example = computed(() =>
           <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
           <p :class="ui.small">
             Your points are multiplied by how fast you guess. The first {{ FREE_LOOK_SECONDS }} seconds are free, then
-            it drops evenly until the {{ formatClock(limit) }} clock runs out.
+            <template v-if="choose">it drops evenly to half when time runs out, so a shorter limit drops faster.</template>
+            <template v-else>it drops evenly until the {{ formatClock(limit) }} clock runs out.</template>
             The "Max" number during a round shows the most a perfect guess could still earn.
           </p>
-          <table class="mt-1 w-full text-[0.9rem]">
+          <table v-if="choose" class="mt-1 w-full text-[0.9rem]">
+            <thead>
+              <tr :class="[ui.muted, ui.small]">
+                <th class="text-left font-normal">Guessed at</th>
+                <th v-for="l in limits" :key="l.seconds" class="text-right font-normal">{{ l.label }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in speedRows" :key="row.at">
+                <td :class="ui.td">{{ formatClock(row.at) }}{{ row.at === FREE_LOOK_SECONDS ? ' or sooner' : '' }}</td>
+                <td v-for="(cell, i) in row.cells" :key="i" :class="ui.tdNum">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <table v-else class="mt-1 w-full text-[0.9rem]">
             <tbody>
               <tr v-for="s in speeds" :key="s.when">
                 <td :class="ui.td">{{ s.when }}</td>
@@ -123,7 +145,7 @@ const example = computed(() =>
         </section>
 
         <div :class="[ui.note, ui.small]">
-          <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><br />
+          <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template>, with a {{ limit / 60 }}-minute limit<br />
           <SpeedScore :round="example" :region="rules.region" />
         </div>
       </template>

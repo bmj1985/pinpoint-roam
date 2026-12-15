@@ -1,18 +1,18 @@
 <script setup>
 import { computed } from 'vue'
 import {
-  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, hasBonuses, hasPenalties, hasSum, MAX_ROUND_SCORE,
+  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasPenalties, hasSum, MAX_ROUND_SCORE,
   maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
 /**
  * The scoring rules, for the "How scoring works" window. Every number comes
  * from the scoring code itself. `choose` means no game has started yet, so it
- * explains the Scoring choice given by `speed`; otherwise it explains the game being played, which can
- * be a challenge with older rules. `family` adds a note on challenges.
+ * explains the Scoring choice given by `speed`; otherwise it explains the game
+ * being played, which can be a challenge with older rules. `family` adds a note on challenges.
  */
 const props = defineProps({ settings: { type: Object, required: true }, speed: Boolean, choose: Boolean, family: Boolean })
 
@@ -42,6 +42,14 @@ const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
   const at = FREE_LOOK_SECONDS + used
   return { at, cells: limits.map((l) => (used <= l.seconds ? `× ${speedMultiplier(at, l.seconds).toFixed(2)}` : '–')) }
 })
+/** The whole sum as scoreGuess works it out, e.g. "max(0, round(Distance × Speed) − Penalties)". */
+const formula = computed(() => {
+  const points = bonuses.value ? '(Distance + Bonuses)' : 'Distance'
+  const sped = fast.value ? `round(${points} × Speed)` : points
+  return penalties.value ? `max(0, ${sped} − Penalties)` : sped
+})
+/** What 1,000 km further away leaves of the distance points, as a percentage. */
+const KEPT = Math.round(Math.exp(-1000 / DISTANCE_SCALE_KM) * 100)
 const EXAMPLE_KM = 500
 const EXAMPLE_SECONDS = 40
 const example = computed(() =>
@@ -129,6 +137,32 @@ const example = computed(() =>
           They add up, so the wrong continent usually costs {{ COUNTRY_PENALTY + CONTINENT_PENALTY }}.
         </template>
         A pin in the sea counts as the wrong {{ place }}<template v-if="world">, but still as the right continent if it's near its coast</template>.
+      </p>
+    </section>
+
+    <section>
+      <h3 class="font-bold">{{ 2 + [bonuses, fast, penalties].filter(Boolean).length }}. The formula</h3>
+      <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 font-mono text-[0.75rem]">
+        <dt class="font-bold">Score</dt>
+        <dd>= {{ formula }}</dd>
+        <dt class="font-bold">Distance</dt>
+        <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−km ÷ {{ DISTANCE_SCALE_KM.toLocaleString() }}</sup>)</dd>
+        <template v-if="fast">
+          <dt class="font-bold">Speed</dt>
+          <dd>= 1 − {{ MAX_SPEED_LOSS }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+        </template>
+        <template v-if="penalties">
+          <dt class="font-bold">Penalties</dt>
+          <dd>= {{ COUNTRY_PENALTY }} if wrong {{ place }}<template v-if="world"> + {{ CONTINENT_PENALTY }} if wrong continent</template></dd>
+        </template>
+      </dl>
+      <p :class="[ui.small, 'mt-1']">
+        <i>e</i> is about 2.718, so every extra 1,000 km leaves about {{ KEPT }}% of the distance points.
+        <template v-if="fast">
+          Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it
+          ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
+        </template>
+        <template v-if="penalties">max(0, …) means a round can't go below 0.</template>
       </p>
     </section>
 

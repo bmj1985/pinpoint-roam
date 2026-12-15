@@ -4,7 +4,7 @@ import { maxRoundScore } from '../lib/geo'
 import { speedShare } from '../lib/movement'
 
 /**
- * The most a perfect guess could still earn in a No move round, ticking down
+ * The most a perfect guess could still earn when speed counts, ticking down
  * live as the clock runs. It depends on time alone, so it gives nothing away
  * about the place or the pin.
  */

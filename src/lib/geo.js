@@ -1,5 +1,5 @@
 import { comparePlaces } from './places'
-import { FREE_LOOK_SECONDS, NO_MOVE, NO_MOVE_TIME_LIMIT, speedMultiplier } from './movement'
+import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -17,7 +17,7 @@ export function haversineKm(a, b) {
 
 export const MAX_ROUND_SCORE = 5000
 
-/** Taken off a No move round after speed counts; a round never drops below 0. */
+/** Taken off a round after speed; a round never drops below 0. */
 export const COUNTRY_PENALTY = 200
 export const CONTINENT_PENALTY = 300
 
@@ -29,16 +29,17 @@ export const CONTINENT_SHARE = 0.1
 /**
  * Which scoring rules a game uses, saved with each challenge so its scores
  * stay comparable. For No move rounds, 2 has bonuses for the right country and
- * continent, and 3 has penalties for the wrong ones. Older challenges have neither.
+ * continent, and 3 has penalties for the wrong ones. 4 has the penalties in
+ * every game, and speed as a setting. Older challenges have none of these.
  */
-export const SCORING_VERSION = 3
+export const SCORING_VERSION = 4
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
-export const hasPenalties = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring >= 3
+export const hasPenalties = ({ movement, scoring } = {}) => scoring >= 4 || (movement === NO_MOVE && scoring === 3)
 /** Whether a game needs to know which country a pin is in. */
 export const usesPlaces = (settings) => hasBonuses(settings) || hasPenalties(settings)
 
-/** One line on how places count in a game, for the settings screens. */
-export function placeHint(settings) {
+/** One line on how places count in a game. */
+function placeHint(settings) {
   const place = settings.region === 'usa' ? 'state' : 'country'
   const world = settings.region === 'world'
   if (hasPenalties(settings))
@@ -46,6 +47,15 @@ export function placeHint(settings) {
   if (hasBonuses(settings)) return `The right ${place}${world ? ' or continent' : ''} earns a bonus.`
   return ''
 }
+
+/** A short description of a game's rules, for the settings screens. */
+export const gameHint = (settings) =>
+  [
+    settings.movement === NO_MOVE && 'Look all around from one spot.',
+    speedCounts(settings) &&
+      `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,
+    placeHint(settings),
+  ].filter(Boolean).join(' ')
 
 /** The most one round can earn under a game's settings. */
 export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(settings) ? COUNTRY_BONUS : 0)
@@ -61,24 +71,27 @@ export function scoreForDistance(km, scaleKm = 2000) {
 }
 
 /**
- * Scores a round's distance, speed, and bonuses or penalties. No move rounds
- * return the parts for the result screens: { score, distanceScore, seconds,
+ * Scores a round's distance, speed, and bonuses or penalties. Rounds where
+ * more than distance can count return the parts for the result screens: { score, distanceScore, seconds,
  * multiplier } plus any of continentBonus, countryBonus, continentPenalty and
- * countryPenalty that applied. Nothing is taken off unless the place is known
+ * countryPenalty that applied; seconds and multiplier are left out
+ * if speed doesn't count. Nothing is taken off unless the place is known
  * to be wrong, so a failed lookup costs no points.
  */
 export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry } = {}) {
   const distanceScore = scoreForDistance(km)
-  if (settings.movement !== NO_MOVE) return { score: distanceScore }
+  if (!usesPlaces(settings) && !speedCounts(settings)) return { score: distanceScore }
   const bonuses = {}
   if (hasBonuses(settings)) {
     const back = Math.round((MAX_ROUND_SCORE - distanceScore) * CONTINENT_SHARE)
     if (rightContinent && back) bonuses.continentBonus = back
     if (rightCountry) bonuses.countryBonus = COUNTRY_BONUS
   }
-  const limit = settings.timeLimit || NO_MOVE_TIME_LIMIT
-  const taken = Math.min(FREE_LOOK_SECONDS + limit, Math.max(0, Math.round(seconds)))
-  const multiplier = speedMultiplier(taken, limit)
+  const speed = {}
+  if (speedCounts(settings)) {
+    speed.seconds = Math.min(FREE_LOOK_SECONDS + settings.timeLimit, Math.max(0, Math.round(seconds)))
+    speed.multiplier = speedMultiplier(speed.seconds, settings.timeLimit)
+  }
   const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)
   const penalties = {}
   if (hasPenalties(settings)) {
@@ -86,9 +99,12 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
     if (settings.region === 'world' && rightContinent === false) penalties.continentPenalty = CONTINENT_PENALTY
   }
   const off = (penalties.countryPenalty ?? 0) + (penalties.continentPenalty ?? 0)
-  const score = Math.max(0, Math.round(before * multiplier) - off)
-  return { score, distanceScore, ...bonuses, ...penalties, seconds: taken, multiplier }
+  const score = Math.max(0, Math.round(before * (speed.multiplier ?? 1)) - off)
+  return { score, distanceScore, ...bonuses, ...penalties, ...speed }
 }
+
+/** Whether a round's score is more than its distance score, so there's a sum to show. */
+export const hasSum = (round) => Boolean(round?.multiplier != null || round?.countryPenalty || round?.continentPenalty)
 
 /** Works out a guess's full result: its distance, and its score. */
 export async function judgeGuess(guess, answer, settings, seconds) {

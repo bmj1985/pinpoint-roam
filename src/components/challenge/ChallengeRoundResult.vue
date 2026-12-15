@@ -4,6 +4,7 @@ import { useChallengeStore } from '../../stores/challenge'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
 import { formatDistance, MAX_ROUND_SCORE } from '../../lib/geo'
+import SpeedScore from '../SpeedScore.vue'
 import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
@@ -37,6 +38,7 @@ onBeforeUnmount(() => session?.release())
     <section ref="card" :class="ui.resultPanel">
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / MAX_ROUND_SCORE) * 100 + '%' }"></div></div>
+      <p v-if="round.multiplier != null" :class="[ui.muted, ui.para]"><SpeedScore :round="round" /></p>
       <p :class="ui.para">
         Round {{ index + 1 }} / {{ ch.settings.rounds }} · {{ round.score.toLocaleString() }} points ·
         total {{ (ch.myResult?.total ?? 0).toLocaleString() }}

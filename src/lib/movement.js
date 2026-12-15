@@ -1,0 +1,64 @@
+import { watch } from 'vue'
+
+/** The "Movement" setting: walk around Street View, or stay on one spot. */
+export const MOVE = 'move'
+export const NO_MOVE = 'none'
+
+export const MOVEMENTS = {
+  [MOVE]: 'Move around',
+  [NO_MOVE]: 'No move',
+}
+
+/** No move rounds always have a time limit, because speed counts (seconds). */
+export const NO_MOVE_TIME_LIMIT = 120
+
+export const TIME_LIMITS = [
+  { seconds: 0, label: 'No limit' },
+  { seconds: 60, label: '1 minute' },
+  { seconds: 120, label: '2 minutes' },
+  { seconds: 180, label: '3 minutes' },
+]
+
+/** No move rounds open with this many seconds that cost nothing, before the clock starts. */
+export const FREE_LOOK_SECONDS = 10
+
+/**
+ * What the round's clock shows after `elapsed` seconds: the free look counting
+ * down first in No move rounds, then the time limit. Null without a limit.
+ */
+export function roundClock({ movement, timeLimit }, elapsed) {
+  if (!timeLimit) return null
+  const free = movement === NO_MOVE ? FREE_LOOK_SECONDS : 0
+  const freeLook = elapsed < free
+  const remaining = Math.max(0, Math.ceil((freeLook ? free : free + timeLimit) - elapsed))
+  return {
+    freeLook,
+    remaining,
+    text: formatClock(remaining),
+    urgent: !freeLook && remaining <= 10,
+    over: !freeLook && remaining === 0,
+  }
+}
+
+/** Seconds as "1:05". */
+export const formatClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/**
+ * Keeps a settings form's time limit valid: choosing No move sets 2 minutes,
+ * and going back restores what was chosen before.
+ */
+export function keepTimeLimitValid(form) {
+  let before = form.timeLimit
+  watch(
+    () => form.movement,
+    (movement) => {
+      if (movement === NO_MOVE) {
+        before = form.timeLimit
+        form.timeLimit = NO_MOVE_TIME_LIMIT
+      } else form.timeLimit = before
+    },
+  )
+}
+
+export const timeLimitsFor = (movement) =>
+  movement === NO_MOVE ? TIME_LIMITS.filter((t) => t.seconds) : TIME_LIMITS

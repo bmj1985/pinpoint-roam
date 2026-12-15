@@ -6,6 +6,8 @@ import { takeMap } from '../../lib/sharedMap'
 import { formatDistance } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
+import SpeedScore from '../SpeedScore.vue'
+import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import PlayerBadge from '../account/PlayerBadge.vue'
 
@@ -57,6 +59,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
     <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
+        {{ MOVEMENTS[ch.settings.movement] }} ·
         <template v-if="ch.closed">This challenge has closed.</template>
         <template v-else>
           Closes in {{ closesIn }}
@@ -70,6 +73,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
           <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
             {{ p.rounds[shownRound]?.timedOut ? 'timed out' : formatDistance(p.rounds[shownRound]?.distanceKm ?? 0) }}
+            <template v-if="p.rounds[shownRound]?.multiplier != null"><br /><SpeedScore :round="p.rounds[shownRound]" short /></template>
           </td>
           <td :class="ui.tdNum">{{ p.total.toLocaleString() }}</td>
         </tr>

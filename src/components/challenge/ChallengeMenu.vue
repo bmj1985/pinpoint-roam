@@ -2,17 +2,20 @@
 import { computed, reactive } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
+import { MOVE, MOVEMENTS, NO_MOVE, keepTimeLimitValid, timeLimitsFor } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, region: 'world', rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
+const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
+keepTimeLimitValid(form)
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
 function create() {
   ch.create({
     region: form.region,
+    movement: form.movement,
     rounds: Number(form.rounds),
     timeLimit: Number(form.timeLimit),
     windowHours: form.window === 'custom' ? Number(form.customHours) : Number(form.window),
@@ -58,6 +61,12 @@ function create() {
         </select>
       </label>
       <label :class="ui.label">
+        Movement
+        <select v-model="form.movement" :class="ui.input">
+          <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label :class="ui.label">
         Rounds
         <select v-model="form.rounds" :class="ui.input">
           <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
@@ -66,10 +75,7 @@ function create() {
       <label :class="ui.label">
         Time per round
         <select v-model="form.timeLimit" :class="ui.input">
-          <option :value="0">No limit</option>
-          <option :value="60">1 minute</option>
-          <option :value="120">2 minutes</option>
-          <option :value="180">3 minutes</option>
+          <option v-for="t in timeLimitsFor(form.movement)" :key="t.seconds" :value="t.seconds">{{ t.label }}</option>
         </select>
       </label>
       <label :class="ui.label">
@@ -83,6 +89,9 @@ function create() {
         Hours (1 to {{ MAX_WINDOW_HOURS }})
         <input v-model="form.customHours" :class="ui.input" type="number" min="1" :max="MAX_WINDOW_HOURS" />
       </label>
+      <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small, 'sm:col-span-2']">
+        Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.
+      </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
     </fieldset>
 

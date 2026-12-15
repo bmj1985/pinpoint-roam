@@ -4,6 +4,7 @@ import { useChallengeStore } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { formatCountdown } from '../../lib/time'
 import ShareBox from './ShareBox.vue'
+import { MOVEMENTS, NO_MOVE } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -28,8 +29,12 @@ const finishedCount = computed(() => ch.standings.length)
         <h1 :class="ui.title">Family challenge</h1>
         <p :class="[ui.muted, ui.para]">
           {{ REGIONS[ch.settings.region]?.label ?? ch.settings.region }} ·
+          {{ MOVEMENTS[ch.settings.movement] }} ·
           {{ ch.settings.rounds }} rounds ·
           {{ ch.settings.timeLimit ? `${ch.settings.timeLimit / 60} min per round` : 'no time limit' }}
+        </p>
+        <p v-if="ch.settings.movement === NO_MOVE" :class="[ui.muted, ui.small, ui.para]">
+          Look all around from one spot. After a 10-second free look, the faster you guess, the more you score.
         </p>
         <p :class="[ui.muted, ui.small, ui.para]">
           Closes in {{ closesIn }} ·

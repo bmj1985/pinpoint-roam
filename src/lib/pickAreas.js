@@ -1,4 +1,6 @@
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
+import { NO_MOVE_EXTRAS } from './noMoveCountries'
+import { NO_MOVE } from './movement'
 
 /**
  * How strongly bigger places are favoured: each country (or US state) is
@@ -55,7 +57,7 @@ export const PICK_AREAS = {
   africa: {
     file: 'countries',
     // France counts only for Réunion and Mayotte, the parts inside this box.
-    clip: [-36, -20, 38, 60],
+    clip: [-36, -26, 38, 60],
     names: new Set([
       'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
       'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'Madagascar', 'France',
@@ -63,6 +65,18 @@ export const PICK_AREAS = {
     // Mostly outside the region, so the guess map keeps France itself grey.
     shadeGrey: new Set(['France']),
   },
+}
+
+/**
+ * The pick area for a region. No move rounds also use people's own 360°
+ * photos, which open up many more countries (the USA region stays the same).
+ */
+export function pickAreaConfig(regionKey, movement) {
+  const key = PICK_AREAS[regionKey] ? regionKey : 'world'
+  const config = PICK_AREAS[key]
+  if (movement !== NO_MOVE || !config.names) return config
+  const extras = key === 'world' ? Object.values(NO_MOVE_EXTRAS).flat() : NO_MOVE_EXTRAS[key]
+  return { ...config, names: new Set([...config.names, ...extras]) }
 }
 
 /** Rings come as whole hundredths of a degree: a start point, then steps. */
@@ -185,9 +199,10 @@ const regions = {}
  * spot must not land in (every other country, or for the USA every other
  * state and every country but the USA).
  */
-export function loadPickArea(regionKey) {
-  const config = PICK_AREAS[regionKey] ?? PICK_AREAS.world
-  regions[regionKey] ??= (async () => {
+export function loadPickArea(regionKey, movement) {
+  const config = pickAreaConfig(regionKey, movement)
+  const key = `${regionKey}:${movement === NO_MOVE}`
+  regions[key] ??= (async () => {
     const shapes = await loadFile(config.file)
     const places = shapes
       .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
@@ -201,7 +216,7 @@ export function loadPickArea(regionKey) {
     const totalWeight = places.reduce((sum, p) => sum + p.weight, 0)
     return { config, places, others, totalWeight }
   })()
-  return regions[regionKey]
+  return regions[key]
 }
 
 /** A place, with odds in proportion to its weight. */
@@ -239,4 +254,20 @@ export function belongsTo(area, place, position) {
   if (contains(place, position)) return true
   if (area.config.clip && !inBox(area.config.clip, position.lng, position.lat)) return false
   return !area.others.some((o) => o.name !== place.name && contains(o, position))
+}
+
+const COAST_KM = 3
+
+/**
+ * A stricter check for people's own photos, which can be taken far out at sea:
+ * inside the place's outline, or within a few km of it and in no other place.
+ */
+export function onLandOf(area, place, position) {
+  if (contains(place, position)) return true
+  if (!belongsTo(area, place, position)) return false
+  const dLat = COAST_KM / 111
+  const dLng = dLat / Math.max(0.1, Math.cos(position.lat * RAD))
+  return [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]].some(([y, x]) =>
+    contains(place, { lat: position.lat + y * dLat, lng: position.lng + x * dLng }),
+  )
 }

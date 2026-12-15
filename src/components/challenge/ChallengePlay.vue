@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import StreetView from '../StreetView.vue'
 import GuessMap from '../GuessMap.vue'
+import { NO_MOVE, roundClock } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
@@ -13,21 +14,15 @@ const location = computed(() => ch.locations[ch.roundIndex])
 const pin = ref(null)
 let timer
 
-const remaining = computed(() => {
-  const limit = ch.settings.timeLimit
-  const started = ch.myResult?.roundStartedAt
-  if (!limit || !started) return null
-  return Math.max(0, Math.ceil((started + limit * 1000 - now.value) / 1000))
-})
 const clock = computed(() => {
-  const s = remaining.value
-  return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  const started = ch.myResult?.roundStartedAt
+  return started ? roundClock(ch.settings, (now.value - started) / 1000) : null
 })
 
 onMounted(() => {
   timer = setInterval(() => {
     now.value = ch.serverNow()
-    if (remaining.value === 0) {
+    if (clock.value?.over) {
       clearInterval(timer)
       ch.submitGuess(pin.value) // a pin that's down counts, even without pressing Guess
     }
@@ -42,15 +37,16 @@ function exitGame() {
 
 <template>
   <div :class="ui.play">
-    <StreetView v-if="location" ref="streetView" :pano-id="location.panoId" />
+    <StreetView v-if="location" ref="streetView" :location="location" :movement="ch.settings.movement" />
     <header :class="ui.hud">
       <span>Round {{ ch.roundIndex + 1 }} / {{ ch.settings.rounds }}</span>
       <span>Score {{ (ch.myResult?.total ?? 0).toLocaleString() }}</span>
-      <span v-if="clock" :class="{ 'text-urgent': remaining <= 10 }">⏱ {{ clock }}</span>
+      <span v-if="clock?.freeLook" class="text-brand">👀 Free look {{ clock.text }}</span>
+      <span v-else-if="clock" :class="{ 'text-urgent': clock.urgent }">⏱ {{ clock.text }}</span>
     </header>
-    <button :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
+    <button v-if="ch.settings.movement !== NO_MOVE" :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <GuessMap @pin="pin = $event" :region="ch.settings.region" @guess="ch.submitGuess" />
+    <GuessMap @pin="pin = $event" :region="ch.settings.region" :movement="ch.settings.movement" @guess="ch.submitGuess" />
     <p
       v-if="ch.error"
       class="absolute top-16 left-1/2 z-3 -translate-x-1/2 rounded-[10px] bg-[#fee2e2] px-4 py-2 font-semibold text-urgent"

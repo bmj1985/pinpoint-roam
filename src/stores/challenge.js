@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
 import { currentUser, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { haversineKm, scoreForDistance, MAX_ROUND_SCORE } from '../lib/geo'
+import { haversineKm, scoreGuess, MAX_ROUND_SCORE } from '../lib/geo'
+import { MOVE } from '../lib/movement'
 
 // No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -56,7 +57,11 @@ export const useChallengeStore = defineStore('challenge', () => {
   const serverNow = () => Date.now() + serverOffset.value
 
   const active = computed(() => Boolean(code.value && challenge.value))
-  const settings = computed(() => challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' })
+  // Challenges made before the Movement setting don't have one: those allow moving.
+  const settings = computed(() => ({
+    movement: MOVE,
+    ...(challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' }),
+  }))
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
@@ -168,7 +173,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
-  function create({ rounds, timeLimit, region, windowHours }) {
+  function create({ rounds, timeLimit, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
       const user = await signIn()
       watchServerTime()
@@ -177,7 +182,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       busy.value = `Finding locations… 0 / ${rounds}`
       const picked = await Promise.all(
         Array.from({ length: rounds }, () =>
-          findRandomPanorama(region).then(({ panoId, lat, lng }) => {
+          findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
             busy.value = `Finding locations… ${++found} / ${rounds}`
             return { panoId, lat, lng }
           }),
@@ -188,7 +193,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         createdBy: user.uid,
         createdAt: serverTimestamp(),
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
-        settings: { rounds, timeLimit, region },
+        settings: { rounds, timeLimit, region, movement },
         locations: picked,
       }
       for (let attempt = 0; attempt < 10; attempt++) {
@@ -240,7 +245,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     let entry = { timedOut: true, score: 0 }
     if (guess) {
       const distanceKm = haversineKm(guess, location)
-      entry = { lat: guess.lat, lng: guess.lng, distanceKm, score: scoreForDistance(distanceKm) }
+      const seconds = (serverNow() - (myResult.value?.roundStartedAt ?? serverNow())) / 1000
+      entry = { lat: guess.lat, lng: guess.lng, distanceKm, ...scoreGuess(distanceKm, settings.value, seconds) }
     }
     try {
       await update(myRef(), {

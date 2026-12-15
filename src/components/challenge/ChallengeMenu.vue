@@ -44,13 +44,15 @@ function create() {
   <template v-if="ch.firebaseConfigured && currentUser">
     <OpenChallenges :key="currentUser.uid" />
 
-    <fieldset :class="ui.box">
-      <legend :class="ui.legend">Got a code?</legend>
-      <div :class="ui.joinRow">
+    <details :class="ui.small">
+      <summary class="cursor-pointer underline">Have a code?</summary>
+      <p :class="[ui.muted, 'mt-2']">Opens any challenge, including one that has closed.</p>
+      <div :class="[ui.joinRow, 'mt-2 text-[1rem]']">
         <input
           v-model="form.code"
           :class="[ui.input, ui.codeInput]"
           placeholder="CODE"
+          aria-label="Challenge code"
           :maxlength="CODE_LENGTH"
           autocapitalize="characters"
           @keyup.enter="codeReady && ch.open(form.code)"
@@ -59,10 +61,10 @@ function create() {
           Open
         </button>
       </div>
-    </fieldset>
+    </details>
 
     <fieldset :class="[ui.box, 'sm:grid-cols-2']">
-      <legend :class="ui.legend">Or start a new challenge</legend>
+      <legend :class="ui.legend">Start a new challenge</legend>
       <label :class="ui.label">
         Region
         <select v-model="form.region" :class="ui.input">

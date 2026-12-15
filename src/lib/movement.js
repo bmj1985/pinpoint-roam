@@ -10,11 +10,14 @@ export const MOVEMENTS = {
 }
 
 /** The time limit No move starts out with (seconds). */
-const NO_MOVE_TIME_LIMIT = 120
+export const NO_MOVE_TIME_LIMIT = 120
 
 /** Whether speed counts in a game, which takes a time limit. Older games had no such setting: it always counted in No move. */
 export const speedCounts = ({ movement, timeLimit, speed }) =>
   Boolean(Number(timeLimit)) && (speed ?? movement === NO_MOVE)
+
+/** The "Scoring" setting's choices, as [speed, label]. */
+export const SCORING_CHOICES = [[false, 'Accuracy only'], [true, 'Speed counts']]
 
 export const TIME_LIMITS = [
   { seconds: 0, label: 'No limit' },

@@ -4,23 +4,25 @@ import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, hasBonuses, hasPenalties, hasSum, MAX_ROUND_SCORE,
   maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
 /**
  * The scoring rules, for the "How scoring works" window. Every number comes
  * from the scoring code itself. `choose` means no game has started yet, so it
- * follows the settings form; otherwise it explains the game being played, which can
+ * explains the Scoring choice given by `speed`; otherwise it explains the game being played, which can
  * be a challenge with older rules. `family` adds a note on challenges.
  */
-const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
+const props = defineProps({ settings: { type: Object, required: true }, speed: Boolean, choose: Boolean, family: Boolean })
 
-const rules = computed(() => ({
-  ...props.settings,
-  timeLimit: Number(props.settings.timeLimit),
-  ...(props.choose && { scoring: SCORING_VERSION }),
-}))
+const rules = computed(() => {
+  const timeLimit = Number(props.settings.timeLimit)
+  if (!props.choose) return { ...props.settings, timeLimit }
+  // Speed needs a limit, so without one the example uses the usual 2 minutes.
+  const { speed } = props
+  return { ...props.settings, scoring: SCORING_VERSION, speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
+})
 const bonuses = computed(() => hasBonuses(rules.value))
 const penalties = computed(() => hasPenalties(rules.value))
 const fast = computed(() => speedCounts(rules.value))
@@ -137,10 +139,9 @@ const example = computed(() =>
     </div>
 
     <p v-if="choose" :class="ui.small">
-      These rules are the same for Move around and No move.
-      <template v-if="!fast">
-        To make speed count too, pick a time limit and set Scoring to "Speed counts".
-      </template>
+      <template v-if="fast">Needs a time limit.</template>
+      <template v-else>Time doesn't affect your points. A time limit only decides when the round ends.</template>
+      The rules are the same for Move around and No move.
     </p>
     <p v-if="family" :class="ui.small">
       <b>Challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.

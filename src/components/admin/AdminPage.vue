@@ -162,6 +162,17 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
     </section>
 
     <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Where games come from</h2>
+        <p :class="[ui.muted, ui.small]">
+          Games started in each time zone, as set on the player's device. Counted from the day this section went live.
+        </p>
+      </div>
+      <BarList v-if="stats.zones.length" title="Time zone" :rows="stats.zones" :color="SINGLE" />
+      <p v-else :class="ui.muted">No games counted in this period.</p>
+    </section>
+
+    <section :class="card">
       <h2 class="text-[1.2rem] font-bold">Challenges</h2>
       <dl :class="tileRow">
         <div v-for="t in challengeTiles" :key="t.label">
@@ -191,6 +202,36 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
         </table>
       </div>
       <p v-else :class="ui.muted">No challenges in this period.</p>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Players</h2>
+        <p :class="[ui.muted, ui.small]">Challenge games only, with the average score per round. Single player doesn't record who played.</p>
+      </div>
+      <div v-if="stats.players.length" class="max-h-80 overflow-auto">
+        <table class="w-full text-[0.85rem]">
+          <thead>
+            <tr class="text-left text-[#6b7280]">
+              <th class="pr-2 font-normal">Name</th>
+              <th class="pr-2 text-right font-normal">Games</th>
+              <th class="pr-2 text-right font-normal">Rounds</th>
+              <th class="pr-2 text-right font-normal">Average</th>
+              <th class="text-right font-normal">Last played</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in stats.players" :key="p.id" class="border-t border-[#e5e0cf]">
+              <td class="py-1.5 pr-2 break-words">{{ p.name }}</td>
+              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.games }}</td>
+              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.rounds }}</td>
+              <td class="py-1.5 pr-2 text-right tabular-nums">{{ p.average?.toLocaleString() ?? '–' }}</td>
+              <td class="py-1.5 text-right whitespace-nowrap tabular-nums">{{ p.day.slice(5).replace('-', '/') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else :class="ui.muted">No challenge players in this period.</p>
     </section>
 
     <section :class="card">

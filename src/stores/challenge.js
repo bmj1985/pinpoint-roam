@@ -6,6 +6,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { hasBonuses, judgeGuess, maxRoundScore, SCORING_VERSION } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
+import { count, zoneKey } from '../lib/usage'
 
 // No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -236,6 +237,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         total: 0,
         roundStartedAt: Math.round(serverNow()),
       })
+      count({ [zoneKey()]: 1 }) // a daily total, not saved with the player
     })
   }
 

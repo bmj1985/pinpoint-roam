@@ -8,7 +8,9 @@ import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, window: 24, customHours: 48 })
+const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, window: 24, customDays: 2 })
+/** Custom lengths, in days. One day is already the 24 hours choice. */
+const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
 keepTimeLimitValid(form)
 defineExpose({ form }) // the start card's scoring info follows these settings
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
@@ -19,7 +21,7 @@ function create() {
     movement: form.movement,
     rounds: Number(form.rounds),
     timeLimit: Number(form.timeLimit),
-    windowHours: form.window === 'custom' ? Number(form.customHours) : Number(form.window),
+    windowHours: form.window === 'custom' ? Number(form.customDays) * 24 : Number(form.window),
   })
 }
 </script>
@@ -86,9 +88,11 @@ function create() {
           <option value="custom">Custom…</option>
         </select>
       </label>
-      <label v-if="form.window === 'custom'" :class="[ui.label, 'sm:col-span-2']">
-        Hours (1 to {{ MAX_WINDOW_HOURS }})
-        <input v-model="form.customHours" :class="ui.input" type="number" min="1" :max="MAX_WINDOW_HOURS" />
+      <label v-if="form.window === 'custom'" :class="ui.label">
+        Days
+        <select v-model="form.customDays" :class="ui.input">
+          <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">{{ d }} days</option>
+        </select>
       </label>
       <p v-if="form.movement === NO_MOVE" :class="[ui.muted, ui.small, 'sm:col-span-2']">
         {{ NO_MOVE_HINT }} {{ bonusHint(form.region) }}

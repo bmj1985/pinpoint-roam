@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
+import { hasLatitudeBonus, judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, speedCounts } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
@@ -29,7 +29,9 @@ export const useGameStore = defineStore('game', () => {
   // Games with different rules keep their own best, so it's always a fair comparison.
   const bestKey = computed(() => {
     const { region, rounds, movement } = settings.value
-    return `${region}:${rounds}:${movement}:${SCORING_VERSION}${speedCounts(settings.value) ? ':speed' : ''}`
+    // The scoring version that last changed this kind of game.
+    const rules = hasLatitudeBonus(settings.value) ? 5 : 4
+    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed' : ''}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 

@@ -23,6 +23,16 @@ export const DISTANCE_SCALE_KM = 2000
 export const COUNTRY_PENALTY = 200
 export const CONTINENT_PENALTY = 300
 
+/**
+ * In No move World games, a pin in the wrong country or continent but near the
+ * right latitude earns a bonus, however far off it is east or west: `most` points for exactly right, less `perDegree`
+ * for each degree off, and nothing past `range` degrees. It's added last, and
+ * never gives back more than the penalties, so a wrong place can't pay off.
+ */
+export const LATITUDE = { most: 500, perDegree: 40, range: 10 }
+export const latitudePoints = (off) =>
+  off <= LATITUDE.range ? Math.round(LATITUDE.most - LATITUDE.perDegree * off) : 0
+
 /** Bonuses in older No move challenges (scoring 2), added before speed counts. */
 export const COUNTRY_BONUS = 200
 /** The right continent earns back this share of the points lost to distance. */
@@ -32,11 +42,13 @@ export const CONTINENT_SHARE = 0.1
  * Which scoring rules a game uses, saved with each challenge so its scores
  * stay comparable. For No move rounds, 2 has bonuses for the right country and
  * continent, and 3 has penalties for the wrong ones. 4 has the penalties in
- * every game, and speed as a setting. Older challenges have none of these.
+ * every game, and speed as a setting. 5 adds the latitude bonus to No move
+ * World games. Older challenges have none of these.
  */
-export const SCORING_VERSION = 4
+export const SCORING_VERSION = 5
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) => scoring >= 4 || (movement === NO_MOVE && scoring === 3)
+export const hasLatitudeBonus = ({ movement, region, scoring } = {}) => movement === NO_MOVE && region === 'world' && scoring >= 5
 /** Whether a game needs to know which country a pin is in. */
 export const usesPlaces = (settings) => hasBonuses(settings) || hasPenalties(settings)
 
@@ -57,6 +69,7 @@ export const gameHint = (settings) =>
     speedCounts(settings) &&
       `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,
     placeHint(settings),
+    hasLatitudeBonus(settings) && `A pin within ${LATITUDE.range}° of the right latitude earns some or all of that back.`,
   ].filter(Boolean).join(' ')
 
 /** The most one round can earn under a game's settings. */
@@ -74,13 +87,15 @@ export function scoreForDistance(km) {
 
 /**
  * Scores a round's distance, speed, and bonuses or penalties. Rounds where
- * more than distance can count return the parts for the result screens: { score, distanceScore, seconds,
- * multiplier } plus any of continentBonus, countryBonus, continentPenalty and
- * countryPenalty that applied; seconds and multiplier are left out
- * if speed doesn't count. Nothing is taken off unless the place is known
- * to be wrong, so a failed lookup costs no points.
+ * more than distance can count return the parts for the result screens:
+ * { score, distanceScore, seconds, multiplier } plus any of continentBonus,
+ * countryBonus, continentPenalty, countryPenalty and latitudeBonus that
+ * applied; seconds and multiplier are left out if speed doesn't count.
+ * Nothing is taken off unless the place is known to be wrong, so a failed
+ * lookup costs no points. latitudeBonus comes with latitudeOff, in degrees to
+ * one decimal.
  */
-export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry } = {}) {
+export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry, latitudeOff } = {}) {
   const distanceScore = scoreForDistance(km)
   if (!usesPlaces(settings) && !speedCounts(settings)) return { score: distanceScore }
   const bonuses = {}
@@ -101,12 +116,16 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
     if (settings.region === 'world' && rightContinent === false) penalties.continentPenalty = CONTINENT_PENALTY
   }
   const off = (penalties.countryPenalty ?? 0) + (penalties.continentPenalty ?? 0)
-  const score = Math.max(0, Math.round(before * (speed.multiplier ?? 1)) - off)
-  return { score, distanceScore, ...bonuses, ...penalties, ...speed }
+  const points = Math.max(0, Math.round(before * (speed.multiplier ?? 1)) - off)
+  const off10 = Math.round(latitudeOff * 10) / 10 // as shown to players, so they can check the sum
+  const extra = hasLatitudeBonus(settings) ? Math.min(off, latitudePoints(off10)) : 0
+  const latitude = extra ? { latitudeBonus: extra, latitudeOff: off10 } : {}
+  return { score: points + extra, distanceScore, ...bonuses, ...penalties, ...speed, ...latitude }
 }
 
 /** Whether a round's score is more than its distance score, so there's a sum to show. */
-export const hasSum = (round) => Boolean(round?.multiplier != null || round?.countryPenalty || round?.continentPenalty)
+export const hasSum = (round) =>
+  Boolean(round?.multiplier != null || round?.countryPenalty || round?.continentPenalty || round?.latitudeBonus)
 
 /** Works out a guess's full result: its distance, and its score. */
 export async function judgeGuess(guess, answer, settings, seconds) {
@@ -114,7 +133,7 @@ export async function judgeGuess(guess, answer, settings, seconds) {
   const places = usesPlaces(settings)
     ? await comparePlaces(settings.region, guess, answer).catch(() => ({})) // no outlines, only distance and speed count
     : {}
-  return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, places) }
+  return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, { ...places, latitudeOff: Math.abs(guess.lat - answer.lat) }) }
 }
 
 export function formatDistance(km) {

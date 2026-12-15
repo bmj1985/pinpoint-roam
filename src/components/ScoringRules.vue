@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import {
-  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasPenalties, hasSum, MAX_ROUND_SCORE,
-  maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
+  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
+  hasPenalties, hasSum, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
 import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
@@ -25,6 +25,8 @@ const rules = computed(() => {
 })
 const bonuses = computed(() => hasBonuses(rules.value))
 const penalties = computed(() => hasPenalties(rules.value))
+/** Before a game it's always explained, because the Movement choice decides whether it counts. */
+const latitude = computed(() => props.choose || hasLatitudeBonus(rules.value))
 const fast = computed(() => speedCounts(rules.value))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
@@ -46,14 +48,16 @@ const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
 const formula = computed(() => {
   const points = bonuses.value ? '(Distance + Bonuses)' : 'Distance'
   const sped = fast.value ? `round(${points} × Speed)` : points
-  return penalties.value ? `max(0, ${sped} − Penalties)` : sped
+  const kept = penalties.value ? `max(0, ${sped} − Penalties)` : sped
+  return latitude.value ? `${kept} + Latitude` : kept
 })
 /** What 1,000 km further away leaves of the distance points, as a percentage. */
 const KEPT = Math.round(Math.exp(-1000 / DISTANCE_SCALE_KM) * 100)
 const EXAMPLE_KM = 500
 const EXAMPLE_SECONDS = 40
+const EXAMPLE_LATITUDE = 2
 const example = computed(() =>
-  scoreGuess(EXAMPLE_KM, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value }),
+  scoreGuess(EXAMPLE_KM, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value, latitudeOff: EXAMPLE_LATITUDE }),
 )
 </script>
 
@@ -140,8 +144,27 @@ const example = computed(() =>
       </p>
     </section>
 
+    <section v-if="latitude">
+      <h3 class="font-bold">{{ fast ? '4' : '3' }}. Latitude bonus</h3>
+      <p v-if="choose" :class="ui.small">In No move World games only.</p>
+      <p :class="ui.small">If you're in the wrong country or continent, a pin near the right latitude earns back points, up to what the penalties took.</p>
+      <table class="mt-1 w-full text-[0.9rem]">
+        <tbody>
+          <tr v-for="off in [0, 1, 3, 5, LATITUDE.range]" :key="off">
+            <td :class="ui.td">{{ off ? `${off}° too far north or south` : 'Exactly right' }}</td>
+            <td :class="ui.tdNum">+{{ latitudePoints(off) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p :class="[ui.small, 'mt-1']">
+        So it's at most {{ COUNTRY_PENALTY }} for the wrong country, or {{ COUNTRY_PENALTY + CONTINENT_PENALTY }} if the continent is wrong too. It slides evenly
+        in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about 111 km. It doesn't matter how far
+        off you are east or west. It's added last, so it counts even when penalties took everything.
+      </p>
+    </section>
+
     <section>
-      <h3 class="font-bold">{{ 2 + [bonuses, fast, penalties].filter(Boolean).length }}. The formula</h3>
+      <h3 class="font-bold">{{ 2 + [bonuses, fast, penalties, latitude].filter(Boolean).length }}. The formula</h3>
       <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 font-mono text-[0.75rem]">
         <dt class="font-bold">Score</dt>
         <dd>= {{ formula }}</dd>
@@ -155,6 +178,10 @@ const example = computed(() =>
           <dt class="font-bold">Penalties</dt>
           <dd>= {{ COUNTRY_PENALTY }} if wrong {{ place }}<template v-if="world"> + {{ CONTINENT_PENALTY }} if wrong continent</template></dd>
         </template>
+        <template v-if="latitude">
+          <dt class="font-bold">Latitude</dt>
+          <dd>= min(Penalties, {{ LATITUDE.most }} − {{ LATITUDE.perDegree }} × degrees off)</dd>
+        </template>
       </dl>
       <p :class="[ui.small, 'mt-1']">
         <i>e</i> is about 2.718, so every extra 1,000 km leaves about {{ KEPT }}% of the distance points.
@@ -162,12 +189,15 @@ const example = computed(() =>
           Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it
           ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
         </template>
-        <template v-if="penalties">max(0, …) means a round can't go below 0.</template>
+        <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
+        <template v-if="latitude">{{ ' ' }}min(Penalties, …) means the bonus can't be more than the penalties.
+          Latitude is 0 past {{ LATITUDE.range }}°{{ choose ? ', or in any game but No move World' : '' }}. Degrees
+          are rounded to one decimal.</template>
       </p>
     </section>
 
     <div :class="[ui.note, ui.small]">
-      <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
+      <b>Example:</b> {{ EXAMPLE_KM }} km away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
       <SpeedScore v-if="hasSum(example)" :round="example" :region="rules.region" />
       <template v-else>{{ example.score.toLocaleString() }} points, however long you took</template>
     </div>
@@ -175,7 +205,7 @@ const example = computed(() =>
     <p v-if="choose" :class="ui.small">
       <template v-if="fast">Needs a time limit.</template>
       <template v-else>Time doesn't affect your points. A time limit only decides when the round ends.</template>
-      The rules are the same for Move around and No move.
+      Apart from the latitude bonus, the rules are the same for Move around and No move.
     </p>
     <p v-if="family" :class="ui.small">
       <b>Challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.

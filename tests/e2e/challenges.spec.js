@@ -69,15 +69,24 @@ test.describe('opening an address directly', () => {
   })
 })
 
-test('a shared link waits for you to sign in, then opens', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('test:signed-out', 'yes'))
-  await page.goto('/c/NEW22')
-  await expect(page.getByText('Sign in with Google to open challenge NEW22.')).toBeVisible()
-  await expect(page).toHaveURL('/c/NEW22')
-  await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await expect(page.getByRole('heading', { name: 'New one' })).toBeVisible()
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL('/challenge')
+test.describe('signed out', () => {
+  test.use({ as: 'signed-out' })
+  test('a shared link waits for you to sign in, then opens', async ({ page }) => {
+    await page.goto('/c/NEW22')
+    await expect(page.getByText('Sign in with Google to open challenge NEW22.')).toBeVisible()
+    await expect(page).toHaveURL('/c/NEW22')
+    await page.getByRole('button', { name: 'Sign in with Google' }).click()
+    await expect(page.getByRole('heading', { name: 'New one' })).toBeVisible()
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL('/challenge')
+  })
+  test('the Challenge tab asks for a sign-in and shows nothing else', async ({ page }) => {
+    await page.goto('/challenge')
+    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+    await expect(page.getByText('Only your name and photo are shared.')).toBeVisible()
+    await expect(page.getByText('Open challenges')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Create challenge' })).toHaveCount(0)
+  })
 })
 
 test('a reload carries on with the round being played in a challenge', async ({ page }) => {

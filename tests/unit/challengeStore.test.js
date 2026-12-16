@@ -1,0 +1,185 @@
+// @vitest-environment happy-dom
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { challengeLink, normaliseCode, useChallengeStore } from '../../src/stores/challenge'
+import { currentUser } from '../../src/lib/firebase'
+import { findRandomPanorama } from '../../src/lib/randomPanorama'
+import { replace, route } from '../../src/lib/route'
+import { serveOutlines } from '../support/outlines'
+
+vi.mock('firebase/database', () => import('../support/database.js'))
+vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
+vi.mock('../../src/lib/randomPanorama')
+vi.mock('../../src/lib/usage', async (original) => ({ ...(await original()), count: vi.fn() }))
+
+const HOUR = 3_600_000
+const ME = { uid: 'me', name: 'Test Player', photoURL: '' }
+const PLACE = { panoId: 'P', lat: 40, lng: -83 }
+const settings = { rounds: 2, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 5 }
+const done = (name, total, finishedAt) => ({ name, startedAt: finishedAt - 5, finishedAt, total, rounds: [{ score: total }, { score: 0 }] })
+
+const database = () => JSON.parse(sessionStorage.getItem('test:database')).data
+const mine = () => database().challenges.GAME2.results.me
+function store(challenge) {
+  sessionStorage.setItem('test:database', JSON.stringify({
+    data: { challenges: { GAME2: { createdBy: 'ana', closesAt: Date.now() + HOUR, settings, locations: [PLACE, PLACE], ...challenge } } }, log: [],
+  }))
+}
+
+let ch
+beforeEach(() => {
+  serveOutlines()
+  sessionStorage.clear()
+  vi.clearAllMocks()
+  history.replaceState(null, '', '/challenge')
+  replace('/challenge')
+  currentUser.value = ME
+  store()
+  findRandomPanorama.mockImplementation(async () => ({ ...PLACE, description: 'Ohio' }))
+  setActivePinia(createPinia())
+  ch = useChallengeStore()
+  return () => ch.$dispose()
+})
+
+test('codes are tidied up as typed, and links carry them', () => {
+  expect(normaliseCode(' ab-c d2 ')).toBe('ABCD2')
+  expect(normaliseCode(undefined)).toBe('')
+  expect(challengeLink('GAME2')).toBe(`${location.origin}/c/GAME2`)
+})
+
+describe('playing a challenge', () => {
+  test('from the intro to the standings', async () => {
+    await ch.open('game2')
+    expect(ch).toMatchObject({ view: 'intro', code: 'GAME2', roundIndex: 0, maxScore: 10000 })
+    expect(location.pathname).toBe('/c/GAME2')
+    await ch.start()
+    expect(ch.view).toBe('playing')
+    await ch.submitGuess({ lat: 40, lng: -83 })
+    expect(ch).toMatchObject({ view: 'round-result', allRoundsPlayed: false })
+    await ch.nextRound()
+    expect(ch.view).toBe('playing')
+    await ch.submitGuess(null)
+    expect(ch.allRoundsPlayed).toBe(true)
+    await ch.nextRound()
+    expect(ch).toMatchObject({ view: 'standings', finished: true })
+    expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
+    expect(mine().roundStartedAt).toBeUndefined()
+  })
+  test('only one guess counts per round', async () => {
+    await ch.open('GAME2')
+    await ch.start()
+    await Promise.all([ch.submitGuess({ lat: 40, lng: -83 }), ch.submitGuess({ lat: 0, lng: 0 })])
+    await ch.submitGuess(null)
+    expect(Object.keys(mine().rounds)).toEqual(['0'])
+  })
+  test('carrying on keeps what was played', async () => {
+    store({ results: { me: { name: 'Test Player', startedAt: 1, total: 4000, rounds: [{ score: 4000 }] } } })
+    await ch.open('GAME2')
+    expect(ch.view).toBe('round-result')
+    await ch.start()
+    expect(ch).toMatchObject({ view: 'playing', roundIndex: 1 })
+    expect(mine()).toMatchObject({ total: 4000, startedAt: 1 })
+  })
+  test('a guess the database refuses says why', async () => {
+    await ch.open('GAME2')
+    await ch.start()
+    sessionStorage.setItem('test:refuse-writes', 'yes')
+    await ch.submitGuess(null)
+    expect(ch).toMatchObject({ view: 'playing', error: 'PERMISSION_DENIED: Permission denied' })
+    ch.now = Date.now() + 2 * HOUR
+    await ch.nextRound()
+    expect(ch.error).toBe('This challenge has closed.')
+  })
+})
+
+describe('the leaderboard', () => {
+  test('is sorted by score, with a colour each, and says who is still playing', async () => {
+    store({ results: { ana: done('Ana', 3000, 10), ben: done('Ben', 9000, 20), me: done('Test Player', 5000, 30), cat: { name: 'Cat', startedAt: 1, total: 100 } } })
+    await ch.open('GAME2')
+    expect(ch.view).toBe('standings')
+    expect(ch.standings.map((p) => [p.name, p.total])).toEqual([['Ben', 9000], ['Test Player', 5000], ['Ana', 3000]])
+    expect(new Set(ch.standings.map((p) => p.color)).size).toBe(3)
+    expect(ch.stillPlaying.map((p) => p.name)).toEqual(['Cat'])
+  })
+  test('before you finish, others show without their scores', async () => {
+    store({ results: { ana: done('Ana', 3000, 10) } })
+    await ch.open('GAME2')
+    expect(ch.view).toBe('intro')
+    expect(ch.players).toEqual([{ id: 'ana', name: 'Ana', photoURL: undefined, finished: true }])
+  })
+  test('a closed challenge goes straight there', async () => {
+    store({ closesAt: Date.now() - 1 })
+    await ch.open('GAME2')
+    expect(ch).toMatchObject({ closed: true, view: 'standings' })
+  })
+  test('the first challenges, saved without a Movement setting, let you move', async () => {
+    store({ settings: { rounds: 2, timeLimit: 0, region: 'world' } })
+    await ch.open('GAME2')
+    expect(ch.settings.movement).toBe('move')
+  })
+})
+
+describe('opening', () => {
+  test.each([['AB', 'Challenge codes are 5 characters.'], ['WRNG2', "There's no challenge with the code WRNG2."]])('%s fails: %s', async (code, message) => {
+    await ch.open(code)
+    expect(ch).toMatchObject({ error: message, active: false, busy: '' })
+  })
+  test('waits for a sign-in, then goes on by itself', async () => {
+    currentUser.value = null
+    replace('/c/GAME2')
+    await ch.open('GAME2')
+    expect(ch).toMatchObject({ pendingCode: 'GAME2', error: 'Sign in with Google to open challenge GAME2.' })
+    expect(location.pathname).toBe('/c/GAME2')
+    currentUser.value = ME
+    await vi.waitFor(() => expect(ch.active).toBe(true))
+    expect(ch).toMatchObject({ pendingCode: '', error: '' })
+    currentUser.value = null // signing out leaves the challenge
+    await vi.waitFor(() => expect(ch.active).toBe(false))
+    expect(route.value.page).toBe('challenges')
+  })
+  test('one that loads after you have left stays closed', async () => {
+    const opening = ch.open('GAME2')
+    ch.unload()
+    await opening
+    expect(ch.active).toBe(false)
+  })
+})
+
+describe('creating', () => {
+  const options = { name: '  Friday  Night ', rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', windowHours: 48 }
+  const created = () => database().challenges[ch.code]
+  test('saves the name, the settings and every place, then shows the link', async () => {
+    await ch.create(options)
+    expect(ch.view).toBe('created')
+    expect(location.pathname).toBe(`/c/${ch.code}`)
+    expect(created()).toMatchObject({
+      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 5 }, locations: [PLACE, PLACE, PLACE],
+    })
+    expect(created().locations[0]).not.toHaveProperty('description') // it would give the place away
+    expect(created().closesAt).toBeCloseTo(Date.now() + 48 * HOUR, -4)
+    ch.dismissCreated()
+    expect(ch.view).toBe('intro')
+  })
+  test('without a name, none is saved', async () => {
+    await ch.create({ ...options, name: '   ' })
+    expect(created()).not.toHaveProperty('name')
+  })
+  test.each([[999, 168], [0, 24], [-3, 1]])('open for %d hours becomes %d', async (asked, hours) => {
+    await ch.create({ ...options, windowHours: asked })
+    expect(created().closesAt).toBeCloseTo(Date.now() + hours * HOUR, -4)
+  })
+  test('a code already in use is left alone', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0) // the first code drawn is AAAAA
+    await ch.create(options)
+    expect(ch.code).toBe('AAAAA')
+    await ch.create({ ...options, name: 'Second' }) // only ever draws AAAAA
+    expect(ch.error).toBe('Could not save the challenge. Please try again.')
+    expect(database().challenges.AAAAA.name).toBe('Friday Night')
+    random.mockRestore()
+  })
+  test("says so when places can't be found", async () => {
+    findRandomPanorama.mockRejectedValue(new Error('No luck'))
+    await ch.create(options)
+    expect(ch).toMatchObject({ error: 'No luck', active: false, busy: '' })
+  })
+})

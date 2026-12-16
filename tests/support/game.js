@@ -20,10 +20,15 @@ const challenges = () => ({
 })
 
 export const test = base.extend({
+  /** Who's playing: 'player', 'admin' or 'signed-out'. Set with test.use. */
+  as: ['player', { option: true }],
+  /** More for the database, by path, e.g. { challenges: { CODE2: … } }. Set with test.use. */
+  data: [{}, { option: true }],
+
   /** Everything the game sent to the daily counters, added up, e.g. { games: 1 }. */
   counted: async ({}, use) => use({}),
 
-  page: async ({ page, baseURL, counted }, use) => {
+  page: async ({ page, baseURL, counted, as, data }, use) => {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     // Nothing may leave this computer.
@@ -36,9 +41,11 @@ export const test = base.extend({
       for (const [key, value] of Object.entries(request.postDataJSON())) counted[key] = (counted[key] ?? 0) + value['.sv'].increment
       await route.fulfill({ status: 204 })
     })
-    await page.addInitScript((data) => {
-      if (!sessionStorage.getItem('test:database')) sessionStorage.setItem('test:database', JSON.stringify({ data, log: [] }))
-    }, { challenges: challenges() })
+    await page.addInitScript(({ data, as }) => {
+      if (sessionStorage.getItem('test:database')) return // a reload
+      sessionStorage.setItem('test:database', JSON.stringify({ data, log: [] }))
+      sessionStorage.setItem(`test:${as}`, 'yes')
+    }, { as, data: { ...data, challenges: { ...challenges(), ...data.challenges } } })
     await use(page)
     expect(errors).toEqual([])
   },
@@ -48,20 +55,42 @@ export const tab = (page, name) => page.getByRole('tab', { name })
 export const path = (page) => new URL(page.url()).pathname
 export const database = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('test:database')))
 
+/** A setting's dropdown, by the words in front of it. */
+export const field = (page, name) => page.locator('label', { hasText: new RegExp(`^\\s*${name}`) }).locator('select')
+
 /** Starts a single player game from the start screen. */
-export async function startGame(page, { rounds = '3', time = 'No limit' } = {}) {
-  await page.getByLabel('Rounds').selectOption(rounds)
-  await page.getByLabel('Time per round').selectOption(time)
+export async function startGame(page, { rounds = '3', time = 'No limit', movement, scoring, region } = {}) {
+  if (region) await field(page, 'Region').selectOption(region)
+  if (movement) await field(page, 'Movement').selectOption(movement)
+  await field(page, 'Rounds').selectOption(rounds)
+  await field(page, 'Time per round').selectOption(time)
+  if (scoring) await field(page, 'Scoring').selectOption(scoring)
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByTestId('street-view')).toBeVisible()
 }
 
-/** Places a pin in the middle of the guess map and guesses. */
-export async function guess(page) {
+/** Places a pin on the guess map: in the middle, or at a { lat, lng }. */
+export async function placePin(page, pin) {
+  await page.evaluate((p) => (window.testMaps.pin = p), pin)
   await page.getByTitle('Click to enlarge the map').click()
   await page.getByTestId('map').click()
+}
+
+/** Places a pin and guesses. */
+export async function guess(page, pin) {
+  await placePin(page, pin)
   await page.getByRole('button', { name: 'Guess', exact: true }).click()
 }
+
+/** Where the round really is. */
+export async function answer(page) {
+  const [lat, lng] = (await pano(page)).split(',').map(Number)
+  return { lat, lng }
+}
+
+/** Nothing sticks out sideways, so a phone doesn't scroll left and right. */
+export const expectFits = async (page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
 export const pano = (page) => page.getByTestId('street-view').getAttribute('data-pano')
 

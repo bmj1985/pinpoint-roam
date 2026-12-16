@@ -1,0 +1,101 @@
+import { answer, expect, guess, placePin, startGame, test } from '../support/game.js'
+
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const fast = { time: '1 minute', scoring: 'Speed counts' }
+
+test.describe('No move', () => {
+  test('stays on the spot, and a perfect game scores full marks', async ({ page }) => {
+    await page.goto('/')
+    await startGame(page, { movement: 'No move' })
+    await expect(page.getByTitle('Return to start')).toHaveCount(0)
+    for (const round of [1, 2, 3]) {
+      await guess(page, await answer(page))
+      await expect(page.getByText('0 m away')).toBeVisible()
+      await expect(page.getByText(`5,000 points · total ${(round * 5000).toLocaleString()}`)).toBeVisible()
+      await page.getByRole('button', { name: /Next round|See summary/ }).click()
+    }
+    await expect(page.getByText('15,000 / 15,000')).toBeVisible()
+    await expect(page.getByText('Best on this device: 15,000')).toBeVisible()
+    await expect(page.getByRole('row')).toHaveCount(4)
+    await expect(page.getByRole('columnheader', { name: 'Place' })).toBeVisible()
+  })
+  test('the right latitude earns points back from the wrong continent', async ({ page }) => {
+    await page.goto('/')
+    await startGame(page, { movement: 'No move' })
+    const { lat, lng } = await answer(page)
+    await guess(page, { lat, lng: lng > 0 ? lng - 180 : lng + 180 }) // the other side of the world
+    await expect(page.getByText('− 200 wrong country − 300 wrong continent')).toBeVisible()
+    await expect(page.getByText('+ 500 latitude (0.0° off)')).toBeVisible()
+  })
+})
+
+test('"Start point" goes back to where the round began', async ({ page }) => {
+  await page.goto('/')
+  await startGame(page)
+  const start = await answer(page)
+  await page.getByTestId('street-view').evaluate((el) => (el.dataset.pano = '1,1')) // walked off
+  await page.getByTitle('Return to start').click()
+  expect(await answer(page)).toEqual(start)
+})
+
+test('without speed or a limit there is no clock, and the sum shows only what counted', async ({ page }) => {
+  await page.goto('/')
+  await startGame(page)
+  await expect(page.getByText('⏱')).toHaveCount(0)
+  await expect(page.getByText(/^Max /)).toHaveCount(0)
+  await guess(page, await answer(page))
+  await expect(page.getByText('Guessed in')).toHaveCount(0)
+})
+
+test.describe('the clock', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install()
+    await page.goto('/')
+  })
+  const max = async (page) => Number((await page.getByText(/^Max /).innerText()).replace(/\D/g, ''))
+
+  test('speed: 10 free seconds, then the most you can score ticks down', async ({ page }) => {
+    await startGame(page, fast)
+    await expect(page.getByText(/Free look 0:(10|09|08)/)).toBeVisible()
+    expect(await max(page)).toBe(5000)
+    await page.clock.fastForward(40_000)
+    await expect(page.getByText(/⏱ 0:(30|2\d)/)).toBeVisible()
+    const left = await max(page)
+    expect(left).toBeLessThan(3800)
+    expect(left).toBeGreaterThan(3300)
+  })
+  test('at the buzzer, a pin that is down counts, for half the points', async ({ page }) => {
+    await startGame(page, fast)
+    await placePin(page, await answer(page))
+    await page.clock.fastForward(71_000)
+    await expect(page.getByText('2,500 points · total 2,500')).toBeVisible()
+    await expect(page.getByText('× 0.50 speed')).toBeVisible()
+    await expect(page.getByText('Guessed in 1:10')).toBeVisible()
+  })
+  test('at the buzzer without a pin, the round scores 0', async ({ page }) => {
+    await startGame(page, { time: '5 minutes' })
+    await page.clock.fastForward(290_000)
+    await expect(page.getByText(/⏱ 0:(10|0\d)/)).toHaveClass(/text-urgent/)
+    await page.clock.fastForward(12_000)
+    await expect(page.getByText('Time ran out')).toBeVisible()
+    await expect(page.getByText('0 points · total 0')).toBeVisible()
+  })
+  test('accuracy only: no free look, and a slow guess keeps its points', async ({ page }) => {
+    await startGame(page, { time: '1 minute' })
+    await expect(page.getByText('Free look')).toHaveCount(0)
+    await page.clock.fastForward(50_000)
+    await guess(page, await answer(page))
+    await expect(page.getByText('5,000 points · total 5,000')).toBeVisible()
+  })
+})
+
+test('during a game, "How scoring works" explains just that game', async ({ page }) => {
+  await page.goto('/')
+  await startGame(page, { region: 'Europe' })
+  await guess(page, await answer(page))
+  await page.getByRole('button', { name: 'How scoring works' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Speed counts' })).toHaveCount(0)
+  await expect(dialog.getByText('= max(0, Distance − Penalties)', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Wrong continent')).toHaveCount(0)
+})

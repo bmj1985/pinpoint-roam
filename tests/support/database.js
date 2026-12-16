@@ -1,6 +1,8 @@
 /**
  * Stands in for firebase/database: the parts the game uses, kept in the tab's
- * session storage so that it survives a reload. `log` lists every write.
+ * session storage so that it survives a reload. `log` lists every write. Like
+ * the real rules, it gives whole lists only to admins, apart from the open
+ * challenges, and refuses those too if the start time is a whole number.
  */
 const KEY = 'test:database'
 const read = () => JSON.parse(sessionStorage.getItem(KEY) ?? '{"data":{},"log":[]}')
@@ -10,7 +12,15 @@ const at = (path) => path.split('/').reduce((o, k) => o?.[k], read().data) ?? nu
 const snapshot = (value) => ({ val: () => copy(value), exists: () => value != null })
 const pause = () => new Promise((r) => setTimeout(r, 20))
 
+const LISTS = ['challenges', 'stats/daily', 'singlePlayer']
+function checkAllowed(path, start) {
+  if (!LISTS.includes(path) || sessionStorage.getItem('test:admin') === 'yes') return
+  if (path === 'challenges' && start != null && !Number.isInteger(start)) return
+  throw new Error('Permission denied')
+}
+
 function write(path, values) {
+  if (sessionStorage.getItem('test:refuse-writes') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   const db = read()
   for (const [key, value] of Object.entries(values)) {
     const keys = `${path}/${key}`.split('/')
@@ -26,17 +36,26 @@ function write(path, values) {
 
 export const getDatabase = () => ({})
 export const ref = (_, path = '') => path
-export const query = (path) => path
 export const orderByChild = () => null
-export const startAt = () => null
+export const startAt = (start) => start
+export const query = (path, _, start) => ({ path, start })
 export const serverTimestamp = () => Date.now()
 export const push = () => ({ key: `game${read().log.length}` })
 export async function get(path) {
   await pause()
+  checkAllowed(path)
   return snapshot(at(path))
 }
-export function onValue(path, fn) {
-  const send = () => fn(snapshot(at(path)))
+export function onValue(target, fn, refused = () => {}) {
+  const { path, start } = typeof target === 'string' ? { path: target } : target
+  const send = () => {
+    try {
+      checkAllowed(path, start)
+    } catch (e) {
+      return refused(e)
+    }
+    fn(snapshot(at(path)))
+  }
   listeners.add(send)
   setTimeout(() => listeners.has(send) && send(), 20)
   return () => listeners.delete(send)

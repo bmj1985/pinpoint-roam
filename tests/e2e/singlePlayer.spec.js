@@ -1,0 +1,151 @@
+import { clock, database, expect, guess, pano, path, startGame, tab, test } from '../support/game.js'
+
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const total = async (page) => (await page.getByText(/total [\d,]+/).innerText()).match(/total ([\d,]+)/)[1]
+const onStartScreen = async (page) => {
+  await expect(page).toHaveURL('/')
+  await expect(button(page, 'Start game')).toBeVisible()
+}
+const savedGames = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pinpoint-roam:game:')))
+
+/** Moves the round's start back, as if that much time had passed while the page was closed. */
+const letTimePass = (page, seconds) =>
+  page.evaluate((ms) => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('pinpoint-roam:game:'))
+    const game = JSON.parse(localStorage[key])
+    game.rounds.at(-1).startedAt -= ms
+    localStorage[key] = JSON.stringify(game)
+  }, seconds * 1000)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('the address follows the round, with one map and one Street View viewer for the whole game', async ({ page }) => {
+  await startGame(page)
+  await expect(page).toHaveURL(/\/play\/[A-Z2-9]{5}\/1$/)
+  const code = path(page).split('/')[2]
+  await guess(page)
+  await button(page, 'Next round').click()
+  await expect(page).toHaveURL(`/play/${code}/2`)
+  await guess(page)
+  await button(page, 'Next round').click()
+  await expect(page).toHaveURL(`/play/${code}/3`)
+  await guess(page)
+  await button(page, 'See summary').click()
+  await expect(button(page, 'Play again')).toBeVisible()
+  expect(await page.evaluate(() => window.testMaps)).toEqual({ maps: 1, viewers: 1 })
+  await button(page, 'Menu').click()
+  await onStartScreen(page)
+})
+
+test('a reload in round 2 carries on: same place, earlier score kept, clock still running', async ({ page }) => {
+  await startGame(page, { time: '5 minutes' })
+  await guess(page)
+  const scored = await total(page)
+  await button(page, 'Next round').click()
+  await expect(page).toHaveURL(/\/2$/)
+  const address = page.url()
+  const place = await pano(page)
+  await letTimePass(page, 100)
+  await page.reload()
+  await expect(page.getByText('Round 2 / 3')).toBeVisible()
+  await expect(page).toHaveURL(address)
+  await expect(page.getByText(`Score ${scored}`)).toBeVisible()
+  expect(await pano(page)).toBe(place)
+  const left = await clock(page)
+  expect(left).toBeLessThanOrEqual(200)
+  expect(left).toBeGreaterThan(180)
+})
+
+test('a round whose time ran out while the page was closed scores 0', async ({ page }) => {
+  await startGame(page, { time: '1 minute' })
+  await letTimePass(page, 61)
+  await page.reload()
+  await expect(page.getByText('Time ran out')).toBeVisible()
+  expect(await total(page)).toBe('0')
+})
+
+test("a reload on a round's result shows it again, and the game goes on", async ({ page }) => {
+  await startGame(page)
+  await guess(page)
+  const scored = await total(page)
+  await page.reload()
+  expect(await total(page)).toBe(scored)
+  await button(page, 'Next round').click()
+  await expect(page.getByText('Round 2 / 3')).toBeVisible()
+})
+
+test("a finished game is counted and saved once, even with reloads, and isn't kept in the browser", async ({ page, counted }) => {
+  await startGame(page)
+  await expect.poll(async () => (await database(page)).log.length).toBe(1) // its record has been started
+  for (const last of [false, false, true]) {
+    await page.reload()
+    await expect(page.getByTestId('street-view')).toBeVisible()
+    await guess(page)
+    await page.reload()
+    await button(page, last ? 'See summary' : 'Next round').click()
+  }
+  await expect(button(page, 'Play again')).toBeVisible()
+  expect(await savedGames(page)).toEqual([])
+  await expect.poll(() => counted.finished).toBe(1)
+  expect(counted).toMatchObject({ games: 1, 'rounds-move-accuracy': 3, 'length-3': 1 })
+
+  await expect.poll(async () => (await database(page)).log.some((w) => 'finishedAt' in w.values)).toBe(true)
+  const { data, log } = await database(page)
+  const [record, ...others] = Object.values(data.singlePlayer.me)
+  expect(others).toEqual([])
+  expect(record).toMatchObject({ name: 'Test Player', rounds: 3, played: 3 })
+  expect(record.finishedAt).toBeGreaterThan(0)
+  expect(log.filter((w) => 'finishedAt' in w.values)).toHaveLength(1)
+  expect(log.filter((w) => 'startedAt' in w.values)).toHaveLength(1)
+
+  await page.reload()
+  await onStartScreen(page)
+})
+
+test('"Play again" starts a new game with its own code', async ({ page }) => {
+  await startGame(page)
+  for (let i = 0; i < 3; i++) {
+    await guess(page)
+    await page.getByRole('button', { name: /Next round|See summary/ }).click()
+  }
+  const before = path(page)
+  await button(page, 'Play again').click()
+  await expect(page).toHaveURL(/\/1$/)
+  expect(path(page).split('/')[2]).not.toBe(before.split('/')[2])
+  await expect(page.getByText('Round 1 / 3')).toBeVisible()
+})
+
+test('Back asks before leaving a game; leaving deletes it', async ({ page }) => {
+  await startGame(page)
+  const address = page.url()
+  page.once('dialog', (d) => d.dismiss())
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL(address)
+  await expect(page.getByText('Round 1 / 3')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.evaluate(() => history.back())
+  await onStartScreen(page)
+  expect(await savedGames(page)).toEqual([])
+  await page.evaluate(() => history.forward())
+  await onStartScreen(page)
+})
+
+test('the Exit button leaves the game', async ({ page }) => {
+  await startGame(page)
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Exit game').click()
+  await onStartScreen(page)
+  expect(await savedGames(page)).toEqual([])
+})
+
+test.describe("an address with no saved game goes to the start screen", () => {
+  for (const address of ['/play/ABCDE/2', '/play']) {
+    test(address, async ({ page }) => {
+      await page.goto(address)
+      await onStartScreen(page)
+      await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
+    })
+  }
+})

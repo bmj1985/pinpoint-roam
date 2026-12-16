@@ -1,0 +1,88 @@
+/**
+ * Stands in for src/lib/googleMaps.js, so the tests never load Google Maps
+ * (its free daily allowance is shared with the live site). Street View has a
+ * photo at every point asked for, and clicking the map gives the latitude and
+ * longitude under the pointer. `window.testMaps` counts what Google would bill.
+ */
+const loads = (window.testMaps = { maps: 0, viewers: 0 })
+const latLng = ({ lat, lng }) => ({ lat: () => lat, lng: () => lng })
+const nothing = () => {}
+
+class Listens {
+  handlers = {}
+  addListener(event, fn) {
+    const list = (this.handlers[event] ??= new Set())
+    list.add(fn)
+    return { remove: () => list.delete(fn) }
+  }
+  fire(event, detail) {
+    this.handlers[event]?.forEach((fn) => fn(detail))
+  }
+}
+
+class Map extends Listens {
+  data = { forEach: nothing, remove: nothing, setStyle: nothing, addGeoJson: nothing }
+  setOptions = nothing
+  setCenter = nothing
+  setZoom = nothing
+  panBy = nothing
+  fitBounds = nothing
+  constructor(element) {
+    super()
+    loads.maps++
+    element.dataset.testid = 'map'
+    element.addEventListener('click', ({ offsetX: x, offsetY: y }) => {
+      const { clientWidth: w, clientHeight: h } = element
+      this.fire('click', { latLng: latLng({ lat: 90 - (180 * y) / h, lng: (360 * x) / w - 180 }) })
+    })
+  }
+}
+
+class StreetViewPanorama extends Listens {
+  pov = { heading: 0, pitch: 0 }
+  zoom = 0
+  constructor(element, options) {
+    super()
+    loads.viewers++
+    this.element = element
+    element.dataset.testid = 'street-view'
+    this.setOptions(options)
+  }
+  setOptions({ pano }) { if (pano) this.setPano(pano) }
+  setPano(pano) {
+    this.element.dataset.pano = pano
+    this.fire('position_changed')
+  }
+  getPano() { return this.element.dataset.pano }
+  getPosition() {
+    const [lat, lng] = this.getPano().split(',').map(Number)
+    return latLng({ lat, lng })
+  }
+  getPov() { return this.pov }
+  setPov(pov) { this.pov = pov }
+  getZoom() { return this.zoom }
+  setZoom(zoom) { this.zoom = zoom }
+}
+
+class StreetViewService {
+  async getPanorama({ location: { lat, lng } }) {
+    return { data: {
+      location: { pano: `${lat},${lng}`, latLng: latLng({ lat, lng }), description: '' },
+      links: [{}], copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },
+    } }
+  }
+}
+
+class Drawn {
+  constructor(options) { Object.assign(this, options) }
+  setMap(map) { this.map = map }
+}
+class PinElement { element = document.createElement('div') }
+class LatLngBounds { extend = nothing }
+
+const maps = {
+  Map, StreetViewPanorama, StreetViewService, Polyline: Drawn, AdvancedMarkerElement: Drawn, PinElement, LatLngBounds,
+  StreetViewSource: {}, StreetViewPreference: {}, ControlPosition: {},
+  spherical: { computeDistanceBetween: () => 0 },
+}
+export const loadGoogleMaps = async () => ({ importLibrary: async () => maps })

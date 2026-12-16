@@ -69,7 +69,7 @@ function create() {
       <legend :class="ui.legend">Start a new challenge</legend>
       <label :class="[ui.label, 'sm:col-span-2']">
         <span>Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span>
-        <input v-model="form.name" :class="ui.input" placeholder="Tuesday Challenge" :maxlength="NAME_LENGTH" autocomplete="off" />
+        <input v-model="form.name" :class="ui.input" :maxlength="NAME_LENGTH" autocomplete="off" />
       </label>
       <label :class="ui.label">
         Region

@@ -11,6 +11,10 @@ import { ui } from '../../lib/ui'
  * Every challenge that's still open, for any signed-in player to join. Stays
  * up to date while it's on screen. The database only allows this exact kind of
  * query: challenges by closing time, from now on (see database.rules.json).
+ *
+ * The half millisecond matters. Firebase refuses everyone but admins when the
+ * start time is a whole number: the rule's check on query.startAt fails. Admins
+ * skip that check, so test changes here as a player who isn't one.
  */
 const ACTIONS = { new: 'Join', started: 'Carry on', finished: 'See scores' }
 
@@ -22,7 +26,7 @@ const now = ref(Date.now())
 const list = computed(() => openChallenges(data.value, ch.uid, now.value))
 
 const stop = onValue(
-  query(dbRef(getDb(), 'challenges'), orderByChild('closesAt'), startAt(Date.now())),
+  query(dbRef(getDb(), 'challenges'), orderByChild('closesAt'), startAt(Date.now() + 0.5)),
   (snap) => {
     data.value = snap.val()
     now.value = Date.now()

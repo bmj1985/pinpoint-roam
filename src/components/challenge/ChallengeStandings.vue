@@ -60,6 +60,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
     <div ref="el" :class="ui.resultMap"></div>
     <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto']">
       <ScoringInfo :settings="ch.settings" family />
+      <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
         {{ MOVEMENTS[ch.settings.movement] }} ·

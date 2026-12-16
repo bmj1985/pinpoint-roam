@@ -1,6 +1,19 @@
 import { MOVE, MOVEMENTS, speedCounts } from './movement'
 import { REGIONS } from './regions'
 
+/** The longest name a challenge can have (also in database.rules.json). */
+export const NAME_LENGTH = 40
+
+/** A typed challenge name, tidied up to save: one line, single spaces. Empty if there's nothing to show. */
+export function cleanName(raw) {
+  return (raw ?? '')
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
+    .trim()
+    .slice(0, NAME_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/, '') // half an emoji, if the cut went through one
+    .trim()
+}
+
 /** A challenge's settings in one line, e.g. "World · No move · 5 rounds · 2 min per round". */
 export function describeSettings(saved) {
   const settings = { movement: MOVE, ...saved } // the first challenges had no Movement setting
@@ -15,7 +28,7 @@ export function describeSettings(saved) {
 
 /**
  * The challenges anyone can join right now, soonest to close first. Leaves out
- * names and scores, which stay hidden until you've played. `mine` is how far
+ * players and scores, which stay hidden until you've played. `mine` is how far
  * this player has got: 'new', 'started' or 'finished'.
  */
 export function openChallenges(data, uid, now) {
@@ -26,6 +39,7 @@ export function openChallenges(data, uid, now) {
       const me = c.results?.[uid]
       return {
         code,
+        name: c.name ?? '',
         closesAt: c.closesAt,
         about: describeSettings(c.settings),
         finished: Object.values(c.results ?? {}).filter((r) => r.finishedAt).length,

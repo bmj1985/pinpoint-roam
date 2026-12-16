@@ -3,6 +3,8 @@
  * (its free daily allowance is shared with the live site). Street View has a
  * photo at every point asked for, and clicking the map gives the latitude and
  * longitude under the pointer. `window.testMaps` counts what Google would bill.
+ * A test can set its `pin` (where the next click on the map lands) and
+ * `noPhotos` (Street View finds nothing).
  */
 const loads = (window.testMaps = { maps: 0, viewers: 0 })
 const latLng = ({ lat, lng }) => ({ lat: () => lat, lng: () => lng })
@@ -33,7 +35,7 @@ class Map extends Listens {
     element.dataset.testid = 'map'
     element.addEventListener('click', ({ offsetX: x, offsetY: y }) => {
       const { clientWidth: w, clientHeight: h } = element
-      this.fire('click', { latLng: latLng({ lat: 90 - (180 * y) / h, lng: (360 * x) / w - 180 }) })
+      this.fire('click', { latLng: latLng(loads.pin ?? { lat: 90 - (180 * y) / h, lng: (360 * x) / w - 180 }) })
     })
   }
 }
@@ -66,6 +68,7 @@ class StreetViewPanorama extends Listens {
 
 class StreetViewService {
   async getPanorama({ location: { lat, lng } }) {
+    if (loads.noPhotos) throw new Error('ZERO_RESULTS')
     return { data: {
       location: { pano: `${lat},${lng}`, latLng: latLng({ lat, lng }), description: '' },
       links: [{}], copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },

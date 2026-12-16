@@ -1,20 +1,11 @@
-import { readFile } from 'node:fs/promises'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { contains, loadPickArea, makePlace, pickAreaConfig, pickPlace, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
+import { serveOutlines } from '../support/outlines'
 
 const box = (s, w, n, e) => [[[w, s], [e, s], [e, n], [w, n]]]
 const random = (...values) => values.forEach((v) => vi.spyOn(Math, 'random').mockReturnValueOnce(v))
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', async (url) => {
-    const text = await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8')
-    return { ok: true, json: async () => JSON.parse(text) }
-  })
-})
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-})
+beforeEach(serveOutlines)
 
 describe('a place', () => {
   test("weighs the square root of its size, so bigger places don't take over", () => {
@@ -52,6 +43,28 @@ test('a random point is inside the place, and skips holes', () => {
   const point = randomPointInPlace(ring)
   expect(point.lng).toBeCloseTo(1, 5)
   expect(contains(ring, point)).toBe(true)
+})
+
+test('a place too thin to hit falls back to its corner', () => {
+  const sliver = makePlace('sliver', [box(0, 10, 10, 11)])
+  vi.spyOn(Math, 'random').mockReturnValue(1) // always just outside
+  expect(randomPointInPlace(sliver)).toEqual({ lat: 0, lng: 10 })
+})
+
+describe('whether a photo belongs to the country picked', () => {
+  const [here, neighbour] = [makePlace('here', [box(0, 0, 1, 1)]), makePlace('neighbour', [box(0, 1, 1, 2)])]
+  const area = { config: { clip: [-5, -5, 5, 5] }, others: [here, neighbour] }
+  const km = (n) => n / 111
+  test.each([
+    ['inside it', { lat: 0.5, lng: 0.5 }, true, true],
+    ['just off its coast', { lat: 0.5, lng: -km(2) }, true, true],
+    ['out at sea, which only suits Google\'s own photos', { lat: 0.5, lng: -km(20) }, true, false],
+    ['over the border', { lat: 0.5, lng: 1 + km(1) }, false, false],
+    ['outside the region', { lat: 6, lng: 0.5 }, false, false],
+  ])('%s', (_, point, googles, anyones) => {
+    expect(belongsTo(area, here, point)).toBe(googles)
+    expect(onLandOf(area, here, point)).toBe(anyones)
+  })
 })
 
 describe('the real regions', () => {

@@ -5,13 +5,18 @@ import { hasLatitudeBonus, judgeGuess, maxRoundScore, SCORING_VERSION, usesPlace
 import { preparePlaces } from '../lib/places'
 import { MOVE, speedCounts } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
-import { recordFinish, recordGame, recordRound } from '../lib/playerGames'
+import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
+import { randomCode } from '../lib/codes'
+import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 
 const BEST_KEY = 'pinpoint-roam:best'
 
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
   const phase = ref('menu')
+  /** Names the game in the address bar and in this browser's storage. */
+  const code = ref('')
+  let record = null // its record in the database, for signed-in players
   const settings = ref({ rounds: 5, timeLimit: 0, speed: false, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
   const rounds = ref([])
   const currentIndex = ref(0)
@@ -35,38 +40,76 @@ export const useGameStore = defineStore('game', () => {
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
+  /** Saves the game as it stands, to carry on after a reload. */
+  function save() {
+    saveGame(code.value, {
+      phase: phase.value,
+      settings: settings.value,
+      rounds: rounds.value.map(({ judging, ...r }) => r),
+      record,
+    })
+  }
+
+  /** Carries on with a game saved in this browser. The clock has kept running. False if there's no such game. */
+  function resumeGame(saved) {
+    const game = loadGame(saved)
+    if (!game) return false
+    code.value = saved
+    settings.value = game.settings
+    rounds.value = game.rounds
+    currentIndex.value = game.rounds.length - 1
+    phase.value = game.phase
+    record = game.record
+    resumeRecord(record)
+    // The reload may have cut off the last round's update, and a game can't be closed without it.
+    recordRound(rounds.value.filter((r) => r.score != null).length, totalScore.value)
+    if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
+    nextLocationPromise = null
+    if (phase.value === 'result' && !isLastRound.value) prefetchNext()
+    return true
+  }
+
   function prefetchNext() {
     nextLocationPromise = findRandomPanorama(settings.value.region, settings.value.movement)
     nextLocationPromise.catch(() => {}) // surfaced when awaited
   }
 
+  /** Finds a place and starts the round. False if that failed, or the player left meanwhile. */
   async function beginRound() {
+    const game = rounds.value
     loading.value = true
     error.value = ''
     try {
       const location = await (nextLocationPromise ?? findRandomPanorama(settings.value.region, settings.value.movement))
+      if (rounds.value !== game) return false
       nextLocationPromise = null
       rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
       currentIndex.value = rounds.value.length - 1
       phase.value = 'playing'
+      save()
+      return true
     } catch (e) {
+      if (rounds.value !== game) return false
       nextLocationPromise = null
       error.value = e.message
+      return false
     } finally {
       loading.value = false
     }
   }
 
   async function startGame(options = {}) {
-    settings.value = { ...settings.value, ...options }
+    settings.value = { ...settings.value, ...options, scoring: SCORING_VERSION }
+    code.value = randomCode()
+    record = null
     rounds.value = []
     currentIndex.value = 0
     nextLocationPromise = null
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
-    await beginRound()
-    if (error.value) return
+    if (!(await beginRound())) return
     countGame(settings.value)
-    recordGame(settings.value)
+    record = recordGame(settings.value)
+    save()
   }
 
   /** Records a guess ({ lat, lng }) or a timeout (null) for the current round. */
@@ -81,6 +124,7 @@ export const useGameStore = defineStore('game', () => {
     if (currentRound.value !== round) return // left the game meanwhile
     Object.assign(round, { guess }, result)
     phase.value = 'result'
+    save()
     countRound(settings.value, round.score)
     recordRound(rounds.value.length, totalScore.value)
     if (!isLastRound.value) prefetchNext()
@@ -96,6 +140,7 @@ export const useGameStore = defineStore('game', () => {
 
   function finishGame() {
     phase.value = 'summary'
+    deleteGame(code.value)
     count({ finished: 1 })
     recordFinish()
     if (totalScore.value > bestScore.value) {
@@ -104,7 +149,9 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  /** Leaves the game for good. */
   function reset() {
+    deleteGame(code.value)
     phase.value = 'menu'
     rounds.value = []
     currentIndex.value = 0
@@ -113,8 +160,8 @@ export const useGameStore = defineStore('game', () => {
   }
 
   return {
-    phase, settings, rounds, currentIndex, loading, error,
+    phase, code, settings, rounds, currentIndex, loading, error,
     currentRound, totalScore, maxScore, isLastRound, bestScore,
-    startGame, submitGuess, nextRound, reset,
+    startGame, resumeGame, submitGuess, nextRound, reset,
   }
 })

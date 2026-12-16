@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue'
+import { watch } from 'vue'
 import { useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
@@ -7,16 +7,36 @@ import PlayScreen from './components/PlayScreen.vue'
 import RoundResult from './components/RoundResult.vue'
 import GameSummary from './components/GameSummary.vue'
 import ChallengeGame from './components/challenge/ChallengeGame.vue'
+import { HOME, leave, onBackOrForward, playPath, push, replace, route } from './lib/route'
+import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
 
 const game = useGameStore()
 const challenge = useChallengeStore()
 
-// A shared link (?c=CODE) opens that challenge straight away.
-onMounted(() => {
-  const code = new URLSearchParams(window.location.search).get('c')
-  if (code && challenge.firebaseConfigured) challenge.open(code)
+/** Shows what the address asks for: on loading the page, and with the browser's Back and Forward buttons. */
+function follow({ page, code }) {
+  if (page === 'challenge' && challenge.firebaseConfigured) challenge.open(code)
+  else challenge.unload()
+  if (page === 'play') {
+    if (game.phase === 'menu' && !game.resumeGame(code)) replace(HOME)
+  } else if (game.phase !== 'menu') {
+    if (game.phase === 'summary' || window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+    else push(gamePath())
+  }
+}
+
+// The address follows a single player game. Only starting one adds a step, so Back always leaves the game.
+const gamePath = () => (game.phase === 'menu' ? '' : playPath(game.code, game.currentIndex + 1))
+watch(gamePath, (path) => {
+  if (!path) leave('play')
+  else if (route.value.page === 'play') replace(path)
+  else push(path)
 })
+
+deleteOldGames()
+follow(route.value)
+onBackOrForward(follow)
 </script>
 
 <template>

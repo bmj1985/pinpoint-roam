@@ -1,0 +1,73 @@
+import { readFile } from 'node:fs/promises'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { contains, loadPickArea, makePlace, pickAreaConfig, pickPlace, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
+
+const box = (s, w, n, e) => [[[w, s], [e, s], [e, n], [w, n]]]
+const random = (...values) => values.forEach((v) => vi.spyOn(Math, 'random').mockReturnValueOnce(v))
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', async (url) => {
+    const text = await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8')
+    return { ok: true, json: async () => JSON.parse(text) }
+  })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('a place', () => {
+  test("weighs the square root of its size, so bigger places don't take over", () => {
+    const small = makePlace('small', [box(0, 0, 1, 1)])
+    const big = makePlace('big', [box(0, 0, 1, 4)])
+    expect(small.area).toBeCloseTo(12363, -2)
+    expect(big.area / small.area).toBeCloseTo(4, 5)
+    expect(big.weight / small.weight).toBeCloseTo(2, 5)
+  })
+  test('only counts for the part inside its region', () => {
+    const half = makePlace('half', [box(0, 0, 1, 2)], [0, 0, 1, 1])
+    expect(half.area).toBeCloseTo(makePlace('all', [box(0, 0, 1, 1)]).area, 5)
+    expect(contains(half, { lat: 0.5, lng: 0.5 })).toBe(true)
+    expect(contains(half, { lat: 0.5, lng: 1.5 })).toBe(false)
+  })
+  test('can cross the date line', () => {
+    const place = makePlace('islands', [box(0, 179, 1, 182)])
+    expect(contains(place, { lat: 0.5, lng: -179 })).toBe(true)
+    expect(contains(place, { lat: 0.5, lng: -177 })).toBe(false)
+  })
+  test('is searched more widely the bigger it is, from 5 to 100 km', () => {
+    expect([1, 40_000, 1e8].map((area) => searchRadiusM({ area }))).toEqual([5_000, 50_000, 100_000])
+  })
+})
+
+test.each([[0, 'a'], [0.24, 'a'], [0.25, 'b'], [0.74, 'b'], [0.75, 'c'], [0.999, 'c']])(
+  'picking with weights 1, 2 and 1: %d gives %s', (roll, name) => {
+    random(roll)
+    expect(pickPlace({ places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }).name).toBe(name)
+  })
+
+test('a random point is inside the place, and skips holes', () => {
+  const ring = makePlace('ring', [[...box(0, 0, 10, 10), ...box(4, 4, 6, 6)]])
+  random(0, 0.5, 0.5, 0.1, 0.1) // the part, then a point in the hole, then one outside it
+  const point = randomPointInPlace(ring)
+  expect(point.lng).toBeCloseTo(1, 5)
+  expect(contains(ring, point)).toBe(true)
+})
+
+describe('the real regions', () => {
+  test('the United States has 50 states and DC', async () => {
+    const { places, totalWeight } = await loadPickArea('usa', 'move')
+    expect(places).toHaveLength(51)
+    expect(totalWeight).toBeCloseTo(places.reduce((sum, p) => sum + Math.sqrt(p.area), 0), 5)
+  })
+  test('Europe only counts the western part of Russia', async () => {
+    const { places } = await loadPickArea('europe', 'move')
+    const russia = places.find((p) => p.name === 'Russia')
+    expect(contains(russia, { lat: 55.7, lng: 37.6 })).toBe(true)
+    expect(contains(russia, { lat: 56, lng: 93 })).toBe(false)
+  })
+  test('No move opens up more countries, except in the United States', () => {
+    expect(pickAreaConfig('world', 'none').names.size).toBeGreaterThan(pickAreaConfig('world', 'move').names.size)
+    expect(pickAreaConfig('usa', 'none')).toBe(pickAreaConfig('usa', 'move'))
+  })
+})

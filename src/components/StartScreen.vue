@@ -1,30 +1,21 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useGameStore } from "../stores/game";
-import { useChallengeStore } from "../stores/challenge";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
 import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from "../lib/movement";
+import { CHALLENGES, HOME, replace, route } from "../lib/route";
 import { ui } from "../lib/ui";
 
 const game = useGameStore();
 const form = reactive({ ...game.settings });
 useUsualTimeLimit(form);
-const mode = ref("single");
+// The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
+const mode = computed(() => (["home", "play"].includes(route.value.page) ? "single" : "family"));
 const menu = ref(null); // the family tab, which has its own settings form
-
-// If a shared challenge link fails to open, show the reason on the challenge tab.
-const challenge = useChallengeStore();
-watch(
-  () => challenge.error,
-  (msg) => {
-    if (msg) mode.value = "family";
-  },
-  { immediate: true },
-);
 
 function play() {
   game.startGame({
@@ -54,7 +45,7 @@ function play() {
           role="tab"
           :aria-selected="mode === 'single'"
           :class="[ui.tab, mode === 'single' && ui.tabOn]"
-          @click="mode = 'single'"
+          @click="replace(HOME)"
         >
           Single player
         </button>
@@ -62,7 +53,7 @@ function play() {
           role="tab"
           :aria-selected="mode === 'family'"
           :class="[ui.tab, mode === 'family' && ui.tabOn]"
-          @click="mode = 'family'"
+          @click="replace(CHALLENGES)"
         >
           Challenge
         </button>

@@ -1,5 +1,6 @@
 import { push, ref as dbRef, serverTimestamp, update } from 'firebase/database'
-import { currentUser, getDb } from './firebase'
+import { watch } from 'vue'
+import { authReady, currentUser, getDb } from './firebase'
 import { speedCounts } from './movement'
 import { isLiveSite } from './usage'
 
@@ -13,25 +14,36 @@ import { isLiveSite } from './usage'
 
 let game = null
 
+/** After a reload it takes a moment to find out who's signed in. */
+const signInChecked = () =>
+  new Promise((resolve) => watch(authReady, (ready) => ready && resolve(), { immediate: true }))
+
 async function save(values) {
+  await signInChecked()
   // Signed out or switched accounts mid-game: leave the record as it was.
   if (!game || currentUser.value?.uid !== game.uid) return
   await update(dbRef(getDb(), `singlePlayer/${game.uid}/${game.id}`), values)
 }
 const quietly = (promise) => promise.catch(() => {})
 
-/** Starts a record, if someone is signed in. */
+/** Starts a record, if someone is signed in. Returns what resumeRecord needs to carry on with it. */
 export function recordGame(settings) {
   const { region, movement, rounds, timeLimit } = settings
   game = null
   const user = currentUser.value
-  if (!user || !isLiveSite()) return
+  if (!user || !isLiveSite()) return null
   game = { uid: user.uid, id: push(dbRef(getDb(), `singlePlayer/${user.uid}`)).key }
   quietly(save({
     name: user.name, startedAt: serverTimestamp(),
     region, movement, rounds, timeLimit, speed: speedCounts(settings),
     played: 0, points: 0,
   }))
+  return game
+}
+
+/** Carries on with a game's record after a reload. */
+export function resumeRecord(saved) {
+  game = saved
 }
 
 /** Updates the record after each round. */

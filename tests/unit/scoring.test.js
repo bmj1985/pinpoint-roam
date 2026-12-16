@@ -1,0 +1,105 @@
+import { describe, expect, test } from 'vitest'
+import { haversineKm, latitudePoints, maxRoundScore, scoreForDistance, scoreGuess } from '../../src/lib/geo'
+import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
+
+// These pin down the scoring as it is. A change to a rule needs a new scoring
+// version, so that challenges already under way keep theirs.
+
+const right = { rightCountry: true, rightContinent: true }
+const wrongCountry = { rightCountry: false, rightContinent: true }
+const wrongBoth = { rightCountry: false, rightContinent: false }
+const game = (settings) => ({ region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 5, ...settings })
+const score = (km, settings, seconds, places) => scoreGuess(km, game(settings), seconds, places).score
+
+test('distance between two points', () => {
+  expect(haversineKm({ lat: 0, lng: 0 }, { lat: 0, lng: 1 })).toBeCloseTo(111.19, 2)
+  expect(haversineKm({ lat: 0, lng: 179.5 }, { lat: 0, lng: -179.5 })).toBeCloseTo(111.19, 2)
+})
+
+test.each([[0, 5000], [0.025, 5000], [100, 4756], [500, 3894], [1000, 3033], [2000, 1839], [5000, 410], [20000, 0]])(
+  '%d km away scores %d', (km, points) => expect(scoreForDistance(km)).toBe(points))
+
+describe('speed', () => {
+  test.each([
+    [60, 0, 1], [60, 10, 1], [60, 40, 0.75], [60, 70, 0.5], [60, 500, 0.5],
+    [120, 70, 0.75], [120, 130, 0.5], [180, 70, 0.83], [180, 190, 0.5],
+    [300, 10, 1], [300, 40, 0.95], [300, 160, 0.75], [300, 310, 0.5],
+  ])('with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit)).toBe(share))
+
+  test('only counts when chosen, and needs a time limit', () => {
+    expect(score(500, { timeLimit: 60, speed: true }, 40, right)).toBe(2921)
+    expect(score(500, { timeLimit: 60, speed: false }, 40, right)).toBe(3894)
+    expect(speedCounts({ movement: 'move', timeLimit: 0, speed: true })).toBe(false)
+  })
+  test('always counted in No move before it was a setting', () => {
+    expect(speedCounts({ movement: 'none', timeLimit: 60 })).toBe(true)
+    expect(speedCounts({ movement: 'move', timeLimit: 60 })).toBe(false)
+  })
+})
+
+describe('penalties', () => {
+  test('200 for the wrong country, 300 more for the wrong continent', () => {
+    expect(score(500, {}, 0, wrongCountry)).toBe(3694)
+    expect(score(500, {}, 0, wrongBoth)).toBe(3394)
+  })
+  test('come off after speed', () => expect(score(500, { timeLimit: 60, speed: true }, 40, wrongCountry)).toBe(2721))
+  test('the continent only counts in World games', () => expect(score(500, { region: 'europe' }, 0, wrongBoth)).toBe(3694))
+  test('never take a round below 0', () => expect(score(6487, {}, 0, wrongBoth)).toBe(0))
+  test("cost nothing if the place couldn't be looked up", () => expect(score(500, {}, 0, {})).toBe(3894))
+})
+
+describe('latitude bonus', () => {
+  const noMove = { movement: 'none' }
+  test.each([[0, 500], [1, 460], [5, 300], [10, 100], [10.1, 0], [undefined, 0]])('%s° off is worth %d', (off, points) =>
+    expect(latitudePoints(off)).toBe(points))
+  test('is added after penalties have emptied a round (Madrid for Columbus)', () =>
+    expect(scoreGuess(6487, game(noMove), 0, { ...wrongBoth, latitudeOff: 0.42 })).toEqual({
+      score: 484, distanceScore: 195, countryPenalty: 200, continentPenalty: 300, latitudeBonus: 484, latitudeOff: 0.4,
+    }))
+  test('never gives back more than the penalties took', () =>
+    expect(score(500, noMove, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3894))
+  test('needs a wrong place, No move and World', () => {
+    expect(score(500, noMove, 0, { ...right, latitudeOff: 0 })).toBe(3894)
+    expect(score(500, {}, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3694)
+    expect(score(500, { ...noMove, region: 'europe' }, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3694)
+  })
+})
+
+describe('challenges made with older rules keep them', () => {
+  const none = { movement: 'none', timeLimit: 60, speed: undefined }
+  const exact = { latitudeOff: 0 }
+  test('the first ones: distance, and speed in No move', () => {
+    expect(score(500, { ...none, scoring: undefined }, 40, wrongBoth)).toBe(2921)
+    expect(scoreGuess(500, { region: 'world', timeLimit: 60 }, 40, wrongBoth)).toEqual({ score: 3894 })
+  })
+  test('2: No move bonuses for the right place, up to 5,200', () => {
+    expect(score(500, { ...none, scoring: 2 }, 40, right)).toBe(3154)
+    expect(score(0, { ...none, scoring: 2 }, 0, right)).toBe(5200)
+    expect(maxRoundScore(game({ ...none, scoring: 2 }))).toBe(5200)
+  })
+  test('3: penalties in No move only', () => {
+    expect(score(500, { ...none, scoring: 3 }, 40, wrongBoth)).toBe(2421)
+    expect(score(500, { scoring: 3 }, 0, wrongBoth)).toBe(3894)
+  })
+  test('4: penalties everywhere, but no latitude bonus', () => {
+    expect(score(500, { ...none, scoring: 4, speed: false }, 40, { ...wrongBoth, ...exact })).toBe(3394)
+    expect(score(500, { scoring: 4 }, 0, wrongBoth)).toBe(3394)
+  })
+})
+
+describe('the round clock', () => {
+  const clock = (settings, at) => roundClock(game(settings), at)
+  test('there is none without a limit', () => expect(clock({}, 5)).toBeNull())
+  test('5 minutes, Accuracy only', () => {
+    expect(clock({ timeLimit: 300 }, 0)).toMatchObject({ text: '5:00', freeLook: false, over: false })
+    expect(clock({ timeLimit: 300 }, 290)).toMatchObject({ text: '0:10', urgent: true })
+    expect(clock({ timeLimit: 300 }, 300)).toMatchObject({ text: '0:00', over: true })
+  })
+  test('5 minutes, Speed counts: 10 free seconds first', () => {
+    const fast = { timeLimit: 300, speed: true }
+    expect(clock(fast, 0)).toMatchObject({ text: '0:10', freeLook: true, urgent: false })
+    expect(clock(fast, 10)).toMatchObject({ text: '5:00', freeLook: false })
+    expect(clock(fast, 309)).toMatchObject({ text: '0:01', over: false })
+    expect(clock(fast, 310)).toMatchObject({ over: true })
+  })
+})

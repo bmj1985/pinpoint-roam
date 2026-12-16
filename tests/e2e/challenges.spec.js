@@ -1,0 +1,105 @@
+import { database, expect, path, tab, test } from '../support/game.js'
+
+const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
+const onChallengeTab = async (page) => {
+  await expect(page).toHaveURL('/challenge')
+  await expect(tab(page, 'Challenge')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('Open challenges')).toBeVisible()
+}
+
+test('the tabs change the address, without adding steps for the Back button', async ({ page }) => {
+  await page.goto('/')
+  await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
+  const steps = await page.evaluate(() => history.length)
+  await tab(page, 'Challenge').click()
+  await onChallengeTab(page)
+  await tab(page, 'Single player').click()
+  await expect(page).toHaveURL('/')
+  expect(await page.evaluate(() => history.length)).toBe(steps)
+})
+
+test('"Back to menu" on a leaderboard returns to the Challenge tab', async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByRole('button', { name: 'See scores: Finished one' }).click()
+  await expect(leaderboard(page)).toBeVisible()
+  await expect(page).toHaveURL('/c/DNE22')
+  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await onChallengeTab(page)
+})
+
+test("the browser's Back and Forward buttons move between the Challenge tab and a leaderboard", async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByRole('button', { name: 'See scores: Finished one' }).click()
+  await expect(leaderboard(page)).toBeVisible()
+  await page.goBack()
+  await onChallengeTab(page)
+  await page.goForward()
+  await expect(leaderboard(page)).toBeVisible()
+})
+
+test.describe('opening an address directly', () => {
+  test('/challenge shows the Challenge tab', async ({ page }) => {
+    await page.goto('/challenge')
+    await onChallengeTab(page)
+  })
+  test('a shared link opens the challenge, and "Back to menu" goes to the Challenge tab', async ({ page }) => {
+    await page.goto('/c/DNE22')
+    await expect(leaderboard(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Back to menu' }).click()
+    await onChallengeTab(page)
+  })
+  test('an old ?c= link still works', async ({ page }) => {
+    await page.goto('/?c=dne22')
+    await expect(leaderboard(page)).toBeVisible()
+    await expect(page).toHaveURL('/c/DNE22')
+  })
+  test('a closed challenge shows its final standings', async ({ page }) => {
+    await page.goto('/c/SHT22')
+    await expect(page.getByText('Final standings')).toBeVisible()
+  })
+  test('a wrong code says so on the Challenge tab', async ({ page }) => {
+    await page.goto('/c/WRNG2')
+    await expect(page.getByText("There's no challenge with the code WRNG2.")).toBeVisible()
+    await onChallengeTab(page)
+  })
+  test('/admin shows the stats page', async ({ page }) => {
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('luke is n00b')
+    await expect(page).toHaveURL('/admin')
+  })
+})
+
+test('a shared link waits for you to sign in, then opens', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('test:signed-out', 'yes'))
+  await page.goto('/c/NEW22')
+  await expect(page.getByText('Sign in with Google to open challenge NEW22.')).toBeVisible()
+  await expect(page).toHaveURL('/c/NEW22')
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await expect(page.getByRole('heading', { name: 'New one' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/challenge')
+})
+
+test('a reload carries on with the round being played in a challenge', async ({ page }) => {
+  await page.goto('/c/MDW22')
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+  await expect(page.getByText('Score 4,000')).toBeVisible()
+  await expect(page.getByText(/⏱ [34]:/)).toBeVisible() // a minute of the five had gone
+})
+
+test('creating a named challenge gives it its own address and link', async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByLabel('Name').fill('Friday  Night ')
+  await page.getByRole('button', { name: 'Create challenge' }).click()
+  await expect(page.getByText('Challenge ready!')).toBeVisible()
+  await expect(page.getByText('Friday Night', { exact: true })).toBeVisible()
+  const code = path(page).split('/')[2]
+  await expect(page.locator('input[readonly]')).toHaveValue(new RegExp(`/c/${code}$`))
+  const saved = (await database(page)).data.challenges[code]
+  expect(saved).toMatchObject({ name: 'Friday Night', createdBy: 'me', settings: { scoring: 5 } })
+  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await onChallengeTab(page)
+  await expect(page.getByRole('button', { name: 'Join: Friday Night' })).toBeVisible()
+})

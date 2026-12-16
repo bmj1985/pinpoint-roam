@@ -9,6 +9,9 @@
     "headers": [
       { "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
       { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/play/**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/challenge", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/c/**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/admin", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ],

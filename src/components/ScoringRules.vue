@@ -42,7 +42,7 @@ const speeds = computed(() => [
 const limits = TIME_LIMITS.filter((l) => l.seconds)
 const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
   const at = FREE_LOOK_SECONDS + used
-  return { at, cells: limits.map((l) => (used <= l.seconds ? `× ${speedMultiplier(at, l.seconds).toFixed(2)}` : '–')) }
+  return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds).toFixed(2) : '–')) }
 })
 /** The whole sum as scoreGuess works it out, e.g. "max(0, round(Distance × Speed) − Penalties)". */
 const formula = computed(() => {

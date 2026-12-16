@@ -19,11 +19,13 @@ export const speedCounts = ({ movement, timeLimit, speed }) =>
 /** The "Scoring" setting's choices, as [speed, label]. */
 export const SCORING_CHOICES = [[false, 'Accuracy only'], [true, 'Speed counts']]
 
+/** The "Time per round" choices. A new one also needs adding to database.rules.json, twice, or its games aren't counted. */
 export const TIME_LIMITS = [
   { seconds: 0, label: 'No limit' },
   { seconds: 60, label: '1 minute' },
   { seconds: 120, label: '2 minutes' },
   { seconds: 180, label: '3 minutes' },
+  { seconds: 300, label: '5 minutes' },
 ]
 
 /** Rounds where speed counts open with this many seconds that cost nothing, before the clock starts. */

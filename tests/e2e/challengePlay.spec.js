@@ -1,0 +1,155 @@
+import { answer, database, expect, field, guess, placePin, tab, test } from '../support/game.js'
+
+const HOUR = 3_600_000
+const settings = { rounds: 2, region: 'world', movement: 'none', timeLimit: 60, speed: true, scoring: 5 }
+const locations = [{ panoId: '40,-83', lat: 40, lng: -83 }, { panoId: '48,2', lat: 48, lng: 2 }]
+const luke = {
+  name: 'Luke S', startedAt: 1, finishedAt: 2, total: 6321,
+  rounds: [{ lat: 41, lng: -84, distanceKm: 140, distanceScore: 4662, score: 4321, seconds: 25, multiplier: 0.88 }, { timedOut: true, score: 2000 }],
+}
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+
+test.use({ data: { challenges: {
+  PLAY2: { name: 'Race', closesAt: Date.now() + HOUR, settings, locations, results: { luke, mia: { name: 'Mia', startedAt: 3, total: 50 } } },
+  OLD22: { closesAt: Date.now() + 5 * HOUR, settings: { ...settings, scoring: 2, rounds: 1 }, locations: [locations[0]] },
+} } })
+
+test('the open list: soonest first, with what you can do in each', async ({ page }) => {
+  await page.goto('/challenge')
+  const list = page.getByRole('group', { name: 'Open challenges' })
+  await expect(list.getByRole('listitem')).toHaveCount(5)
+  expect((await list.getByRole('button').allInnerTexts())).toEqual(expect.arrayContaining(['See scores', 'Join', 'Join', 'Carry on', 'Join']))
+  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Join: World · No move · 1 rounds · 1 min per round · speed counts')
+  await expect(list).not.toContainText('Closed one')
+  await expect(list).not.toContainText('6,321')
+})
+
+test('a whole challenge, with the scores hidden until you finish', async ({ page }) => {
+  await page.goto('/challenge')
+  await button(page, 'Join: Race').click()
+  await expect(page.getByRole('heading', { name: 'Race' })).toBeVisible()
+  await expect(page.getByText('1 person has finished.')).toBeVisible()
+  await expect(page.getByText("Who's playing")).toBeVisible()
+  await expect(page.getByText('6,321')).toHaveCount(0)
+  await button(page, 'Start').click()
+
+  await expect(page.getByText('Round 1 / 2')).toBeVisible()
+  await expect(page.getByTitle('Return to start')).toHaveCount(0)
+  await guess(page, await answer(page))
+  await expect(page.getByText('Round 1 / 2 · 5,000 points · total 5,000')).toBeVisible()
+  await expect(page.getByText('6,321')).toHaveCount(0)
+  await button(page, 'Next round').click()
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+  await guess(page, { lat: 48, lng: 100 }) // Mongolia for France, at the right latitude
+  await expect(page.getByText(/wrong country − 300 wrong continent/)).toBeVisible()
+  await button(page, 'See the leaderboard').click()
+
+  await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
+  await expect(page.getByText('6,321')).toBeVisible()
+  await expect(page.getByText('1 still playing')).toBeVisible()
+  const saved = (await database(page)).data.challenges.PLAY2.results
+  expect(saved.me).toMatchObject({ name: 'Test Player', rounds: { 0: { score: 5000 }, 1: { countryPenalty: 200, continentPenalty: 300 } } })
+  expect(saved.me.finishedAt).toBeGreaterThan(0)
+  expect(saved.luke).toEqual(luke)
+
+  await button(page, 'Round 2').click()
+  await expect(page.getByRole('row', { name: /Luke/ })).toContainText('timed out')
+  await page.getByText('How your score adds up').click()
+  await expect(page.getByRole('columnheader', { name: 'Speed' })).toBeVisible()
+  await button(page, 'Back to menu').click()
+  await expect(page.getByRole('button', { name: 'See scores: Race' })).toBeVisible()
+})
+
+test('leaving partway keeps your rounds', async ({ page }) => {
+  await page.goto('/c/PLAY2')
+  await button(page, 'Start').click()
+  await guess(page, await answer(page))
+  await button(page, 'Next round').click()
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Leave game').click()
+  await expect(page).toHaveURL('/challenge')
+  await button(page, 'Carry on: Race').click()
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+  await expect(page.getByText('Score 5,000')).toBeVisible()
+})
+
+test.describe('time', () => {
+  test.beforeEach(({ page }) => page.clock.install())
+  test('at the buzzer, a pin that is down counts', async ({ page }) => {
+    await page.goto('/c/PLAY2')
+    await button(page, 'Start').click()
+    await expect(page.getByText(/Free look/)).toBeVisible()
+    await placePin(page, { lat: 40, lng: -83 })
+    await page.clock.fastForward(71_000)
+    await expect(page.getByText('2,500 points · total 2,500')).toBeVisible()
+  })
+  test('a challenge that closes while you play shows the final standings', async ({ page }) => {
+    await page.goto('/c/MDW22')
+    await expect(page.getByText('Round 2 / 2')).toBeVisible()
+    await page.clock.fastForward(4 * HOUR)
+    await expect(page.getByText('Final standings')).toBeVisible()
+    await expect(page.getByText('Nobody finished this challenge.')).toBeVisible()
+  })
+})
+
+test('an older challenge explains and uses its own rules', async ({ page }) => {
+  await page.goto('/c/OLD22')
+  await expect(page.getByText('The right country or continent earns a bonus.')).toBeVisible()
+  await button(page, 'Start').click()
+  await guess(page, await answer(page))
+  await expect(page.getByText('5,200 points')).toBeVisible()
+})
+
+test('"Have a code?" opens any challenge, however it is typed', async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByText('Have a code?').click()
+  await expect(button(page, 'Open')).toBeDisabled()
+  await page.getByLabel('Challenge code').fill('sht22')
+  await button(page, 'Open').click()
+  await expect(page.getByText('Final standings')).toBeVisible()
+  await expect(page).toHaveURL('/c/SHT22')
+})
+
+test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/challenge')
+  await expect(page.getByPlaceholder('e.g. Friday Night Showdown')).toHaveAttribute('maxlength', '40')
+  await field(page, 'Region').selectOption('Europe')
+  await field(page, 'Movement').selectOption('No move')
+  await field(page, 'Rounds').selectOption('3')
+  await field(page, 'Time per round').selectOption('5 minutes')
+  await field(page, 'Scoring').selectOption('Speed counts')
+  await field(page, 'Open for').selectOption('Custom…')
+  await field(page, 'Days').selectOption('3 days')
+  await button(page, 'Create challenge').click()
+  await expect(page.getByText(/It closes in (3d 0h|2d 23h)/)).toBeVisible()
+  await button(page, 'Copy link').click()
+  await expect(button(page, 'Copied!')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
+
+  const { challenges } = (await database(page)).data
+  const made = challenges[new URL(page.url()).pathname.split('/')[2]]
+  expect(made.settings).toEqual({ rounds: 3, region: 'europe', movement: 'none', timeLimit: 300, speed: true, scoring: 5 })
+  expect(made.locations).toHaveLength(3)
+  expect(made).not.toHaveProperty('name')
+  await button(page, 'Play it myself').click()
+  await expect(page.getByRole('heading', { name: 'Challenge' })).toBeVisible()
+  await button(page, 'Start').click()
+  await expect(page.getByText('Round 1 / 3')).toBeVisible()
+})
+
+test('a name is shown as plain text', async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByLabel('Name').fill('<b>Bold</b> 🎉')
+  await button(page, 'Create challenge').click()
+  await expect(page.getByText('<b>Bold</b> 🎉')).toBeVisible()
+})
+
+test('your settings stay put while you look at the other tab', async ({ page }) => {
+  await page.goto('/')
+  await field(page, 'Region').selectOption('Asia')
+  await tab(page, 'Challenge').click()
+  await tab(page, 'Single player').click()
+  await expect(field(page, 'Region')).toHaveValue('asia')
+})

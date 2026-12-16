@@ -90,8 +90,9 @@ Setup:
 - `npm run dev` starts the dev server with hot reload.
 - `npm run build` creates a production build in `dist/`.
 - `npm run preview` serves the production build locally.
-- `npm test` runs the unit tests (`tests/unit`): scoring, picking places, addresses, saved games, and the hosting and database settings. Run it after every change.
-- `npm run test:e2e` plays the game in your installed Chrome (`tests/e2e`). Google Maps, sign-in and the database are replaced by the stand-ins in `tests/support`, so it uses no map loads and can't touch real challenges. `npm run test:all` runs both.
+- `npm test` runs the unit tests (`tests/unit`) of everything in `src/lib` and `src/stores`: scoring, picking places, addresses, saved games, challenges, the admin numbers, and the hosting and database settings. Run it after every change. `npm run test:coverage` also shows which lines they miss.
+- `npm run test:e2e` goes through every screen in your installed Chrome (`tests/e2e`), phone sizes included. `npm run test:all` runs both.
+- Google Maps, sign-in and the database are replaced by the stand-ins in `tests/support`, and no `.env` file is read, so tests use no map loads and can't touch real challenges. They can't show that the real services accept what the game sends: after changing `database.rules.json` or a Maps setting, try it for real too.
 
 ## Credits
 

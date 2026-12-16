@@ -50,6 +50,7 @@ const tally = (games) => {
 /** A challenge as the admin page lists it. */
 const challengeRow = (c) => ({
   code: c.code,
+  name: c.name ?? '',
   closesAt: c.closesAt,
   day: c.day,
   region: REGIONS[c.settings.region]?.label ?? c.settings.region,

@@ -53,14 +53,15 @@ onUnmounted(() => {
     <ul v-else class="-my-2 max-h-80 divide-y divide-[#e5e0cf] overflow-y-auto">
       <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0" :class="ui.small">
-          <p class="font-semibold">{{ c.about }}</p>
+          <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}</p>
+          <p :class="!c.name && 'font-semibold'">{{ c.about }}</p>
           <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>
         </div>
         <button
           class="flex-none rounded-full border-2 px-3 py-1 text-[0.9rem] font-semibold disabled:opacity-55"
           :class="c.mine === 'finished' ? 'border-ink bg-white' : 'border-brand bg-brand text-white'"
           :disabled="!!ch.busy"
-          :aria-label="`${ACTIONS[c.mine]}: ${c.about}`"
+          :aria-label="`${ACTIONS[c.mine]}: ${c.name || c.about}`"
           @click="ch.open(c.code)"
         >
           {{ ACTIONS[c.mine] }}

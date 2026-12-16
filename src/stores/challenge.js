@@ -6,6 +6,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
+import { cleanName } from '../lib/openChallenges'
 import { count, zoneKey } from '../lib/usage'
 
 // No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
@@ -64,6 +65,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     movement: MOVE,
     ...(challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' }),
   }))
+  /** What its creator called it, or '' if they didn't. */
+  const name = computed(() => challenge.value?.name ?? '')
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
@@ -175,7 +178,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
-  function create({ rounds, timeLimit, speed, region, movement, windowHours }) {
+  function create({ name: rawName, rounds, timeLimit, speed, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
       const user = await signIn()
       watchServerTime()
@@ -192,6 +195,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       )
       busy.value = 'Saving the challenge…'
       const data = {
+        ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         createdBy: user.uid,
         createdAt: serverTimestamp(),
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
@@ -283,7 +287,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close,
     firebaseConfigured,

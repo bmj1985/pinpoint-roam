@@ -5,13 +5,14 @@ import { REGIONS } from '../../lib/regions'
 import { gameHint, SCORING_VERSION } from '../../lib/geo'
 import { MOVE, MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from '../../lib/movement'
 import { ui } from '../../lib/ui'
+import { NAME_LENGTH } from '../../lib/openChallenges'
 import { currentUser } from '../../lib/firebase'
 import AccountBar from '../account/AccountBar.vue'
 import ScoringField from '../ScoringField.vue'
 import OpenChallenges from './OpenChallenges.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, speed: false, window: 24, customDays: 2 })
+const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, speed: false, window: 24, customDays: 2 })
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
 useUsualTimeLimit(form)
@@ -20,6 +21,7 @@ const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH
 
 function create() {
   ch.create({
+    name: form.name,
     region: form.region,
     movement: form.movement,
     rounds: Number(form.rounds),
@@ -65,6 +67,10 @@ function create() {
 
     <fieldset :class="[ui.box, 'sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
+      <label :class="[ui.label, 'sm:col-span-2']">
+        <span>Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span>
+        <input v-model="form.name" :class="ui.input" placeholder="Tuesday Challenge" :maxlength="NAME_LENGTH" autocomplete="off" />
+      </label>
       <label :class="ui.label">
         Region
         <select v-model="form.region" :class="ui.input">

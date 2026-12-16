@@ -210,6 +210,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
             <b class="text-[1.2rem] tracking-[0.12em] text-brand">{{ c.code }}</b>
             <CopyLinkButton class="rounded-full border border-[#d1d5db] bg-white px-3 py-1" :link="challengeLink(c.code)" />
             <span class="basis-full sm:basis-auto">
+              <template v-if="c.name"><b class="wrap-anywhere">{{ c.name }}</b><br /></template>
               {{ settingsOf(c) }}<br />
               <span class="text-[#6b7280]">Closes {{ closing(c.closesAt) }} · {{ c.players ? `${c.finished} of ${c.players} finished` : 'no players yet' }}</span>
             </span>
@@ -229,7 +230,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           <tbody>
             <tr v-for="(c, i) in stats.challenges.list" :key="i" class="border-t border-[#e5e0cf]">
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.day.slice(5).replace('-', '/') }}</td>
-              <td class="py-1.5 pr-3">{{ settingsOf(c) }}</td>
+              <td class="py-1.5 pr-3"><template v-if="c.name"><b class="wrap-anywhere">{{ c.name }}</b><br /></template>{{ settingsOf(c) }}</td>
               <td class="py-1.5 pr-3 whitespace-nowrap">{{ c.finished }} of {{ c.players }}</td>
               <td class="py-1.5">{{ c.open ? 'Open' : 'Closed' }}</td>
             </tr>

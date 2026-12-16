@@ -63,13 +63,14 @@ Street View is the limit, at roughly 5,000 visits a month before anything is bil
 
 ## Challenge
 
-The **Challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (an optional name, region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `?c=CODE` link, and everyone plays the same locations on their own time. Anyone signed in also sees every open challenge on the tab and can join with one click. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
+The **Challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (an optional name, region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `/c/CODE` link (older `?c=CODE` links still work), and everyone plays the same locations on their own time. Anyone signed in also sees every open challenge on the tab and can join with one click. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
 
 It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google sign-in and the Realtime Database. Challenges need a Google account, so each person has one entry on every device and appears under their Google name and photo.
 
 | Piece | File | Role |
 |---|---|---|
 | Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. |
+| Addresses | `src/lib/route.js` | `/` is single player, `/play/CODE/ROUND` a single player game (kept in that browser by `src/lib/savedGames.js`, so a reload carries on), `/challenge` the Challenge tab and `/c/CODE` one challenge, so Back, Forward and reloads work. New ones need a `no-cache` header in `firebase.json`. |
 | Challenge store | `src/stores/challenge.js` | Creates and opens challenges, saves each round as it is played, and mirrors the leaderboard live. |
 | Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |
 | Security rules | `database.rules.json` | Challenges can't be changed once created; each player writes only their own result, only before closing and only until they finish. Signed-in players can list challenges only by closing time, from a day ago on (the day allows for wrong clocks and reconnecting). |
@@ -89,6 +90,8 @@ Setup:
 - `npm run dev` starts the dev server with hot reload.
 - `npm run build` creates a production build in `dist/`.
 - `npm run preview` serves the production build locally.
+- `npm test` runs the unit tests (`tests/unit`): scoring, picking places, addresses, saved games, and the hosting and database settings. Run it after every change.
+- `npm run test:e2e` plays the game in your installed Chrome (`tests/e2e`). Google Maps, sign-in and the database are replaced by the stand-ins in `tests/support`, so it uses no map loads and can't touch real challenges. `npm run test:all` runs both.
 
 ## Credits
 

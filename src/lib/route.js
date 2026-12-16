@@ -1,0 +1,56 @@
+import { ref } from 'vue'
+
+/**
+ * Each screen's address: "/" is single player, "/challenge" the Challenge tab
+ * and "/c/CODE" one challenge. "/play/CODE/2" is round 2 of a single player
+ * game, which only the browser it's played in can open (see savedGames.js).
+ * "/admin" is a separate page (see main.js).
+ */
+export const HOME = '/'
+export const CHALLENGES = '/challenge'
+export const challengePath = (code) => `/c/${code}`
+export const playPath = (code, round) => `/play/${code}/${round}`
+
+/** The page an address stands for, as { page: 'home' | 'play' | 'challenges' | 'challenge', code }. */
+export function parseRoute({ pathname, search }) {
+  // Links shared before challenges had their own address look like "/?c=CODE".
+  const challenge = pathname.match(/^\/c\/([^/]+)\/?$/)?.[1] ?? new URLSearchParams(search).get('c')
+  if (challenge) return { page: 'challenge', code: challenge }
+  // The round in the address is for show: a game always opens at the round it has reached.
+  const game = pathname.match(/^\/play(?:\/([^/]+))?(?:\/[^/]*)?\/?$/)
+  if (game) return { page: 'play', code: (game[1] ?? '').toUpperCase() }
+  return { page: /^\/challenge\/?$/.test(pathname) ? 'challenges' : 'home', code: '' }
+}
+
+export const route = ref(parseRoute(globalThis.location ?? { pathname: HOME }))
+
+/** Goes to an address, adding a step for the browser's Back button. */
+export function push(path) {
+  if (path === window.location.pathname) return replace(path)
+  window.history.pushState({ fromApp: true }, '', path)
+  route.value = parseRoute(window.location)
+}
+
+/** Changes the address without adding a step. */
+export function replace(path) {
+  window.history.replaceState(window.history.state, '', path)
+  route.value = parseRoute(window.location)
+}
+
+/** The menu each page goes back to. */
+export const menuOf = (page) => ({ challenge: CHALLENGES })[page] ?? HOME
+
+/** Leaves a page ('play' or 'challenge') for its menu: a step back if it was opened from there, or straight there from a shared link. */
+export function leave(page) {
+  if (route.value.page !== page) return
+  if (window.history.state?.fromApp) window.history.back()
+  else replace(menuOf(page))
+}
+
+/** Calls `fn` with the new page after the browser's Back or Forward button. */
+export function onBackOrForward(fn) {
+  window.addEventListener('popstate', () => {
+    route.value = parseRoute(window.location)
+    fn(route.value)
+  })
+}

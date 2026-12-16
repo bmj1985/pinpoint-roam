@@ -7,20 +7,16 @@ import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/g
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
 import { cleanName } from '../lib/openChallenges'
+import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, zoneKey } from '../lib/usage'
+import { CODE_LENGTH, randomCode } from '../lib/codes'
 
-// No 0/O, 1/I/L, so codes read cleanly out loud and in a text message.
-const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-export const CODE_LENGTH = 5
+export { CODE_LENGTH }
 const HOUR_MS = 3_600_000
 export const MAX_WINDOW_HOURS = 168
 
 /** Pin colours, given to players in the order they finished. */
 export const PLAYER_COLORS = ['#f59e0b', '#7c3aed', '#2563eb', '#db2777', '#dc2626', '#4b5563', '#65a30d', '#0891b2']
-
-function randomCode() {
-  return Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('')
-}
 
 export function normaliseCode(raw) {
   return (raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -28,14 +24,7 @@ export function normaliseCode(raw) {
 
 /** The link that opens a challenge straight away. */
 export function challengeLink(code) {
-  return `${window.location.origin}/?c=${code}`
-}
-
-function setUrlCode(code) {
-  const url = new URL(window.location.href)
-  if (code) url.searchParams.set('c', code)
-  else url.searchParams.delete('c')
-  window.history.replaceState(null, '', url)
+  return window.location.origin + challengePath(code)
 }
 
 /** Firebase returns lists as arrays or as objects keyed by index; this always gives an array. */
@@ -54,6 +43,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   const error = ref('')
   const justCreated = ref(false)
 
+  let opening = 0 // counts up, so a challenge that loads after you've left doesn't open
   let unsubscribers = []
   let clock = null
 
@@ -144,7 +134,9 @@ export const useChallengeStore = defineStore('challenge', () => {
     )
   }
 
-  function close() {
+  /** Stops showing the challenge, leaving the address alone. */
+  function unload() {
+    opening++
     unsubscribers.forEach((off) => off())
     unsubscribers = []
     clearInterval(clock)
@@ -152,29 +144,48 @@ export const useChallengeStore = defineStore('challenge', () => {
     challenge.value = null
     code.value = ''
     justCreated.value = false
-    setUrlCode('')
   }
 
-  /** Opens a challenge by its code (from the menu or a shared link). */
+  /** Back to the Challenge tab. */
+  function close() {
+    unload()
+    leave('challenge')
+  }
+
+  /** Opens a challenge by its code, from the menu or because its address is in the address bar. */
   function open(rawCode) {
+    if (code.value) unload()
+    const turn = ++opening
     return withBusy('Opening the challenge…', async () => {
       const c = normaliseCode(rawCode)
-      if (c.length !== CODE_LENGTH) throw new Error(`Challenge codes are ${CODE_LENGTH} characters.`)
-      if (!currentUser.value) {
-        pendingCode.value = c
-        throw new Error(`Sign in with Google to open challenge ${c}.`)
+      try {
+        await load(c, turn)
+      } catch (e) {
+        // Keep the address while it waits for a sign-in, so a reload still finds the challenge.
+        if (turn === opening && !pendingCode.value && route.value.page === 'challenge') replace(CHALLENGES)
+        throw e
       }
-      pendingCode.value = ''
-      await signIn()
-      const snap = await get(dbRef(getDb(), `challenges/${c}`))
-      if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
-      code.value = c
-      challenge.value = snap.val()
-      now.value = Date.now()
-      setUrlCode(c)
-      watchServerTime()
-      subscribe()
     })
+  }
+
+  async function load(c, turn) {
+    if (c.length !== CODE_LENGTH) throw new Error(`Challenge codes are ${CODE_LENGTH} characters.`)
+    if (!currentUser.value) {
+      pendingCode.value = c
+      throw new Error(`Sign in with Google to open challenge ${c}.`)
+    }
+    pendingCode.value = ''
+    await signIn()
+    const snap = await get(dbRef(getDb(), `challenges/${c}`))
+    if (turn !== opening) return
+    if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
+    code.value = c
+    challenge.value = snap.val()
+    now.value = Date.now()
+    if (route.value.page === 'challenge') replace(challengePath(c))
+    else push(challengePath(c))
+    watchServerTime()
+    subscribe()
   }
 
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
@@ -211,7 +222,7 @@ export const useChallengeStore = defineStore('challenge', () => {
           code.value = candidate
           challenge.value = result.snapshot.val()
           justCreated.value = true
-          setUrlCode(candidate)
+          push(challengePath(candidate))
           subscribe()
           return
         }
@@ -289,7 +300,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
     active, name, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
-    serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close,
+    serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,
   }
 })

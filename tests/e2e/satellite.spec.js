@@ -25,6 +25,17 @@ async function expectOnTop(page, name) {
     .toBe(true)
 }
 
+/**
+ * Where the switch sits: its centre across, and its gap above the card's top
+ * (or the window's bottom when no card is below it).
+ */
+const spot = (page) => page.evaluate(() => {
+  const sw = document.querySelector('[aria-label="Map type"]').getBoundingClientRect()
+  const card = document.querySelector('section')?.getBoundingClientRect()
+  const below = card && card.left < sw.right && card.right > sw.left && card.top >= sw.bottom ? card.top : innerHeight
+  return { x: Math.round(sw.left + sw.width / 2), card: card && { left: card.left, right: card.right }, gap: Math.round(below - sw.bottom) }
+})
+
 async function finishGame(page) {
   await startGame(page, { rounds: '3' })
   for (let i = 0; i < 3; i++) {
@@ -63,10 +74,26 @@ test.describe('single player summary', () => {
     await expect(button(page, 'Satellite')).toHaveCount(0)
   })
 
-  test('it sits on top of the map, clear of the card', async ({ page }) => {
+  test('on a wide screen it sits at the top right, left of the Street View figure', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await expectOnTop(page, 'Satellite')
-    await expectOnTop(page, 'Play again')
+    const box = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+    expect(box.y).toBeLessThan(30)
+    expect(1440 - (box.x + box.width)).toBeGreaterThanOrEqual(56)
+    expect(1440 - (box.x + box.width)).toBeLessThan(80)
   })
+
+  for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a phone on its side', { width: 844, height: 390 }]]) {
+    test(`on ${name} it sits at the bottom centre, just above the card`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await expectOnTop(page, 'Satellite')
+      await expectOnTop(page, 'Play again')
+      const { x, gap } = await spot(page)
+      expect(Math.abs(x - viewport.width / 2)).toBeLessThanOrEqual(1)
+      expect(gap).toBeGreaterThanOrEqual(4)
+      expect(gap).toBeLessThanOrEqual(20)
+    })
+  }
 })
 
 test('round results have no switch', async ({ page }) => {
@@ -105,6 +132,10 @@ test.describe('challenge leaderboard', () => {
       await expect(roundTab(page, 'Final')).toBeVisible()
       await expectOnTop(page, 'Satellite')
       await expectOnTop(page, 'Map')
+      // Top right, as on every screen bigger than a phone.
+      const box = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+      expect(box.y).toBeLessThan(30)
+      expect(viewport.width - (box.x + box.width)).toBeLessThan(80)
       await expect
         .poll(() =>
           roundTab(page, 'Final').evaluate((el) => {

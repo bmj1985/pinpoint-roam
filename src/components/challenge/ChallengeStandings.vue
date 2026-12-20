@@ -49,7 +49,8 @@ const showsFinal = computed(() => shownRound.value === FINAL)
 const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
 /** Where the map's points can go: clear of the leaderboard card, if it's over the map. */
-const padding = () => mapPadding(phoneMap.value ? null : card.value?.getBoundingClientRect(), el.value.getBoundingClientRect())
+const padding = () =>
+  mapPadding(phoneMap.value ? null : card.value?.getBoundingClientRect(), el.value.getBoundingClientRect(), { switchAtBottom: compact.value })
 
 /** On the phone map, whose pin is whose: on Final yours and each round's winner, on a round everyone who guessed. */
 const pinKey = computed(() => {
@@ -169,7 +170,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
   </div>
   <div v-else :class="withMap ? ui.result : 'h-full overflow-y-auto bg-paper'">
     <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
-    <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" />
+    <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" :get-card="() => card" />
     <section
       v-show="!exploring"
       ref="card"
@@ -231,7 +232,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 
       <div v-if="ch.stillPlaying.length && !ch.closed" class="mb-[0.8rem]">
         <p :class="[ui.muted, ui.small]">Still playing:</p>
-        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.9rem]">
+        <div data-testid="still-playing" class="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[0.9rem]">
           <PlayerBadge v-for="p in ch.stillPlaying" :key="p.id" :name="p.name" :photo-u-r-l="p.photoURL" />
         </div>
       </div>

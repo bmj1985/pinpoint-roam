@@ -260,6 +260,7 @@ test.describe('the leaderboard on a phone', () => {
             seth: played('Seth', 5020, 406),
             me: played('Test Player', 1020, 3003),
             chris: played('Chris', 15324, 2),
+            rachael: { name: 'Rachael Smith', startedAt: 3 },
           },
         },
       },
@@ -329,6 +330,11 @@ test.describe('the leaderboard on a phone', () => {
         { title: 'Round 1', inside: true }, { title: "Round 1: lukedjohnson7's guess, the winner", inside: true }, { title: 'Round 1: your guess', inside: true },
       ])
       await expect(page.getByTestId('pin-key').locator('.truncate')).toHaveText(['Test P.', 'lukedjohnson7'])
+      // Map / Satellite at the bottom centre of the map, clear of the key below.
+      const sw = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+      expect(Math.abs(sw.x + sw.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1)
+      expect(map.y + map.height - (sw.y + sw.height)).toBeGreaterThanOrEqual(4)
+      expect(map.y + map.height - (sw.y + sw.height)).toBeLessThanOrEqual(30)
       // A round: every player's pin, and a key of them in leaderboard order.
       await page.getByRole('tab', { name: 'R1', exact: true }).click()
       await expect.poll(() => pinsOnScreen(page)).toEqual(
@@ -351,6 +357,21 @@ test.describe('the leaderboard on a phone', () => {
     await expect(page.getByRole('row')).toHaveCount(4)
     await expect(page.getByRole('group', { name: 'Show' })).toHaveCount(0)
   })
+
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['a wide screen', { width: 1440, height: 900 }]]) {
+    test(`${size}: the still-playing names sit centred under their heading, like the rest of the card`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      const names = page.getByTestId('still-playing')
+      await expect(names).toContainText('Rachael S.')
+      const heading = await page.getByText('Still playing:').boundingBox()
+      const badges = await names.locator(':scope > *').evaluateAll((els) => {
+        const r = els.map((e) => e.getBoundingClientRect())
+        return { left: Math.min(...r.map((b) => b.left)), right: Math.max(...r.map((b) => b.right)) }
+      })
+      expect(Math.abs((badges.left + badges.right) / 2 - (heading.x + heading.width / 2))).toBeLessThan(2)
+    })
+  }
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { finalMapPins, mapPadding } from '../../src/lib/roundRankings'
+import { finalMapPins, mapPadding, switchSpot } from '../../src/lib/roundRankings'
 
 const at = (lat, lng, score) => ({ lat, lng, distanceKm: 1, score })
 const player = (id, total, color, rounds) => ({ id, name: id, total, color, rounds })
@@ -30,7 +30,7 @@ describe("the Final map's pins", () => {
   })
 })
 
-describe('keeping the points clear of the card', () => {
+describe('keeping the points clear of the card, and of the Map / Satellite switch', () => {
   const map = { left: 0, top: 0, right: 1600, bottom: 900, width: 1600, height: 900 }
   test('a card along the bottom keeps the bottom clear', () => {
     expect(mapPadding({ left: 570, right: 1030, top: 500, bottom: 876 }, map)).toEqual({ top: 60, left: 40, right: 40, bottom: 440 })
@@ -43,5 +43,25 @@ describe('keeping the points clear of the card', () => {
   })
   test('no card: the usual margins', () => {
     expect(mapPadding(null, map)).toEqual({ top: 60, left: 40, right: 40, bottom: 60 })
+  })
+  test('on a phone the switch is at the bottom: room for it there instead of at the top', () => {
+    expect(mapPadding(null, map, { switchAtBottom: true })).toEqual({ top: 40, left: 40, right: 40, bottom: 116 })
+    expect(mapPadding({ left: 570, right: 1030, top: 500, bottom: 876 }, map, { switchAtBottom: true }).bottom).toBe(496)
+  })
+})
+
+describe('where the Map / Satellite switch sits on a phone: bottom centre, clear of the card', () => {
+  const map = { left: 0, top: 0, right: 1600, bottom: 900, width: 1600, height: 900 }
+  test('no card: the bottom centre of the map', () => {
+    expect(switchSpot(null, map)).toEqual({ x: 800, bottom: 24 })
+  })
+  test('a card down the left side: centred in the map that shows', () => {
+    expect(switchSpot({ left: 24, right: 484, top: 24, bottom: 876 }, map)).toEqual({ x: 1042, bottom: 24 })
+  })
+  test('a card along the bottom: centred just above it', () => {
+    expect(switchSpot({ left: 570, right: 1030, top: 500, bottom: 876 }, map)).toEqual({ x: 800, bottom: 412 })
+  })
+  test('a hidden card counts as none', () => {
+    expect(switchSpot({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }, map)).toEqual({ x: 800, bottom: 24 })
   })
 })

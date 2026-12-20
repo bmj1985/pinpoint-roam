@@ -4,7 +4,7 @@
 // as Google adds coverage.
 //
 // It asks Google's Street View metadata service about each of some 56,000
-// squares, one to three times (small circles first). Google doesn't charge for metadata requests or count
+// squares: once for most, up to 17 times in busy places. Google doesn't charge for metadata requests or count
 // them against a quota. It needs a key that allows the Street View Static
 // API, kept out of the app and out of git:
 //   node scripts/build-coverage.mjs --dry-run        # just counts the squares
@@ -53,8 +53,10 @@ let unanswered = 0
 
 /**
  * Asks Google for its nearest outdoor photo within `radius` metres of a
- * point: 'yes' (one of Google's own), 'no', or 'unknown' when Google only
- * answers UNKNOWN_ERROR, as it does for big circles over busy places.
+ * point: 'yes' (one of Google's own), 'theirs' (the nearest is someone's
+ * own 360° photo, which may hide Google's further off), 'none', or 'unknown'
+ * when Google only answers UNKNOWN_ERROR, as it does for big circles over
+ * busy places.
  */
 async function ask(point, radius) {
   const url = `${ENDPOINT}?` +
@@ -72,8 +74,8 @@ async function ask(point, radius) {
     }
     if (data.status === 'OK' || data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') {
       refusalsInARow = 0
-      const ours = data.status === 'OK' && /google/i.test(data.copyright ?? '') && metresBetween(point, data.location) <= radius * 1.2
-      return ours ? 'yes' : 'no'
+      if (data.status !== 'OK' || metresBetween(point, data.location) > radius * 1.2) return 'none'
+      return /google/i.test(data.copyright ?? '') ? 'yes' : 'theirs'
     }
     status = data.status
     last = `${data.status} ${data.error_message ?? ''}`.trim()
@@ -85,34 +87,32 @@ async function ask(point, radius) {
   throw new Stop(`No answer for one square after 6 tries: ${last}`)
 }
 
-const SMALL_M = 2000
+const SMALL_M = 500
 const wrap = (lng) => (lng > 180 ? lng - 360 : lng)
 
 /**
  * Whether Google has one of its own outdoor photos within reach of a
- * square's centre. Small circles first: busy places answer at once, and a
- * big circle over them can get only UNKNOWN_ERROR back. If the whole square
- * still gets no clear answer, its four quarters are asked instead.
+ * square's centre. One question for the whole square settles most: nothing
+ * there, or Google's own. Google can only say which photo is nearest, and in
+ * busy places that is often someone's own 360° photo, or the question is too
+ * big to answer; then 16 points across the square are asked with smaller
+ * circles that still cover it, until one finds Google's own.
  */
 async function hasPhotos([s, w, n, e]) {
   const centre = { lat: (s + n) / 2, lng: wrap((w + e) / 2) }
   const radius = Math.ceil(metresBetween({ lat: s, lng: w }, { lat: n, lng: e }) / 2)
-  const radii = [...new Set([SMALL_M, Math.ceil(radius / 3), radius].map((r) => Math.min(r, radius)))]
-  let unsure = false
-  for (const r of radii) {
-    const answer = await ask(centre, r)
+  const whole = await ask(centre, radius)
+  if (whole !== 'theirs' && whole !== 'unknown') return whole === 'yes'
+  let unsure = whole === 'unknown'
+  const part = Math.ceil(radius / 4)
+  for (let i = 0; i < 16; i++) {
+    const point = { lat: s + ((Math.floor(i / 4) + 0.5) / 4) * (n - s), lng: wrap(w + (((i % 4) + 0.5) / 4) * (e - w)) }
+    let answer = await ask(point, part)
+    if (answer === 'unknown' && part > SMALL_M) answer = await ask(point, SMALL_M)
     if (answer === 'yes') return true
     if (answer === 'unknown') unsure = true
-    else if (r === radius) return false
   }
-  if (!unsure) return false
-  for (const [y, x] of [[0.25, 0.25], [0.25, 0.75], [0.75, 0.25], [0.75, 0.75]]) {
-    const quarter = { lat: s + y * (n - s), lng: wrap(w + x * (e - w)) }
-    for (const r of [...new Set([SMALL_M, Math.ceil(radius / 2)].map((v) => Math.min(v, radius)))]) {
-      if ((await ask(quarter, r)) === 'yes') return true
-    }
-  }
-  unanswered++ // no clear answer anywhere in it: counts as having no photos
+  if (unsure) unanswered++ // never a clear answer: counts as having no photos
   return false
 }
 
@@ -128,8 +128,9 @@ for (const place of places) {
   }
   const gridKey = JSON.stringify(grid)
   const done = cache[place.name]?.grid === gridKey ? cache[place.name] : { grid: gridKey, found: {} }
-  // Runs before version 2 asked only one big circle, which missed busy places: their "no"s are asked again.
-  const todo = squares.filter((i) => !(i in done.found) || (done.v !== 2 && !done.found[i]))
+  // Runs before version 3 missed busy places, where people's own photos or Google's errors hid
+  // Google's: their "no"s are asked again.
+  const todo = squares.filter((i) => !(i in done.found) || (done.v !== 3 && !done.found[i]))
   cache[place.name] = done
   if (todo.length) console.log(`${place.name}: checking ${todo.length} of ${squares.length} squares…`)
   for (let i = 0; i < todo.length; i += AT_ONCE) {
@@ -150,7 +151,7 @@ for (const place of places) {
       console.log(`  ${place.name}: ${i + batch.length} of ${todo.length}`)
     }
   }
-  done.v = 2
+  done.v = 3
   writeFileSync(CACHE, JSON.stringify(cache))
   const withPhotos = squares.filter((i) => done.found[i])
   countries[place.name] = encodeCells(grid, withPhotos)

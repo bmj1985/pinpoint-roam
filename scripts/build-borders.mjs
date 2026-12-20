@@ -10,7 +10,8 @@
 // within BORDER_TOLERANCE and coasts roughly, points are rounded to 0.0001°,
 // and everything is cut into TILE-degree tiles (index.json lists them), so a
 // photo near a border fetches only its own tile (40 KB gzipped at most).
-// Countries take their Natural Earth names from cgaz-names.json.
+// Countries take their Natural Earth names from cgaz-names.json; places CGAZ
+// lacks come from pick-shape-overrides.json.
 //   curl -LO https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/CGAZ/geoBoundariesCGAZ_ADM0.zip
 //   unzip geoBoundariesCGAZ_ADM0.zip -d cgaz
 //   node scripts/build-borders.mjs cgaz
@@ -143,6 +144,12 @@ records.forEach((rings, i) => {
     .filter((rings) => rings.length)
   if (rounded.length) byName.set(names[i], [...(byName.get(names[i]) ?? []), ...rounded])
 })
+
+// Places geoBoundaries has no shape for of their own, from the pick outlines'
+// overrides (Macao, which CGAZ counts as part of China).
+const OVERRIDES = JSON.parse(readFileSync(new URL('./pick-shape-overrides.json', import.meta.url), 'utf8'))
+for (const [name, polygons] of Object.entries(OVERRIDES))
+  byName.set(name, polygons.map((rings) => rings.map((ring) => dedupe(ring.map(([x, y]) => [Math.round(x * SCALE), Math.round(y * SCALE)])))))
 
 function dedupe(ring) {
   const out = []

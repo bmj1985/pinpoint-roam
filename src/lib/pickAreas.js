@@ -45,7 +45,7 @@ export const PICK_AREAS = {
       'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
       'Ukraine', 'Russia', 'Kosovo', 'Turkey',
       'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
-      'Åland',
+      'Guernsey', 'Åland',
     ]),
   },
   asia: {
@@ -55,7 +55,7 @@ export const PICK_AREAS = {
       'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
       'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
       'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Singapore', 'Indonesia', 'Philippines',
-      'Japan', 'South Korea', 'Taiwan', 'Hong Kong',
+      'Japan', 'South Korea', 'Taiwan', 'Hong Kong', 'Macao',
     ]),
   },
   africa: {

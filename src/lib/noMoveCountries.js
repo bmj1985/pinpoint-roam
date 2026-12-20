@@ -8,11 +8,11 @@
  * Congos and a few more.
  */
 export const NO_MOVE_EXTRAS = {
-  // Madagascar, Guernsey and Macao: in No move only, as Google itself has almost nothing there.
-  europe: ['Belarus', 'Moldova', 'Cyprus', 'N. Cyprus', 'Guernsey'],
+  // Madagascar (Africa): in No move only, as Google itself has almost nothing there.
+  europe: ['Belarus', 'Moldova', 'Cyprus', 'N. Cyprus'],
   asia: [
     'Afghanistan', 'Armenia', 'Azerbaijan', 'Bahrain', 'Brunei', 'China', 'Georgia', 'Iran', 'Iraq', 'Kuwait',
-    'Macao', 'Maldives', 'Myanmar', 'Pakistan', 'Saudi Arabia', 'Syria', 'Tajikistan', 'Timor-Leste',
+    'Maldives', 'Myanmar', 'Pakistan', 'Saudi Arabia', 'Syria', 'Tajikistan', 'Timor-Leste',
     'Turkmenistan', 'Uzbekistan', 'Yemen',
   ],
   africa: [

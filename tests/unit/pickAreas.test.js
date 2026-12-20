@@ -128,6 +128,15 @@ describe('the real borders', () => {
   ])('%s still takes a photo in %s', async (name, _, lat, lng) => {
     expect(await checked(belongsTo, await world(), name, { lat, lng })).toBe(true)
   })
+  // Natural Earth's 1:50m Macao sits mostly over Zhuhai, so every Macao round was the same
+  // spot on the China border; its outline now comes from the 1:10m shapes.
+  test.each([['Macau peninsula', 22.19, 113.545, true], ['Taipa', 22.157, 113.553, true], ['Coloane', 22.13, 113.56, true], ['Zhuhai', 22.235, 113.53, false]])(
+    'Macao: %s', async (_, lat, lng, inMacao) => {
+      const area = await world()
+      expect(contains(placeIn(area, 'Macao'), { lat, lng })).toBe(inMacao)
+      expect(await checked(belongsTo, area, 'Macao', { lat, lng })).toBe(inMacao)
+    },
+  )
   test('No move rounds use the finer borders too', async () => {
     const area = await loadPickArea('world', 'none')
     expect(await checked(onLandOf, area, 'Monaco', { lat: 43.7453, lng: 7.3938 })).toBe(false)
@@ -170,16 +179,12 @@ describe('the real regions', () => {
       expect(names('none').has(name)).toBe(true)
     }
   })
-  test.each(['world', 'europe', 'asia', 'africa'])(
-    '%s Move around rounds leave out Madagascar, Guernsey and Macao (too little coverage), No move keeps them',
-    (region) => {
-      const names = (m) => pickAreaConfig(region, m).names
-      const inRegion = { world: ['Madagascar', 'Guernsey', 'Macao'], europe: ['Guernsey'], asia: ['Macao'], africa: ['Madagascar'] }
-      for (const name of inRegion[region]) {
-        expect(names('move').has(name)).toBe(false)
-        expect(names('none').has(name)).toBe(true)
-      }
-    },
+  test.each(['world', 'africa'])('%s Move around rounds leave out Madagascar (too little coverage), No move keeps it', (region) => {
+    expect(pickAreaConfig(region, 'move').names.has('Madagascar')).toBe(false)
+    expect(pickAreaConfig(region, 'none').names.has('Madagascar')).toBe(true)
+  })
+  test.each([['world', 'Guernsey'], ['world', 'Macao'], ['europe', 'Guernsey'], ['asia', 'Macao']])(
+    '%s Move around rounds keep %s', (region, name) => expect(pickAreaConfig(region, 'move').names.has(name)).toBe(true),
   )
   test.each(['europe', 'asia', 'africa'])('every country %s picks from is in the World too', (region) => {
     const world = pickAreaConfig('world', 'move').names

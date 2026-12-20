@@ -2,6 +2,9 @@
 // public/geo/countries.json, from Natural Earth's 1:50m shapes (world-atlas),
 // simplified to within about 2 km and rounded to 0.01° to keep the file small
 // (see the note in build() for how rings are stored).
+// pick-shape-overrides.json replaces the 1:50m shape of a place that is
+// badly off in it, as [[[lng, lat], ...]] rings, and is not simplified:
+// Macao, from Natural Earth's 1:10m shapes (the 1:50m one sits over Zhuhai).
 //   node scripts/build-pick-shapes.mjs
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { feature } from 'topojson-client'
@@ -32,8 +35,10 @@ function simplifyRing(ring) {
   return [...simplify(ring.slice(0, mid + 1)).slice(0, -1), ...simplify(ring.slice(mid))]
 }
 
+const OVERRIDES = JSON.parse(readFileSync(new URL('./pick-shape-overrides.json', import.meta.url), 'utf8'))
+
 /** Rounded rings without repeated points; rings that collapse are dropped. */
-function polygons(geometry) {
+function polygons(geometry, simplified = true) {
   const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
   return polys
     .map((rings) =>
@@ -49,7 +54,7 @@ function polygons(geometry) {
           // from 180° to -180°: shift their western points past 180° instead.
           if (out.some((p, i) => i && Math.abs(p[0] - out[i - 1][0]) > 180))
             for (const p of out) if (p[0] < 0) p[0] += 360
-          return out.length >= 4 ? simplifyRing(out) : out
+          return out.length >= 4 && simplified ? simplifyRing(out) : out
         })
         .filter((ring) => ring.length >= 4),
     )
@@ -60,7 +65,11 @@ function build(topoPath, objectName, outPath) {
   const topo = JSON.parse(readFileSync(topoPath, 'utf8'))
   const shapes = feature(topo, topo.objects[objectName])
     .features.filter((f) => f.geometry && f.properties.name !== 'Antarctica')
-    .map((f) => ({ name: f.properties.name, polygons: polygons(f.geometry) }))
+    .map((f) => {
+      const { name } = f.properties
+      if (OVERRIDES[name]) return { name, polygons: polygons({ type: 'MultiPolygon', coordinates: OVERRIDES[name] }, false) }
+      return { name, polygons: polygons(f.geometry) }
+    })
     .filter((s) => s.polygons.length)
     // Each ring is stored as whole hundredths of a degree: the first point,
     // then the steps between points ([x0, y0, dx1, dy1, ...]).

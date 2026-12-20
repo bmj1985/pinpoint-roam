@@ -8,6 +8,10 @@ const { rules } = json('database.rules.json')
 
 describe('hosting', () => {
   test('every address opens the game', () => expect(hosting.rewrites).toEqual([{ source: '**', destination: '/index.html' }]))
+  test("the script and styles are kept for a year: a new version has new file names", () => {
+    const entry = hosting.headers.find((h) => h.source === '/assets/**')
+    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+  })
   test.each(['/', '/play/**', '/challenge', '/c/**', '/admin', '/index.html'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])

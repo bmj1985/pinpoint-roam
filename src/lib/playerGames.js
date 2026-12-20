@@ -1,6 +1,5 @@
-import { push, ref as dbRef, serverTimestamp, update } from 'firebase/database'
 import { watch } from 'vue'
-import { authReady, currentUser, getDb } from './firebase'
+import { authReady, currentUser, database, getDb } from './firebase'
 import { speedCounts } from './movement'
 import { isLiveSite } from './usage'
 
@@ -13,6 +12,12 @@ import { isLiveSite } from './usage'
  */
 
 let game = null
+
+// The database's functions arrive with the rest of Firebase (see firebase.js); whoever is signed in has them.
+const dbRef = (...args) => database.ref(...args)
+const push = (...args) => database.push(...args)
+const serverTimestamp = () => database.serverTimestamp()
+const update = (...args) => database.update(...args)
 
 /** After a reload it takes a moment to find out who's signed in. */
 const signInChecked = () =>

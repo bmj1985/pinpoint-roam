@@ -199,11 +199,10 @@ export function loadFile(file) {
 
 let coverageFile
 
-/** The coverage map (see coverage.js), or null when there is none yet or it can't be loaded. */
+/** The coverage map (see coverage.js), or null when there is none. Fails if it can't be fetched, so a later try can. */
 function loadCoverage() {
-  coverageFile ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/coverage.json`)
-    .then((res) => (res.ok ? res.json() : null))
-    .catch(() => null)
+  coverageFile ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/coverage.json`).then((res) => (res.ok ? res.json() : null))
+  coverageFile.catch(() => (coverageFile = undefined))
   return coverageFile
 }
 
@@ -224,7 +223,9 @@ export function loadPickArea(regionKey, movement) {
       .map((s) => makePlace(s.name, s.polygons, config.clip, config.weightExponent))
       .filter((p) => p.area > 0)
     // Move around rounds draw points only in squares with Google's own photos, where the map has them.
-    const coverage = movement === NO_MOVE ? null : await loadCoverage()
+    // A round can make do without the map, but then this area isn't kept, so the next round asks for it again.
+    let complete = true
+    const coverage = movement === NO_MOVE ? null : await loadCoverage().catch(() => ((complete = false), null))
     for (const place of places) {
       const entry = coverage?.countries?.[place.name]
       const cells = entry && decodeCells(entry)
@@ -236,9 +237,15 @@ export function loadPickArea(regionKey, movement) {
       others.push(...countries.filter((c) => c.name !== config.parent).map((c) => makePlace(c.name, c.polygons)))
     }
     const totalWeight = places.reduce((sum, p) => sum + p.weight, 0)
-    return { config, places, others, totalWeight }
+    return { config, places, others, totalWeight, complete }
   })()
-  return regions[key]
+  // Only a complete area is kept for the visit. After a failed download (a bad
+  // connection, say) the next round tries again, instead of every later round
+  // falling back to the old boxes in regions.js.
+  const loading = regions[key]
+  const forget = () => regions[key] === loading && delete regions[key]
+  loading.then((area) => area.complete || forget(), forget)
+  return loading
 }
 
 /** A place, with odds in proportion to its weight. */

@@ -1,4 +1,4 @@
-import { clock, expect, field, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
+import { answer, clock, expect, field, guess, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
 
 const options = (select) => select.locator('option').allInnerTexts()
 
@@ -118,8 +118,58 @@ test('an address the game doesn\'t know shows the start screen', async ({ page }
 })
 
 test("says so when no place can be found", async ({ page }) => {
-  await page.evaluate(() => (window.testMaps.noPhotos = true))
+  await page.addInitScript(() => (window.testMaps = { noPhotos: true }))
+  await page.goto('/')
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByText('Could not find a Street View location. Please try again.')).toBeVisible()
   await expect(page).toHaveURL('/')
+})
+
+test.describe('a place is looked for before it is needed', () => {
+  const lookups = (page) => page.evaluate(() => window.testMaps?.lookups ?? 0)
+  const noMorePhotos = (page) => page.evaluate(() => (window.testMaps.noPhotos = true))
+  const waiting = (page) => page.getByText('Finding a place to drop you…')
+
+  test('while the start screen is showing, so Start begins the game at once', async ({ page }) => {
+    await expect.poll(() => lookups(page)).toBeGreaterThan(0)
+    await noMorePhotos(page) // nothing more can be found: the game has to have its place already
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(page.getByText('Round 1 / 5')).toBeVisible()
+    await expect(waiting(page)).toHaveCount(0)
+  })
+
+  test('again when the Region or Movement changes', async ({ page }) => {
+    await expect.poll(() => lookups(page)).toBeGreaterThan(0)
+    await field(page, 'Region').selectOption('Africa')
+    await field(page, 'Movement').selectOption('No move')
+    await page.waitForTimeout(300)
+    await noMorePhotos(page)
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(page.getByText('Round 1 / 5')).toBeVisible()
+    const { lat, lng } = await answer(page)
+    expect(lat > -36 && lat < 38 && lng > -26 && lng < 60).toBe(true) // inside Africa's box
+  })
+
+  test('not on the Challenge tab, which finds its own places', async ({ page }) => {
+    await page.goto('/challenge')
+    await expect(page.getByRole('button', { name: 'Create challenge' })).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await lookups(page)).toBe(0)
+  })
+
+  test('during each round for the next, and at the summary for "Play again"', async ({ page }) => {
+    await startGame(page, { rounds: '3' })
+    for (const next of ['Next round', 'Next round', 'See summary']) {
+      await guess(page)
+      if (next === 'See summary') await page.waitForTimeout(100)
+      else await noMorePhotos(page)
+      await page.getByRole('button', { name: next, exact: true }).click()
+      await page.evaluate(() => (window.testMaps.noPhotos = false))
+    }
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
+    await page.waitForTimeout(200)
+    await noMorePhotos(page)
+    await page.getByRole('button', { name: 'Play again' }).click()
+    await expect(page.getByText('Round 1 / 3')).toBeVisible()
+  })
 })

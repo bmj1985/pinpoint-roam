@@ -200,6 +200,12 @@ test.describe('round tabs on the leaderboard', () => {
   })
 
   const pins = (page) => page.evaluate(() => window.testPins().sort())
+  /** How far left the leftmost pin on the map is, in pixels across the page. */
+  const pinsLeftEdge = (page) => page.evaluate(() => {
+    const shown = [...window.testMaps.pins].filter((p) => p.map)
+    const left = document.querySelector('[data-testid=map]').getBoundingClientRect().left
+    return shown.length ? left + Math.min(...shown.map((p) => window.testMap.screen(p.position).x)) : -1
+  })
 
   test("Final's map shows every answer, your guesses and each round's winner", async ({ page }) => {
     await page.goto('/c/RND22')
@@ -222,7 +228,9 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(rows(page)).toHaveCount(3)
     const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
     expect(card.x).toBeLessThan(60)
-    await expect.poll(() => page.evaluate(() => window.testMaps.padding?.left)).toBeGreaterThan(card.x + card.width)
+    // Every pin is to the right of the card, and the map got there without animation.
+    await expect.poll(() => pinsLeftEdge(page)).toBeGreaterThan(card.x + card.width)
+    expect(await page.evaluate(() => window.testMaps.animated ?? [])).toEqual([])
   })
 
   test('the tabs fit on a small phone', async ({ page }) => {

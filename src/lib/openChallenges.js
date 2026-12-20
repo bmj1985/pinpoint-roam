@@ -1,5 +1,6 @@
 import { MOVE, MOVEMENTS, speedCounts } from './movement'
 import { REGIONS } from './regions'
+import { hasFinished } from './roundRankings'
 
 /** The longest name a challenge can have (also in database.rules.json). */
 export const NAME_LENGTH = 40
@@ -42,7 +43,7 @@ export function openChallenges(data, uid, now) {
         name: c.name ?? '',
         closesAt: c.closesAt,
         about: describeSettings(c.settings),
-        finished: Object.values(c.results ?? {}).filter((r) => r.finishedAt).length,
+        finished: Object.values(c.results ?? {}).filter((r) => hasFinished(r, c.settings?.rounds)).length,
         mine: me?.finishedAt ? 'finished' : me ? 'started' : 'new',
       }
     })

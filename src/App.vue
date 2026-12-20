@@ -34,6 +34,11 @@ watch(gamePath, (path) => {
   else push(path)
 })
 
+/** From the "couldn't find a place" screen: leaving a game that's under way ends it, so ask first. */
+function backToMenu() {
+  if (game.phase === 'summary' || window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+}
+
 deleteOldGames()
 follow(route.value)
 onBackOrForward(follow)
@@ -49,7 +54,10 @@ onBackOrForward(follow)
     <div v-if="game.loading" :class="ui.overlay">Finding a place to drop you…</div>
     <div v-if="game.error && game.phase !== 'menu'" :class="ui.overlayError">
       <p>{{ game.error }}</p>
-      <button :class="ui.btn" @click="game.reset()">Back to menu</button>
+      <div :class="ui.row">
+        <button :class="ui.btn" @click="game.tryAgain()">Try again</button>
+        <button :class="ui.btn" @click="backToMenu">Back to menu</button>
+      </div>
     </div>
   </template>
   <div v-if="challenge.busy" :class="ui.overlay">{{ challenge.busy }}</div>

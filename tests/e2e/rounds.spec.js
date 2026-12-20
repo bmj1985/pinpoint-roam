@@ -74,6 +74,20 @@ test.describe('the clock', () => {
     expect(left).toBeLessThan(3800)
     expect(left).toBeGreaterThan(3300)
   })
+  test('the most you can score is redrawn a few times a second, not on every frame', async ({ page }) => {
+    await startGame(page, fast)
+    await page.clock.fastForward(20_000) // past the free look, so it's falling
+    await page.getByText(/^Max /).first().evaluate((el) => {
+      window.redraws = 0
+      new MutationObserver(() => window.redraws++).observe(el, { characterData: true, childList: true, subtree: true })
+    })
+    const before = await max(page)
+    await page.clock.runFor(2000)
+    const redraws = await page.evaluate(() => window.redraws)
+    expect(redraws).toBeGreaterThanOrEqual(6)
+    expect(redraws).toBeLessThanOrEqual(10)
+    expect(before - (await max(page))).toBeGreaterThan(70) // still keeping up: about 42 points a second
+  })
   test('at the buzzer, a pin that is down counts, for half the points', async ({ page }) => {
     await startGame(page, fast)
     await placePin(page, await answer(page))

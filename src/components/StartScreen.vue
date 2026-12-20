@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useGameStore } from "../stores/game";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
@@ -23,6 +23,13 @@ useUsualTimeLimit(form);
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
 const mode = computed(() => (["home", "play"].includes(route.value.page) ? "single" : "family"));
 const menu = ref(null); // the family tab, which has its own settings form
+
+// Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
+watch(
+  () => [mode.value, form.region, form.movement],
+  () => mode.value === "single" && game.prepare(form),
+  { immediate: true },
+);
 
 function play() {
   game.startGame({ ...settings.value, speed: speedCounts(settings.value) });

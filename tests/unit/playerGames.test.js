@@ -7,7 +7,7 @@ import { isLiveSite } from '../../src/lib/usage'
 vi.mock('firebase/database', () => ({ push: () => ({ key: 'g1' }), ref: (_, path) => path, serverTimestamp: () => 'now', update: vi.fn() }))
 vi.mock('../../src/lib/firebase', async () => {
   const { ref } = await import('vue')
-  return { authReady: ref(true), currentUser: ref(null), getDb: () => ({}) }
+  return { authReady: ref(true), currentUser: ref(null), getDb: () => ({}), database: await import('firebase/database') }
 })
 vi.mock('../../src/lib/usage')
 

@@ -3,12 +3,21 @@ import { createPinia } from 'pinia'
 import './style.css'
 import App from './App.vue'
 import { count } from './lib/usage'
+import { loadFirebase } from './lib/firebase'
 
 const start = (Root) => createApp(Root).use(createPinia()).mount('#app')
+/** Runs `fn` once the page has been drawn (or straight away in a tab that isn't showing). */
+const oncePainted = (fn) => (document.hidden ? setTimeout(fn) : requestAnimationFrame(() => setTimeout(fn)))
+// Firebase is more than half the download, and nothing on screen waits for it.
+// Without its settings there is nothing to fetch, and the game says so where it matters.
+const fetchFirebase = () => loadFirebase().catch(() => {})
 
 // The stats page is its own download, so players never fetch it.
-if (/^\/admin\/?$/.test(window.location.pathname)) import('./components/admin/AdminPage.vue').then((m) => start(m.default))
-else {
+if (/^\/admin\/?$/.test(window.location.pathname)) {
+  fetchFirebase()
+  import('./components/admin/AdminPage.vue').then((m) => start(m.default))
+} else {
   start(App)
   count({ visits: 1 })
+  oncePainted(fetchFirebase)
 }

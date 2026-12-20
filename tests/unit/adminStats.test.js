@@ -96,3 +96,12 @@ test('an empty database gives zeros', () => {
     first: '2026-12-16', games: 0, visits: 0, rounds: 0, players: [], zones: [], challenges: { created: 0, perChallenge: null, open: [], list: [] },
   })
 })
+
+test('a challenge player who played every round counts as finished, with or without opening the leaderboard', () => {
+  const settings = { region: 'world', rounds: 2, timeLimit: 0 }
+  const played = { TWO22: { createdAt: ago(1), closesAt: NOW + DAY, settings, results: {
+    ana: { name: 'Ana', startedAt: ago(1), rounds: [round(1), round(2)] },
+    ben: { name: 'Ben', startedAt: ago(1), rounds: [round(1)] },
+  } } }
+  expect(summarise(played, {}, {}, 7, NOW).challenges).toMatchObject({ finished: 1, open: [{ players: 2, finished: 1 }] })
+})

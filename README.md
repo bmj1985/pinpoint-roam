@@ -16,7 +16,7 @@ npm run dev                  # opens http://localhost:5173
 
 | Piece | File | Role |
 |---|---|---|
-| Game store | `src/stores/game.js` | Holds the phase (menu, playing, result, summary), settings, rounds, scores and best score per region, and prefetches the next location while you read results. |
+| Game store | `src/stores/game.js` | Holds the phase (menu, playing, result, summary), settings, rounds, scores and best score per region, and looks for each place ahead of time, so nobody waits for one: on the start screen for the settings showing, during each round for the next, and on the summary for "Play again". |
 | Location finder | `src/lib/randomPanorama.js`, `src/lib/regions.js` | Samples a random point inside weighted regions with good coverage, then asks `StreetViewService` for the nearest official Google outdoor panorama within 50 km, retrying up to 25 times. |
 | Script loader | `src/lib/googleMaps.js` | Loads the Maps JavaScript API once with `loading=async`, then pulls libraries with `importLibrary`. |
 | Map helpers | `src/lib/mapHelpers.js` | Creates maps, coloured advanced markers and the dashed geodesic guess line. |
@@ -69,7 +69,7 @@ It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google
 
 | Piece | File | Role |
 |---|---|---|
-| Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. |
+| Firebase setup | `src/lib/firebase.js`, `src/lib/firebaseSdk.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. The Firebase library is more than half the download, so it's a file of its own (`firebaseSdk.js`), fetched once the first screen is up; only `firebase.js` imports it. |
 | Addresses | `src/lib/route.js` | `/` is single player, `/play/CODE/ROUND` a single player game (kept in that browser by `src/lib/savedGames.js`, so a reload carries on), `/challenge` the Challenge tab and `/c/CODE` one challenge, so Back, Forward and reloads work. New ones need a `no-cache` header in `firebase.json`. |
 | Challenge store | `src/stores/challenge.js` | Creates and opens challenges, saves each round as it is played, and mirrors the leaderboard live. |
 | Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |

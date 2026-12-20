@@ -40,6 +40,14 @@ describe('one Google map for the whole visit', () => {
     one.listen('click', () => {})
     expect(late.map).toBeNull()
   })
+  test('each screen starts on the whole world, jumped to with no animation', async () => {
+    const one = await shared.takeMap(box())
+    one.map.moveCamera({ zoom: 7, center: { lat: 48, lng: 2 } })
+    window.testMaps.animated = []
+    const two = await shared.takeMap(box())
+    expect(two.map).toMatchObject({ zoom: 1, center: { lat: 20, lng: 0 } })
+    expect(window.testMaps.animated).toEqual([])
+  })
   test('is parked, hidden, between screens', async () => {
     const screen = box()
     const session = await shared.takeMap(screen)
@@ -92,7 +100,12 @@ describe('one Street View viewer for the whole visit', () => {
 })
 
 describe('drawing on the map', () => {
-  const map = () => ({ setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), fitBounds: vi.fn() })
+  // Google can animate everything but moveCamera, and animated zooms and pans can be dizzying.
+  const map = () => ({
+    setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), panTo: vi.fn(), fitBounds: vi.fn(), moveCamera: vi.fn(),
+    getDiv: () => ({ clientWidth: 1000, clientHeight: 800 }),
+  })
+  const animated = (m) => [m.setCenter, m.setZoom, m.panBy, m.panTo, m.fitBounds].flatMap((fn) => fn.mock.calls)
   let helpers
   beforeEach(async () => (helpers = await import('../../src/lib/mapHelpers')))
   test('markers and lines go on the map', async () => {
@@ -100,20 +113,15 @@ describe('drawing on the map', () => {
     expect(await helpers.addMarker(m, { lat: 1, lng: 2 }, { color: 'red', title: 'Here' })).toMatchObject({ map: m, position: { lat: 1, lng: 2 }, title: 'Here' })
     expect(await helpers.addGuessLine(m, 'a', 'b')).toMatchObject({ map: m, path: ['a', 'b'] })
   })
-  test('one point is centred above the card, more are all fitted in', async () => {
+  test('fitting jumps straight to the view, with no animated zoom or pan', async () => {
     const m = map()
-    await helpers.fitTo(m, ['a'], { bottom: 260 })
-    expect(m.setCenter).toHaveBeenCalledWith('a')
-    expect(m.panBy).toHaveBeenCalledWith(0, 100)
-    await helpers.fitTo(m, ['a', 'b'])
-    expect(m.fitBounds.mock.calls[0][1]).toEqual({ top: 60, left: 40, right: 40, bottom: 60 })
-  })
-  test('with a card down the left side, one point sits in the middle of the space to its right', async () => {
-    const m = map()
-    await helpers.fitTo(m, ['a'], { padding: { top: 60, left: 540, right: 40, bottom: 60 } })
-    expect(m.panBy).toHaveBeenCalledWith(-250, 0)
-    await helpers.fitTo(m, ['a', 'b'], { padding: { top: 60, left: 540, right: 40, bottom: 60 } })
-    expect(m.fitBounds.mock.calls[0][1]).toEqual({ top: 60, left: 540, right: 40, bottom: 60 })
+    const paris = { lat: 48, lng: 2 }
+    await helpers.fitTo(m, [paris], { bottom: 260 })
+    expect(m.moveCamera).toHaveBeenLastCalledWith({ zoom: 5, center: { lat: expect.any(Number), lng: expect.closeTo(2, 5) } })
+    expect(m.moveCamera.mock.lastCall[0].center.lat).toBeLessThan(48) // the point sits above the middle, clear of the card
+    await helpers.fitTo(m, [paris, { lat: 40, lng: -83 }], { padding: { top: 60, left: 540, right: 40, bottom: 60 } })
+    expect(m.moveCamera).toHaveBeenCalledTimes(2)
+    expect(animated(m)).toEqual([])
   })
   test('room is left for the card, up to 60% of the map', () => {
     const el = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom, height: bottom - top }) })

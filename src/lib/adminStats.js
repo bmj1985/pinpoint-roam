@@ -1,5 +1,6 @@
 import { describeLimit, MOVEMENTS, SCORING_CHOICES, speedCounts } from './movement'
 import { REGIONS } from './regions'
+import { hasFinished } from './roundRankings'
 import { dayOf, playStyle } from './usage'
 
 /**
@@ -83,7 +84,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       name: r.name ?? 'Player',
       at: r.startedAt ?? c.createdAt ?? now,
       day: dayOf(r.startedAt ?? c.createdAt ?? now),
-      finished: Boolean(r.finishedAt),
+      finished: hasFinished(r, c.settings?.rounds),
       rounds: list(r.rounds),
       settings: { movement: 'move', ...c.settings },
       speed: speedCounts({ movement: 'move', ...c.settings }),

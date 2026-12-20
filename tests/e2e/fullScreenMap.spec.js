@@ -105,6 +105,25 @@ test.describe('the desktop guess map can go full screen', () => {
     await page.waitForTimeout(500)
     expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
   })
+
+  test('with a pin down, the corner map centres on it, at the zoom you chose', async ({ page }) => {
+    await enlargeAndSettle(page)
+    await page.evaluate(() => (window.testMaps.pin = { lat: 48, lng: 2 }))
+    await page.getByTestId('map').click()
+    await page.evaluate(() => { window.testMap.setZoom(5); window.testMap.setCenter({ lat: 30, lng: 40 }) })
+    await button(page, '↘ Shrink').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+  })
+
+  test('with a pin down and no zooming, the corner map centres on it showing the world', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    await page.evaluate(() => (window.testMaps.pin = { lat: -33, lng: 151 }))
+    await page.getByTestId('map').click()
+    await button(page, 'Exit full screen').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 1, center: { lat: -33, lng: 151 } })
+  })
 })
 
 /** Enlarges the corner map and waits for it to finish growing. */

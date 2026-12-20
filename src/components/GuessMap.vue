@@ -84,7 +84,9 @@ watch(size, (now) => {
   cornerZoom ??= map.getZoom()
   autoZoom ??= cornerZoom
   fitting = false
-  // The player zoomed in or out themselves: leave the view where they put it.
+  // Back in the corner with a pin down: show the pin.
+  if (now === 'corner' && guess.value) map.setCenter(guess.value)
+  // The player zoomed in or out themselves: leave the zoom where they put it.
   if (map.getZoom() !== autoZoom) return
   if (now === 'large' || now === 'full') {
     // The enlarged map grows over a short animation; keep fitting until it settles.

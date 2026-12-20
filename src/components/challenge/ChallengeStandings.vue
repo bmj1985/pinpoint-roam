@@ -177,7 +177,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       :class="
         withMap
           ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']
-          : 'relative mx-auto w-full max-w-[460px] px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center'
+          : 'relative mx-auto flex min-h-full w-full max-w-[460px] flex-col px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
       <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" class="mb-2" />
@@ -245,7 +245,13 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <div :class="[ui.row, 'mt-4']">
+      <!-- On a phone it's pinned to the bottom of the screen, with the list scrolling above it. -->
+      <div
+        :class="[
+          ui.row,
+          withMap ? 'mt-4' : 'sticky bottom-0 mt-auto bg-paper pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        ]"
+      >
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
     </section>

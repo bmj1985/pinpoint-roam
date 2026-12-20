@@ -383,6 +383,14 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
+  test('on a phone Back to menu is pinned to the bottom of the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/c/LNG22')
+    const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+    expect(844 - (back.y + back.height)).toBeGreaterThanOrEqual(8)
+    expect(844 - (back.y + back.height)).toBeLessThanOrEqual(30)
+  })
+
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')

@@ -170,10 +170,22 @@ test.describe('a long leaderboard on a small phone', () => {
     await page.goto('/c/LNG22')
     await expect(page.getByRole('row')).toHaveCount(15)
     await expect(page.getByRole('group', { name: 'Map type' })).toHaveCount(0)
-    await page.getByRole('row').last().scrollIntoViewIfNeeded()
-    await expect(page.getByRole('row').last()).toBeInViewport({ ratio: 1 })
-    await button(page, 'Back to menu').scrollIntoViewIfNeeded()
+    // Back to menu stays pinned at the bottom while the list scrolls above it.
     await expect(button(page, 'Back to menu')).toBeInViewport({ ratio: 1 })
+    const pinned = await button(page, 'Back to menu').boundingBox()
+    await page.getByRole('row').last().scrollIntoViewIfNeeded()
+    await page.getByText('Share this challenge').scrollIntoViewIfNeeded()
+    await expect(page.getByRole('row').last()).toBeInViewport({ ratio: 1 })
+    expect((await button(page, 'Back to menu').boundingBox()).y).toBeCloseTo(pinned.y, 0)
+    // Nothing scrolls under it: the last line ends above the button's bar.
+    const share = await page.getByText('Share this challenge').boundingBox()
+    expect(share.y + share.height).toBeLessThanOrEqual(pinned.y - 8)
+    await expect
+      .poll(() => page.getByText('Share this challenge').evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      }))
+      .toBe(true)
     await expectFits(page)
   })
 })

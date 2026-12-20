@@ -147,4 +147,9 @@ const maps = {
   StreetViewSource: {}, StreetViewPreference: {}, ControlPosition: {},
   spherical: { computeDistanceBetween: () => 0 },
 }
-export const loadGoogleMaps = async () => ({ importLibrary: async () => maps })
+/** A test can make one of Google's libraries slow to arrive, as on a poor connection: testMaps.slow = { marker: 300 } (ms). */
+const importLibrary = async (name) => {
+  if (loads.slow?.[name]) await new Promise((done) => setTimeout(done, loads.slow[name]))
+  return maps
+}
+export const loadGoogleMaps = async () => ({ importLibrary })

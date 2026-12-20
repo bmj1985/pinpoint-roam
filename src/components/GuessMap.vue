@@ -32,15 +32,19 @@ function sayBlocked(name) {
 onMounted(async () => {
   session = await takeMap(el.value)
   const { map } = session
+  // The pin while it's being made. The first one of a visit waits for Google's marker library to
+  // download, and a click in that time must wait for the same pin, not make a second one.
+  let making = null
   async function place(point) {
     blocked.value = ''
     guess.value = point
     emit('pin', guess.value)
-    if (marker) {
-      marker.position = guess.value
-    } else {
-      marker = session.keep(await addMarker(map, guess.value, { color: COLORS.guess, title: 'Your guess' }))
-    }
+    making ??= addMarker(map, point, { color: COLORS.guess, title: 'Your guess' }).then(
+      (made) => (marker = session.keep(made)),
+      () => (making = null), // it couldn't be drawn: the next click tries again, and the guess still counts
+    )
+    await making
+    if (marker) marker.position = guess.value // wherever the latest click was
   }
   const block = (name) => {
     flashCountry(map, shading, name)

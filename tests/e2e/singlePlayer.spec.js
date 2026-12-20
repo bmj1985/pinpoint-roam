@@ -1,4 +1,4 @@
-import { clock, database, expect, guess, pano, path, startGame, tab, test } from '../support/game.js'
+import { clock, database, expect, guess, pano, path, placePin, startGame, tab, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const total = async (page) => (await page.getByText(/total [\d,]+/).innerText()).match(/total ([\d,]+)/)[1]
@@ -115,6 +115,22 @@ test('"Play again" starts a new game with its own code', async ({ page }) => {
   await expect(page).toHaveURL(/\/1$/)
   expect(path(page).split('/')[2]).not.toBe(before.split('/')[2])
   await expect(page.getByText('Round 1 / 3')).toBeVisible()
+})
+
+test('clicking again before the first pin has appeared moves that pin, instead of leaving a second one behind', async ({ page }) => {
+  const PARIS = { lat: 48.8, lng: 2.3 }
+  const guessPins = (page) => page.evaluate(() => [...(window.testMaps.pins ?? [])].filter((p) => p.map && p.title === 'Your guess').map((p) => p.position))
+  await startGame(page)
+  // The first pin of a visit waits for Google's marker library to download.
+  await page.evaluate(() => (window.testMaps.slow = { marker: 400 }))
+  await placePin(page, { lat: 40, lng: -100 })
+  await page.evaluate((p) => (window.testMaps.pin = p), PARIS)
+  await page.getByTestId('map').click()
+  await page.waitForTimeout(1200)
+  expect(await guessPins(page)).toEqual([PARIS])
+  await page.evaluate(() => (window.testMaps.pin = { lat: 52.5, lng: 13.4 })) // and it still moves afterwards
+  await page.getByTestId('map').click()
+  await expect.poll(() => guessPins(page)).toEqual([{ lat: 52.5, lng: 13.4 }])
 })
 
 test('result and summary maps jump straight to both pins, clear of the card, with no animated zoom or pan', async ({ page }) => {

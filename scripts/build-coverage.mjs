@@ -17,9 +17,11 @@ import { contains, decodeRing, makePlace } from '../src/lib/pickAreas.js'
 import { STREET_VIEW_COUNTRIES } from '../src/lib/streetViewCountries.js'
 
 const root = new URL('../', import.meta.url)
-const OUT = new URL('public/geo/coverage.json', root)
-const CACHE = new URL('.coverage-cache.json', root)
-const AT_ONCE = 16
+// Only for trying the script out against a stand-in for Google.
+const ENDPOINT = process.env.METADATA_URL ?? 'https://maps.googleapis.com/maps/api/streetview/metadata'
+const OUT = process.env.COVERAGE_OUT ?? new URL('public/geo/coverage.json', root)
+const CACHE = process.env.COVERAGE_CACHE ?? new URL('.coverage-cache.json', root)
+const AT_ONCE = 8
 // A request that hangs is given up on after this long, and tried again.
 const TIMEOUT_MS = 15_000
 const dryRun = process.argv.includes('--dry-run')
@@ -43,27 +45,35 @@ const metresBetween = (a, b) => {
 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Thrown when Google keeps saying no: progress is saved, and the run stops with Google's reason. */
+class Stop extends Error {}
+let refusalsInARow = 0
+
 /** Whether Google has one of its own outdoor photos within reach of a square's centre. */
 async function hasPhotos([s, w, n, e]) {
   const centre = { lat: (s + n) / 2, lng: (w + e) / 2 > 180 ? (w + e) / 2 - 360 : (w + e) / 2 }
   const radius = Math.ceil(metresBetween({ lat: s, lng: w }, { lat: n, lng: e }) / 2)
-  const url = 'https://maps.googleapis.com/maps/api/streetview/metadata?' +
+  const url = `${ENDPOINT}?` +
     new URLSearchParams({ location: `${centre.lat},${centre.lng}`, radius, source: 'outdoor', key })
-  for (let attempt = 0; ; attempt++) {
+  let last = ''
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt) await sleep(Math.min(30_000, 1000 * 2 ** attempt)) // a network blip, or over the rate limit
+    let data
     try {
-      const data = await (await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })).json()
-      if (data.status === 'OK') {
-        return /google/i.test(data.copyright ?? '') && metresBetween(centre, data.location) <= radius * 1.2
-      }
-      if (data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') return false
-      if (data.status === 'REQUEST_DENIED' || data.status === 'INVALID_REQUEST') {
-        throw Object.assign(new Error(`Google refused the request: ${data.status} ${data.error_message ?? ''}`), { fatal: true })
-      }
+      data = await (await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })).json()
     } catch (error) {
-      if (error.fatal || attempt >= 5) throw error
+      last = error.message
+      continue
     }
-    await sleep(1000 * 2 ** attempt) // over the rate limit, or a network blip
+    if (data.status === 'OK' || data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') {
+      refusalsInARow = 0
+      return data.status === 'OK' && /google/i.test(data.copyright ?? '') && metresBetween(centre, data.location) <= radius * 1.2
+    }
+    last = `${data.status} ${data.error_message ?? ''}`.trim()
+    if (data.status === 'REQUEST_DENIED' || data.status === 'INVALID_REQUEST') throw new Stop(`Google refused the request: ${last}`)
+    if (++refusalsInARow >= 40) throw new Stop(`Google keeps refusing requests: ${last}`)
   }
+  throw new Stop(`No answer for one square after 6 tries: ${last}`)
 }
 
 const countries = {}
@@ -83,9 +93,17 @@ for (const place of places) {
   if (todo.length) console.log(`${place.name}: checking ${todo.length} of ${squares.length} squares…`)
   for (let i = 0; i < todo.length; i += AT_ONCE) {
     const batch = todo.slice(i, i + AT_ONCE)
-    const results = await Promise.all(batch.map((cell) => hasPhotos(cellBox(grid, Math.floor(cell / grid.cols), cell % grid.cols))))
+    let results
+    try {
+      results = await Promise.all(batch.map((cell) => hasPhotos(cellBox(grid, Math.floor(cell / grid.cols), cell % grid.cols))))
+    } catch (error) {
+      writeFileSync(CACHE, JSON.stringify(cache))
+      if (!(error instanceof Stop)) throw error
+      console.error(`\n${error.message}\nProgress is saved: run the same command again later to carry on.`)
+      process.exit(1)
+    }
     batch.forEach((cell, j) => (done.found[cell] = results[j] ? 1 : 0))
-    // Saved and reported every 400 squares, so a big country shows it's moving and a stop loses little.
+    // Saved and reported every 200 squares, so a big country shows it's moving and a stop loses little.
     if ((i / AT_ONCE) % 25 === 24) {
       writeFileSync(CACHE, JSON.stringify(cache))
       console.log(`  ${place.name}: ${i + batch.length} of ${todo.length}`)
@@ -101,5 +119,5 @@ if (dryRun) {
   console.log(`${places.length} countries, ${total} squares: that many metadata requests.`)
 } else {
   writeFileSync(OUT, JSON.stringify({ built: new Date().toISOString().slice(0, 10), countries }))
-  console.log(`Wrote ${OUT.pathname}`)
+  console.log(`Wrote ${OUT.pathname ?? OUT}`)
 }

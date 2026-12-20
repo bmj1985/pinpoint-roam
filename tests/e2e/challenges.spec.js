@@ -435,6 +435,11 @@ test.describe('the leaderboard on a phone', () => {
     expect(Math.abs(info.y + info.height / 2 - (toggle.y + toggle.height / 2))).toBeLessThanOrEqual(2)
     await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Map', exact: true }).click()
     const onMap = await page.getByRole('group', { name: 'Show' }).boundingBox()
+    // On the Map view too, the round tabs have room above and below them.
+    const tabs = await page.getByRole('tablist', { name: 'Leaderboard for' }).boundingBox()
+    const mapBox = await page.getByTestId('map').boundingBox()
+    expect(tabs.y - (onMap.y + onMap.height)).toBeGreaterThanOrEqual(14)
+    expect(mapBox.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12)
     expect(onMap.y).toBeCloseTo(toggle.y, 0)
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
   })

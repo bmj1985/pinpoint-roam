@@ -151,7 +151,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 <template>
   <!-- A phone's map: full screen between the tabs and a key of whose pin is whose. -->
   <div v-if="phoneMap" class="flex h-full flex-col bg-paper">
-    <div class="flex flex-none flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+    <div class="flex flex-none flex-col gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
       <PhoneViewSwitch v-model="phoneView" />
       <RoundTabs v-model="shownRound" :rounds="ch.locations.length" />
     </div>

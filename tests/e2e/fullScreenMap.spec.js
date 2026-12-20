@@ -72,4 +72,15 @@ test.describe('the desktop guess map can go full screen', () => {
     await button(page, 'Exit full screen').click()
     expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
   })
+
+  test('the enlarged map zooms the same way, and shrinking zooms back out', async ({ page }) => {
+    await page.getByTitle('Click to enlarge the map').click()
+    // Wait for the map to finish growing.
+    await expect.poll(async () => (await page.getByTestId('map').boundingBox()).width).toBeGreaterThan(1000)
+    await page.waitForTimeout(400)
+    const { width } = await page.getByTestId('map').boundingBox()
+    await expect.poll(() => page.evaluate(() => 256 * 2 ** window.testMaps.zoom)).toBeCloseTo(width, -1)
+    await button(page, '↘ Shrink').click()
+    expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
+  })
 })

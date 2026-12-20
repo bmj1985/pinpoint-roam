@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
@@ -30,6 +30,8 @@ function sayBlocked(name) {
 }
 
 onMounted(async () => {
+  resizeWatch = new ResizeObserver(fitWorld)
+  resizeWatch.observe(el.value)
   session = await takeMap(el.value)
   const { map } = session
   shadeUnplayableCountries(map, props, () => session.active)
@@ -57,24 +59,45 @@ onMounted(async () => {
     }
   })
 })
-/** The zoom before full screen, put back on the way out. */
+/** Desktop sizes: the corner map, enlarged, or full screen. */
+const size = computed(() => (compact.value ? 'phone' : full.value ? 'full' : expanded.value ? 'large' : 'corner'))
+/** The corner map's zoom, put back when the map shrinks to the corner again. */
 let cornerZoom = null
+/** True for a moment after the size changes, while the map grows to its new width. */
+let fitting = false
+let fittingTimer
+let resizeWatch
 
-async function goFull() {
-  full.value = true
-  await nextTick()
+/** Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it spans the map once, instead of repeating side by side. */
+function fitWorld() {
   const map = session?.map
-  if (!map || !el.value) return
-  cornerZoom = map.getZoom()
-  // Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it
-  // spans the window once, instead of repeating side by side.
+  if (!fitting || !map || !el.value?.clientWidth) return
   map.setZoom(Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256)))
+}
+
+watch(size, (now, before) => {
+  const map = session?.map
+  if (!map) return
+  if (before === 'corner') cornerZoom = map.getZoom()
+  if (now === 'large' || now === 'full') {
+    // The enlarged map grows over a short animation; keep fitting until it settles.
+    fitting = true
+    clearTimeout(fittingTimer)
+    fittingTimer = setTimeout(() => (fitting = false), 400)
+    fitWorld()
+  } else {
+    fitting = false
+    if (cornerZoom != null) map.setZoom(cornerZoom)
+    cornerZoom = null
+  }
+})
+
+function goFull() {
+  full.value = true
 }
 function exitFull() {
   full.value = false
   expanded.value = false
-  if (cornerZoom != null) session?.map.setZoom(cornerZoom)
-  cornerZoom = null
 }
 function onKey(e) {
   if (e.key === 'Escape' && full.value) exitFull()
@@ -83,6 +106,8 @@ window.addEventListener('keydown', onKey)
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  resizeWatch?.disconnect()
+  clearTimeout(fittingTimer)
   clearTimeout(blockedTimer)
   session?.release()
 })

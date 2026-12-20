@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { greyPlaceIds } from '../../src/lib/googleBorders'
 import { flashCountry, greyAtClick, greyAtMapClick, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { serveOutlines } from '../support/outlines'
+import { contains } from '../../src/lib/pickAreas'
 
 beforeEach(serveOutlines)
 
 const TABLE = {
   France: { id: 'fr', name: 'France' },
   China: { id: 'cn', name: 'China' },
+  Pakistan: { id: 'pk', name: 'Pakistan' },
   Vietnam: { id: 'vn', name: 'Vietnam' },
   Somalia: { id: 'so', name: 'Somalia' },
   Somaliland: { id: 'so', name: 'Somalia' },
@@ -118,7 +120,8 @@ describe("grey countries Google has no ID for", () => {
     expect(map.data.addGeoJson).not.toHaveBeenCalled()
     const names = shading.extra.map((place) => place.name)
     expect(names).toContain('W. Sahara')
-    expect(names).not.toContain('China')
+    // China has a Google ID, so only its part of Kashmir, which Google leaves out, is drawn.
+    expect(shading.extra.filter((place) => place.name === 'China').some((place) => contains(place, { lat: 39.9, lng: 116.4 }))).toBe(false)
     expect(drawn.length).toBeGreaterThan(0)
     expect(drawn.every((p) => p.options.map === map && p.options.clickable === false)).toBe(true)
     const lngs = drawn.flatMap((p) => p.options.paths.flat().map(({ lng }) => lng))
@@ -161,4 +164,37 @@ test('a click on Siachen Glacier follows India too: in play wherever India is', 
   expect(await greyAtMapClick(shading, { lat: 35.4, lng: 77.0 })).toBeNull()
   const europe = await shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region: 'europe', movement: 'move', placeIds: table })
   expect(await greyAtMapClick(europe, { lat: 35.4, lng: 77.0 })).toBe('Siachen Glacier')
+})
+
+describe('Kashmir, which Google leaves out of every country and stripes', () => {
+  const shade = async (region, movement) => {
+    vi.stubGlobal('google', { maps: { Polygon: class { constructor(o) { this.options = o } setMap() {} } } })
+    const layer = { isAvailable: true }
+    return shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region, movement, placeIds: TABLE })
+  }
+  const GILGIT = { lat: 35.92, lng: 74.31 }
+  const AKSAI_CHIN = { lat: 35.0, lng: 79.3 }
+  const SRINAGAR = { lat: 34.08, lng: 74.8 }
+  const drawnAt = (shading, point) => shading.extra.filter((place) => contains(place, point)).map((place) => place.name)
+  test('the parts Pakistan and China hold are drawn grey and named after them', async () => {
+    const shading = await shade('world', 'move')
+    expect(drawnAt(shading, GILGIT)).toEqual(['Pakistan'])
+    expect(drawnAt(shading, AKSAI_CHIN)).toEqual(['China'])
+    expect(await greyAtMapClick(shading, GILGIT)).toBe('Pakistan')
+    expect(await greyAtMapClick(shading, AKSAI_CHIN)).toBe('China')
+  })
+  test("India's part stays clear and takes a pin", async () => {
+    const shading = await shade('world', 'move')
+    expect(drawnAt(shading, SRINAGAR)).toEqual([])
+    expect(await greyAtMapClick(shading, SRINAGAR)).toBeNull()
+  })
+  test("only Pakistan's own part of Kashmir is drawn, not Pakistan itself, which Google greys", async () => {
+    const shading = await shade('world', 'move')
+    expect(drawnAt(shading, { lat: 33.69, lng: 73.05 })).toEqual([]) // Islamabad
+  })
+  test('a part is left clear when its country is in play', async () => {
+    const shading = await shade('asia', 'none') // No move adds Pakistan and China
+    expect(drawnAt(shading, GILGIT)).toEqual([])
+    expect(drawnAt(shading, AKSAI_CHIN)).toEqual([])
+  })
 })

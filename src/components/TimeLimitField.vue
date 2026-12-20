@@ -56,20 +56,20 @@ const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.va
           :max="MAX_MINUTES"
           step="1"
           aria-label="Minutes per round"
-          :class="[ui.input, 'w-24']"
+          :class="[ui.input, 'max-w-28']"
           @input="onInput"
           @change="onChange"
         />
         <span>minutes</span>
       </div>
-      <div role="group" aria-label="Quick picks" class="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Quick picks" class="flex flex-wrap gap-1">
         <button
           v-for="m in QUICK_MINUTES"
           :key="m"
           type="button"
           :aria-pressed="Number(minutes) === m"
           :class="[
-            'rounded-full border px-2.5 py-0.5 text-[0.85rem] font-semibold',
+            'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold',
             Number(minutes) === m ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
           ]"
           @click="pick(m)"

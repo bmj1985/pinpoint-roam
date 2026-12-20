@@ -12,23 +12,42 @@ import SpeedScore from '../SpeedScore.vue'
 import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import PlayerBadge from '../account/PlayerBadge.vue'
+import { finalRanking, ordinal, roundRanking } from '../../lib/roundRankings'
 
 const ch = useChallengeStore()
 const el = ref(null)
 const card = ref(null)
 let session
-const shownRound = ref(0)
+/** The tab picked: a round's index, or FINAL. The leaderboard opens on Final. */
+const FINAL = -1
+const shownRound = ref(FINAL)
 let map
 let drawn = []
+const tabLook = 'min-w-11 rounded-full border px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold'
+const tabOn = 'border-brand bg-brand text-white'
+const tabOff = 'border-[#d1d5db] bg-white'
 
 const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
-const top = computed(() => ch.standings[0]?.total ?? 0)
+const rows = computed(() =>
+  shownRound.value === FINAL ? finalRanking(ch.standings) : roundRanking(ch.standings, shownRound.value),
+)
+const showsFinal = computed(() => shownRound.value === FINAL)
+/** 🏆 for the winners: the best total on Final, the best score in a round. */
+const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
-/** Redraws the chosen round: the answer plus every finished player's pin. */
+/** Redraws the chosen tab: on Final every round's answer, numbered; on a round its answer and every finished player's pin. */
 async function draw() {
   if (!map || !session.active) return
   drawn.forEach((o) => (o.setMap ? o.setMap(null) : (o.map = null)))
   drawn = []
+  if (showsFinal.value) {
+    const answers = ch.locations.map(({ lat, lng }) => ({ lat, lng }))
+    for (const [i, answer] of answers.entries()) {
+      drawn.push(session.keep(await addMarker(map, answer, { color: COLORS.answer, label: String(i + 1), title: `Round ${i + 1}` })))
+    }
+    if (session.active && answers.length) await fitTo(map, answers, { bottom: cardClearance(card.value, el.value) })
+    return
+  }
   const loc = ch.locations[shownRound.value]
   if (!loc) return
   const answer = { lat: loc.lat, lng: loc.lng }
@@ -71,36 +90,56 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </template>
       </p>
 
+      <div v-if="ch.standings.length" role="tablist" aria-label="Leaderboard for" class="mt-1 flex flex-wrap justify-center gap-1">
+        <button
+          v-for="(_, i) in ch.locations"
+          :key="i"
+          role="tab"
+          :aria-selected="shownRound === i"
+          :title="`Round ${i + 1}`"
+          :class="[tabLook, shownRound === i ? tabOn : tabOff]"
+          @click="shownRound = i"
+        >
+          R{{ i + 1 }}
+        </button>
+        <button role="tab" :aria-selected="showsFinal" :class="[tabLook, showsFinal ? tabOn : tabOff]" @click="shownRound = FINAL">
+          Final
+        </button>
+      </div>
+
       <table v-if="ch.standings.length" :class="ui.table">
-        <tr v-for="(p, i) in ch.standings" :key="p.id" :class="{ 'font-extrabold': p.id === ch.uid }">
-          <td :class="ui.td">{{ p.total === top ? '🏆' : `${i + 1}.` }}</td>
+        <tr
+          v-for="p in rows"
+          :key="p.id"
+          :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner }"
+        >
+          <td :class="[ui.td, 'w-9 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
           <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
-          <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
-            {{ p.rounds[shownRound]?.timedOut ? 'timed out' : formatDistance(p.rounds[shownRound]?.distanceKm ?? 0) }}
-            <template v-if="hasSum(p.rounds[shownRound])"><br /><SpeedScore :round="p.rounds[shownRound]" short /></template>
-          </td>
-          <td :class="ui.tdNum">{{ p.total.toLocaleString() }}</td>
+          <template v-if="showsFinal">
+            <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
+          </template>
+          <template v-else>
+            <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
+              <template v-if="!p.round">didn't play</template>
+              <template v-else-if="p.round.timedOut">timed out</template>
+              <template v-else>{{ formatDistance(p.round.distanceKm ?? 0) }}</template>
+              <template v-if="hasSum(p.round)"><br /><SpeedScore :round="p.round" short /></template>
+            </td>
+            <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
+              {{ p.score == null ? '—' : p.score.toLocaleString() }}
+              <span :class="[ui.muted, ui.small, 'font-normal']">({{ ordinal(p.finalPlace) }})</span>
+            </td>
+          </template>
         </tr>
       </table>
-      <p v-else :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
+      <p v-if="ch.standings.length && !showsFinal" :class="[ui.muted, ui.small, '-mt-3 mb-3']">Final place in brackets.</p>
+      <p v-if="!ch.standings.length" :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
 
       <div v-if="ch.stillPlaying.length && !ch.closed" class="mb-[0.8rem]">
         <p :class="[ui.muted, ui.small]">Still playing:</p>
         <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.9rem]">
           <PlayerBadge v-for="p in ch.stillPlaying" :key="p.id" :name="p.name" :photo-u-r-l="p.photoURL" />
         </div>
-      </div>
-
-      <div class="mb-[0.8rem] flex flex-wrap justify-center gap-1">
-        <button
-          v-for="(_, i) in ch.locations"
-          :key="i"
-          class="rounded-full border px-[0.7rem] py-[0.2rem] text-[0.85rem]"
-          :class="shownRound === i ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white'"
-          @click="shownRound = i"
-        >
-          Round {{ i + 1 }}
-        </button>
       </div>
 
       <details v-if="ch.myRounds.length" :class="[ui.small, 'mb-2']">

@@ -52,7 +52,7 @@ test('a whole challenge, with the scores hidden until you finish', async ({ page
   expect(saved.me.finishedAt).toBeGreaterThan(0)
   expect(saved.luke).toEqual(luke)
 
-  await button(page, 'Round 2').click()
+  await page.getByRole('tab', { name: 'R2', exact: true }).click()
   await expect(page.getByRole('row', { name: /Luke/ })).toContainText('timed out')
   await page.getByText('How your score adds up').click()
   await expect(page.getByRole('columnheader', { name: 'Speed' })).toBeVisible()

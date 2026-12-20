@@ -1,4 +1,4 @@
-import { database, expect, path, setMinutes, tab, test } from '../support/game.js'
+import { database, expect, expectFits, path, setMinutes, tab, test } from '../support/game.js'
 
 const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
 const onChallengeTab = async (page) => {
@@ -152,4 +152,58 @@ test('"Open for" says how long a challenge must stay open', async ({ page }) => 
   await expect(page.getByLabel('Open for').locator('option')).toHaveText(['12 hours', '24 hours', 'Custom…'])
   await setMinutes(page, 10)
   await expect(page.getByText(/Open for at least/)).toBeHidden() // 50 minutes: every choice is long enough
+})
+
+test.describe('round tabs on the leaderboard', () => {
+  const place = { panoId: '40,-83', lat: 40, lng: -83 }
+  const played = (name, total, scores) => ({
+    name, startedAt: 1, finishedAt: 2, total,
+    rounds: scores.map((score) => (score == null ? { timedOut: true, score: 0 } : { lat: 41, lng: -84, distanceKm: 140, score })),
+  })
+  test.use({
+    data: {
+      challenges: {
+        RND22: {
+          name: 'Two rounds', closesAt: Date.now() + 3_600_000,
+          settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
+          locations: [place, place],
+          results: {
+            ana: played('Ana', 7312, [4812, 2500]),
+            me: played('Test Player', 7000, [3000, 4000]),
+            luke: played('Luke', 1000, [null, 1000]),
+          },
+        },
+      },
+    },
+  })
+  const rows = (page) => page.getByRole('row')
+  const roundTab = (page, name) => page.getByRole('tab', { name, exact: true })
+
+  test('opens on Final, ranked by total', async ({ page }) => {
+    await page.goto('/c/RND22')
+    await expect(roundTab(page, 'Final')).toHaveAttribute('aria-selected', 'true')
+    await expect(rows(page)).toHaveText([/🏆.*Ana.*7,312/, /2\..*Test.*7,000/, /3\..*Luke.*1,000/])
+    await expect(page.getByText('Nobody finished this challenge.')).toHaveCount(0)
+    await expect(page.getByText('Final place in brackets.')).toHaveCount(0)
+  })
+
+  test("a round tab ranks by that round's score, with each final place in brackets", async ({ page }) => {
+    await page.goto('/c/RND22')
+    await roundTab(page, 'R2').click()
+    await expect(roundTab(page, 'R2')).toHaveAttribute('aria-selected', 'true')
+    await expect(rows(page)).toHaveText([/🏆.*Test.*4,000.*\(2nd\)/, /2\..*Ana.*2,500.*\(1st\)/, /3\..*Luke.*1,000.*\(3rd\)/])
+    await roundTab(page, 'R1').click()
+    await expect(rows(page)).toHaveText([/🏆.*Ana.*4,812.*\(1st\)/, /2\..*Test.*3,000.*\(2nd\)/, /3\..*Luke.*timed out.*0.*\(3rd\)/])
+    await roundTab(page, 'Final').click()
+    await expect(rows(page).first()).toHaveText(/🏆.*Ana.*7,312/)
+    await expect(rows(page).first()).not.toHaveText(/\(1st\)/)
+  })
+
+  test('the tabs fit on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/c/RND22')
+    await roundTab(page, 'R1').click()
+    await expectFits(page)
+    await expect(roundTab(page, 'Final')).toBeInViewport()
+  })
 })

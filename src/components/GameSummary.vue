@@ -1,20 +1,29 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
-import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, cardClearance, COLORS, explore } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import RoundBreakdown from './RoundBreakdown.vue'
 import ScoringInfo from './ScoringInfo.vue'
+import MapTypeSwitch from './MapTypeSwitch.vue'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
 const el = ref(null)
 const card = ref(null)
+/** Whether Street View is open over the map: the card and buttons step aside. */
+const exploring = ref(false)
+const mapType = ref(null)
 let session
+const getMap = () => (session?.active ? session.map : null)
 
 onMounted(async () => {
-  session = await takeMap(el.value, { draggableCursor: null })
+  // Top right, with the Map / Satellite switch to its left.
+  session = await takeMap(el.value, explore('RIGHT_TOP'))
+  session.watchStreetView((open) => (exploring.value = open))
   const { map, keep } = session
+  if (!session.active) return
+  mapType.value?.apply()
   const points = []
   for (const [i, r] of game.rounds.entries()) {
     const answer = { lat: r.location.lat, lng: r.location.lng }
@@ -34,7 +43,8 @@ onBeforeUnmount(() => session?.release())
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh-48px)] overflow-auto']">
+    <MapTypeSwitch v-show="!exploring" ref="mapType" :get-map="getMap" />
+    <section v-show="!exploring" ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto']">
       <ScoringInfo :settings="game.settings" />
       <p :class="ui.big">
         {{ game.totalScore.toLocaleString() }}

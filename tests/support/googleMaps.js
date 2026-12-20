@@ -36,7 +36,24 @@ class Map extends Listens {
   }
   setOptions(options) {
     if ('zoom' in options || 'center' in options) animated('setOptions')
+    if (options.mapTypeId) this.mapTypeId = options.mapTypeId
+    if ('streetViewControl' in options) this.streetViewControl = options.streetViewControl
+    if ('streetViewControlOptions' in options) this.streetViewCorner = options.streetViewControlOptions?.position
   }
+  /** The map's own Street View, opened by dropping the figure on the map. Tests open it with setVisible(true). */
+  streetView = Object.assign(new Listens(), {
+    visible: false,
+    getVisible() { return this.visible },
+    setVisible(visible) {
+      this.visible = visible
+      this.fire('visible_changed')
+    },
+  })
+  getStreetView() { return this.streetView }
+  /** Map, satellite and so on: 'roadmap' until the game picks another. */
+  mapTypeId = 'roadmap'
+  getMapTypeId() { return this.mapTypeId }
+  setMapTypeId(id) { this.mapTypeId = id }
   center = { lat: 20, lng: 0 }
   /** Jumps without animation: the game should use this, not setZoom or setCenter. */
   moveCamera({ zoom, center }) {
@@ -144,7 +161,8 @@ class LatLngBounds { extend = nothing }
 
 const maps = {
   Map, StreetViewPanorama, StreetViewService, Polyline: Drawn, AdvancedMarkerElement: Drawn, PinElement, LatLngBounds,
-  StreetViewSource: {}, StreetViewPreference: {}, ControlPosition: {},
+  StreetViewSource: {}, StreetViewPreference: {},
+  ControlPosition: { LEFT_TOP: 'LEFT_TOP', LEFT_CENTER: 'LEFT_CENTER', RIGHT_TOP: 'RIGHT_TOP' },
   spherical: { computeDistanceBetween: () => 0 },
 }
 /** A test can make one of Google's libraries slow to arrive, as on a poor connection: testMaps.slow = { marker: 300 } (ms). */

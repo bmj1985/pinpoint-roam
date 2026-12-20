@@ -53,4 +53,11 @@ export function cardClearance(card, mapEl) {
   return Math.round(Math.min(Math.max(60, covered + 40), mapRect.height * 0.6))
 }
 
+/**
+ * takeMap options for the screens after a round, once the answer is out:
+ * no crosshair, and Street View's figure to drop anywhere and look around,
+ * in a top corner ('RIGHT_TOP' or 'LEFT_TOP') kept free for it.
+ */
+export const explore = (corner) => ({ draggableCursor: null, streetViewControl: true, streetViewCorner: corner })
+
 export const COLORS = { guess: '#f59e0b', answer: '#0f766e' }

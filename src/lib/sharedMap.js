@@ -11,6 +11,10 @@ import { count } from './usage'
 
 const DEFAULTS = {
   mapId: MAP_ID,
+  // Back to a plain map on every screen; only the end-of-game maps offer Satellite.
+  mapTypeId: 'roadmap',
+  // Street View's figure only where the answers are out: see explore() in mapHelpers.
+  streetViewControl: false,
   center: { lat: 20, lng: 0 },
   zoom: 1,
   minZoom: 1,
@@ -46,6 +50,8 @@ function getMap() {
   return mapPromise
 }
 
+const coreLibrary = () => loadGoogleMaps().then((maps) => maps.importLibrary('core'))
+
 let parking
 
 function holder() {
@@ -67,6 +73,8 @@ function clear(map) {
   listeners = []
   map.data.forEach((f) => map.data.remove(f))
   map.data.setStyle({})
+  // Close Street View if the last screen left while someone was exploring.
+  if (map.getStreetView().getVisible()) map.getStreetView().setVisible(false)
 }
 
 
@@ -91,6 +99,12 @@ export async function takeMap(container, options = {}) {
     listen(event, handler) {
       if (session.active) listeners.push(session.map.addListener(event, handler))
     },
+    /** Calls fn(true) when the map's own Street View opens and fn(false) when it closes. */
+    watchStreetView(fn) {
+      if (!session.active) return
+      const streetView = session.map.getStreetView()
+      listeners.push(streetView.addListener('visible_changed', () => fn(streetView.getVisible())))
+    },
     /** Call before the screen's element leaves the page (onBeforeUnmount). */
     release() {
       if (!session.active) return
@@ -108,7 +122,10 @@ export async function takeMap(container, options = {}) {
   if (session.active) {
     clear(session.map)
     // Back to the whole world with a jump: given to setOptions, the zoom and centre could glide there.
-    const { center, zoom, ...rest } = { ...DEFAULTS, ...options }
+    const { center, zoom, streetViewCorner = 'RIGHT_TOP', ...rest } = { ...DEFAULTS, ...options }
+    // The figure goes in a corner the screen keeps free of its own buttons.
+    if (rest.streetViewControl) rest.streetViewControlOptions = { position: (await coreLibrary()).ControlPosition?.[streetViewCorner] }
+    if (!session.active) return session
     session.map.setOptions(rest)
     session.map.moveCamera({ center, zoom })
     container.append(element)

@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
-import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, cardClearance, COLORS, explore } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { formatDistance, hasSum, maxRoundScore } from '../lib/geo'
 import ScoringInfo from './ScoringInfo.vue'
@@ -12,10 +12,14 @@ const game = useGameStore()
 const round = game.currentRound
 const el = ref(null)
 const card = ref(null)
+/** Whether Street View is open over the map: the card and buttons step aside. */
+const exploring = ref(false)
 let session
 
 onMounted(async () => {
-  session = await takeMap(el.value, { draggableCursor: null })
+  // Top left: the Exit button has the top right.
+  session = await takeMap(el.value, explore('LEFT_TOP'))
+  session.watchStreetView((open) => (exploring.value = open))
   const { map, keep } = session
   const answer = { lat: round.location.lat, lng: round.location.lng }
   keep(await addMarker(map, answer, { color: COLORS.answer, title: 'Actual location' }))
@@ -37,8 +41,8 @@ function exitGame() {
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <button :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <section ref="card" :class="ui.resultPanel">
+    <button v-show="!exploring" :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
+    <section v-show="!exploring" ref="card" :class="ui.resultPanel">
       <ScoringInfo :settings="game.settings" />
       <template v-if="round.guess">
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>

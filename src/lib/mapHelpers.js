@@ -35,11 +35,11 @@ export async function addGuessLine(map, from, to) {
  * sets every side instead. Jumps straight there: Google's own fitBounds, setZoom
  * and panBy can animate the move, which can be dizzying.
  */
-export async function fitTo(map, points, { bottom = 60, padding } = {}) {
+export async function fitTo(map, points, { bottom = 60, padding, fillHeight = false } = {}) {
   const pad = padding ?? { top: 60, left: 40, right: 40, bottom }
   const el = map.getDiv()
   const size = { width: el?.clientWidth || window.innerWidth, height: el?.clientHeight || window.innerHeight }
-  map.moveCamera(cameraFor(points, size, pad))
+  map.moveCamera(cameraFor(points, size, pad, { fillHeight }))
 }
 
 /**

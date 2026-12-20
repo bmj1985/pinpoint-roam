@@ -11,6 +11,9 @@ describe('shortName: a first name and the last name’s initial, to tell players
     expect(shortName('lukedjohnson7')).toBe('lukedjohnson7')
     expect(shortName('  Seth  ')).toBe('Seth')
   })
+  it('keeps a last word that is not a name, such as a number, whole', () => {
+    expect(shortName('Player 2')).toBe('Player 2')
+  })
   it('uppercases the initial, and falls back to Player', () => {
     expect(shortName('keyi zhang')).toBe('keyi Z.')
     expect(shortName('')).toBe('Player')

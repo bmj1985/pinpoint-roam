@@ -187,6 +187,13 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(page.getByText('Final place in brackets.')).toHaveCount(0)
   })
 
+  test('Final shows no distance, just the total', async ({ page }) => {
+    await page.goto('/c/RND22')
+    await expect(page.getByRole('row')).toHaveCount(3)
+    await expect(page.getByTestId('distance')).toHaveCount(0)
+    await expect(page.getByText(/median miss|total over all rounds/)).toHaveCount(0)
+  })
+
   test("a round tab ranks by that round's score, with each final place in brackets", async ({ page }) => {
     await page.goto('/c/RND22')
     await roundTab(page, 'R2').click()
@@ -261,6 +268,15 @@ test.describe('the leaderboard on a phone', () => {
             me: played('Test Player', 1020, 3003),
             chris: played('Chris', 15324, 2),
             rachael: { name: 'Rachael Smith', startedAt: 3 },
+          },
+        },
+        WLD22: {
+          name: 'Round the world', closesAt: Date.now() + 3_600_000,
+          settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
+          locations: [{ panoId: '52,0', lat: 52, lng: 0 }, { panoId: '-34,151', lat: -34, lng: 151 }],
+          results: {
+            me: { name: 'Test Player', startedAt: 1, finishedAt: 2, total: 3000, rounds: [
+              { lat: 13, lng: 100, distanceKm: 9000, score: 1000 }, { lat: 34, lng: -118, distanceKm: 12000, score: 2000 }] },
           },
         },
       },
@@ -351,6 +367,20 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
+  test('the phone map fills its height even with pins round the world, and can\'t be zoomed out past that', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/c/WLD22')
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Map', exact: true }).click()
+    const map = await page.getByTestId('map').boundingBox()
+    const fill = Math.log2(map.height / 256)
+    await expect.poll(() => page.evaluate(() => window.testMap.getZoom())).toBeGreaterThanOrEqual(fill)
+    expect(await page.evaluate(() => window.testMap.minZoom)).toBeGreaterThanOrEqual(fill)
+    expect(await page.evaluate(() => window.testMaps.animated ?? [])).toEqual([])
+    // Back on a wide screen the whole world fits again.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect.poll(() => page.evaluate(() => window.testMap.minZoom)).toBe(1)
+  })
+
   test('a tablet has no Leaderboard / Map switch: the map is always behind', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')
@@ -372,6 +402,46 @@ test.describe('the leaderboard on a phone', () => {
       expect(Math.abs((badges.left + badges.right) / 2 - (heading.x + heading.width / 2))).toBeLessThan(2)
     })
   }
+
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['a wide screen', { width: 1440, height: 900 }]]) {
+    test(`${size}: Back to menu has room above it, clear of Share this challenge`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      const share = await page.getByText('Share this challenge').boundingBox()
+      const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+      expect(back.y - (share.y + share.height)).toBeGreaterThanOrEqual(12)
+    })
+  }
+
+  test('on a phone Back to menu sits a third of the way down the room below the list', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/c/LNG22')
+    const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+    // A third of the way down the room between Share this challenge and the screen's bottom.
+    const share = await page.getByText('Share this challenge').boundingBox()
+    const above = back.y - (share.y + share.height)
+    const below = 844 - (back.y + back.height)
+    expect(Math.abs(below - 2 * above)).toBeLessThanOrEqual(4)
+    expect(above).toBeGreaterThan(40)
+    // The switch stays at the top, where it is on the Map view too, with room under it,
+    // and the info button beside it.
+    const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
+    const name = await page.getByText('Sunday Smackdown').boundingBox()
+    expect(toggle.y).toBeLessThanOrEqual(16)
+    expect(name.y - (toggle.y + toggle.height)).toBeGreaterThanOrEqual(28)
+    expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(40)
+    const info = await page.getByRole('button', { name: 'How scoring works' }).boundingBox()
+    expect(Math.abs(info.y + info.height / 2 - (toggle.y + toggle.height / 2))).toBeLessThanOrEqual(2)
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Map', exact: true }).click()
+    const onMap = await page.getByRole('group', { name: 'Show' }).boundingBox()
+    // On the Map view too, the round tabs have room above and below them.
+    const tabs = await page.getByRole('tablist', { name: 'Leaderboard for' }).boundingBox()
+    const mapBox = await page.getByTestId('map').boundingBox()
+    expect(tabs.y - (onMap.y + onMap.height)).toBeGreaterThanOrEqual(14)
+    expect(mapBox.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12)
+    expect(onMap.y).toBeCloseTo(toggle.y, 0)
+    expect(onMap.x).toBeCloseTo(toggle.x, 0)
+  })
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
@@ -413,6 +483,7 @@ test.describe('the leaderboard on a phone', () => {
       await expectFits(page)
       await expect(page.getByRole('row').first()).toContainText('4,999')
       await expect(page.getByRole('row').first()).toBeInViewport({ ratio: 1 })
+
     })
   }
 })

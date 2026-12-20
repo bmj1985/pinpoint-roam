@@ -97,7 +97,7 @@ async function draw() {
         keep(await addGuessLine(m, guess, answer))
       }
     }
-    if (s.active && turn === drawing && points.length) await fitTo(m, points, { padding: padding() })
+    if (s.active && turn === drawing && points.length) await fitTo(m, points, { padding: padding(), fillHeight: phoneMap.value })
     return
   }
   const loc = ch.locations[tab]
@@ -113,14 +113,16 @@ async function draw() {
     keep(await addMarker(m, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
     keep(await addGuessLine(m, guess, answer))
   }
-  if (s.active && turn === drawing) await fitTo(m, points, { padding: padding() })
+  if (s.active && turn === drawing) await fitTo(m, points, { padding: padding(), fillHeight: phoneMap.value })
 }
 
 async function showMap() {
   if (session || !el.value) return
   // Top right, with the Map / Satellite switch to its left.
   // No Street View figure on the phone map: the screen is too small to explore from.
-  session = await takeMap(el.value, phoneMap.value ? {} : explore('RIGHT_TOP'))
+  // The phone map is tall: it never zooms out so far that grey shows above and below the world.
+  const fillZoom = Math.ceil(Math.log2(el.value.clientHeight / 256) * 100) / 100
+  session = await takeMap(el.value, phoneMap.value ? { minZoom: Math.max(1, fillZoom) } : explore('RIGHT_TOP'))
   session.watchStreetView((open) => (exploring.value = open))
   map = session.map
   if (session.active) mapType.value?.apply()
@@ -149,7 +151,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 <template>
   <!-- A phone's map: full screen between the tabs and a key of whose pin is whose. -->
   <div v-if="phoneMap" class="flex h-full flex-col bg-paper">
-    <div class="flex flex-none flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+    <div class="flex flex-none flex-col gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
       <PhoneViewSwitch v-model="phoneView" />
       <RoundTabs v-model="shownRound" :rounds="ch.locations.length" />
     </div>
@@ -168,7 +170,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       </span>
     </div>
   </div>
-  <div v-else :class="withMap ? ui.result : 'h-full overflow-y-auto bg-paper'">
+  <div v-else :class="withMap ? ui.result : 'h-full bg-paper'">
     <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
     <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" :get-card="() => card" />
     <section
@@ -177,11 +179,20 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       :class="
         withMap
           ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']
-          : 'relative mx-auto w-full max-w-[460px] px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center'
+          : 'relative mx-auto flex h-full w-full max-w-[460px] flex-col overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
-      <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" class="mb-2" />
-      <ScoringInfo :settings="ch.settings" family />
+      <!-- On a phone the info button sits beside the Leaderboard / Map switch, which stays where the Map view has it. -->
+      <div
+        :class="
+          withMap
+            ? 'contents'
+            : 'relative mb-8 min-h-9 [&>button]:top-0.5 [&>button]:right-0'
+        "
+      >
+        <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
+        <ScoringInfo :settings="ch.settings" family />
+      </div>
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
@@ -245,9 +256,23 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <div :class="ui.row">
+      <!--
+        On a phone the room a short list leaves is shared 1:2 above the button
+        and below it, so the button sits a third of the way down the room
+        below the list (the first spacer's starting size makes up for the
+        bar's own padding). With a long list there's no room left: it's pinned to the
+        bottom, off the edge and clear of the browser's toolbar and the home bar.
+      -->
+      <div v-if="!withMap" class="flex-[1_1_16px]"></div>
+      <div
+        :class="[
+          ui.row,
+          withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
+        ]"
+      >
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
+      <div v-if="!withMap" class="flex-[2_1_0px]"></div>
     </section>
   </div>
 </template>

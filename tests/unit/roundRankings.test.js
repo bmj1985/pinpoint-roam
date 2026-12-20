@@ -84,3 +84,4 @@ describe('round ranking', () => {
     expect(roundRanking(zeros, 0).map((p) => p.winner)).toEqual([false, false])
   })
 })
+

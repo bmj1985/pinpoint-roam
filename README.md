@@ -90,6 +90,7 @@ Setup:
 - `npm run dev` starts the dev server with hot reload.
 - `npm run build` creates a production build in `dist/`.
 - `npm run preview` serves the production build locally.
+- `node scripts/build-borders.mjs <folder>` rebuilds `public/geo/borders/`, the exact country borders a photo near a land border is checked against, so a round picked in Monaco or Laos doesn't land in France or Thailand. The steps to download the source (geoBoundaries CGAZ, about 100 MB zipped) are at the top of the script.
 - `node scripts/build-coverage.mjs` rebuilds `public/geo/coverage.json`, the coverage map Move around rounds draw their random points from: which squares of each Street View country have Google's own photos. It makes about 56,000 Street View metadata requests (free, and they count against no quota) with a separate key that allows only the **Street View Static API**, given as `STREET_VIEW_KEY=... node scripts/build-coverage.mjs`. Keep that key out of `.env` and out of git. `--dry-run` only counts the squares. A stopped run carries on from `.coverage-cache.json`. Without the file the game picks points anywhere in a country, as before.
 - `npm test` runs the unit tests (`tests/unit`) of everything in `src/lib` and `src/stores`: scoring, picking places, addresses, saved games, challenges, the admin numbers, and the hosting and database settings. Run it after every change. `npm run test:coverage` also shows which lines they miss.
 - `npm run test:e2e` goes through every screen in your installed Chrome (`tests/e2e`), phone sizes included. `npm run test:all` runs both.
@@ -98,3 +99,5 @@ Setup:
 ## Credits
 
 Country shapes on the guess map, used to grey out countries without Street View, come from [Natural Earth](https://www.naturalearthdata.com/) (public domain), via the [world-atlas](https://github.com/topojson/world-atlas) package (ISC licence).
+
+The exact borders used to check which country a photo is in come from [geoBoundaries](https://www.geoboundaries.org/) CGAZ (Runfola et al., 2020, CC BY 4.0).

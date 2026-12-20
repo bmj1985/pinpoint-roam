@@ -1,6 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { randomPointIn } from './regions'
-import { belongsTo, loadPickArea, onLandOf, pickPlace, randomPointInPlace, searchRadiusM } from './pickAreas'
+import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 
@@ -9,6 +9,9 @@ const MAX_ATTEMPTS = 48
 // a country with patchy coverage still comes up as often as the rest: switching
 // after a few misses would quietly skip it.
 const TRIES_PER_PLACE = 16
+// Random points drawn in a place, looking for one inside its exact borders:
+// only 3% of points in Monaco's rough outline are in Monaco.
+const POINT_TRIES = 200
 // Old-style search radius, for when the outlines can't be loaded.
 const FALLBACK_RADIUS_M = 50_000
 
@@ -80,8 +83,24 @@ export async function createSearch(regionKey, movement) {
     return { pano: data.location.pano, lat: latLng.lat(), lng: latLng.lng(), links, description: data.location.description ?? '' }
   }
 
+  /**
+   * A random point in the place: near a land border, one inside its exact
+   * borders, so Google isn't asked about the country next door (the rough
+   * outlines put most of Monaco in France). Checked here, for free. Null if
+   * none turns up.
+   */
+  async function randomPoint(place) {
+    for (let i = 0; i < POINT_TRIES; i++) {
+      const point = randomPointInPlace(place)
+      await prepareBorders(area, place, point)
+      if (within(area, place, point)) return point
+    }
+    return null
+  }
+
   async function tryIn(place) {
-    const location = place ? randomPointInPlace(place) : randomPointIn(regionKey)
+    const location = place ? await randomPoint(place) : randomPointIn(regionKey)
+    if (!location) return null
     const radius = place ? searchRadiusM(place) : FALLBACK_RADIUS_M
     let data
     try {
@@ -107,12 +126,17 @@ export async function createSearch(regionKey, movement) {
     // (one landed in the Indian Ocean for an Africa game), so skip those.
     if (spherical.computeDistanceBetween(location, latLng) > radius * 1.2) return null
     let spot = asStep(data)
-    const inPlace = (pano) => !place || (standingStill ? onLandOf : belongsTo)(area, place, pano)
-    if (!inPlace(spot)) return null
+    // In the country picked, by its exact borders near a land border.
+    const inPlace = async (pano) => {
+      if (!place) return true
+      await prepareBorders(area, place, pano)
+      return (standingStill ? onLandOf : belongsTo)(area, place, pano)
+    }
+    if (!(await inPlace(spot))) return null
     if (!standingStill) {
       // Somewhere to go: not a short, cut-off section of a few photos, though a longer one just across a gap will do.
       spot = await findStretch(spot, lookUp, nearby)
-      if (!spot || !inPlace(spot)) return null
+      if (!spot || !(await inPlace(spot))) return null
     }
     return { panoId: spot.pano, lat: spot.lat, lng: spot.lng, description: spot.description }
   }

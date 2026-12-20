@@ -150,3 +150,18 @@ describe('finding a place for a round', () => {
     expect(google.getPanorama.mock.calls[0][0].radius).toBe(50_000)
   })
 })
+
+describe('the random point', () => {
+  // Natural Earth draws Monaco about four times too big, mostly over France: a 5,000-round
+  // test found only 12 of 60 Monaco picks, the rest landing in France. Points are drawn
+  // inside the exact borders, so Google is asked about Monaco itself.
+  test('is drawn inside a small country\'s exact borders', async () => {
+    const { area, tryIn } = await createSearch('europe', 'move')
+    const monaco = area.places.find((p) => p.name === 'Monaco')
+    const asked = []
+    google.getPanorama = answering((request) => (asked.push(request.location), photo(request.location)))
+    for (let i = 0; i < 20; i++) await tryIn(monaco)
+    expect(asked.length).toBeGreaterThan(10)
+    expect(asked.filter(({ lat, lng }) => !(lat > 43.724 && lat < 43.752 && lng > 7.408 && lng < 7.44))).toEqual([])
+  })
+})

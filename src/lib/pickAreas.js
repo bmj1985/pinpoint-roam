@@ -45,7 +45,7 @@ export const PICK_AREAS = {
       'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
       'Ukraine', 'Russia', 'Kosovo', 'Turkey',
       'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
-      'Guernsey', 'Åland',
+      'Åland',
     ]),
   },
   asia: {
@@ -64,7 +64,7 @@ export const PICK_AREAS = {
     clip: [-36, -26, 38, 60],
     names: new Set([
       'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
-      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'Madagascar', 'France',
+      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'France',
     ]),
     // Mostly outside the region, so the guess map keeps France itself grey.
     shadeGrey: new Set(['France']),
@@ -84,14 +84,17 @@ export function pickAreaConfig(regionKey, movement) {
 }
 
 /** Rings come as whole hundredths of a degree: a start point, then steps. */
-export function decodeRing(flat) {
+export const decodeRing = (flat) => decodeScaledRing(flat, 100)
+
+/** A ring in whole 1/scale degrees: a start point, then steps. */
+export function decodeScaledRing(flat, scale) {
   const ring = []
   let x = 0
   let y = 0
   for (let i = 0; i < flat.length; i += 2) {
     x += flat[i]
     y += flat[i + 1]
-    ring.push([x / 100, y / 100])
+    ring.push([x / scale, y / scale])
   }
   return ring
 }
@@ -206,6 +209,88 @@ function loadCoverage() {
   return coverageFile
 }
 
+let bordersIndex
+const borderTiles = {}
+
+/** The index of the exact borders (see scripts/build-borders.mjs): the countries in them, and which tiles exist. */
+function loadBordersIndex() {
+  bordersIndex ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/borders/index.json`).then((res) =>
+    res.ok ? res.json().then((index) => ({ ...index, countries: new Set(index.countries), tiles: new Set(index.tiles) })) : null,
+  )
+  bordersIndex.catch(() => (bordersIndex = undefined))
+  return bordersIndex
+}
+
+const tileKey = ({ lat, lng }, size) => `t${Math.floor(lat / size) * size}_${Math.floor(lng / size) * size}`
+
+/** One tile of exact borders: each country's part of it, as a place. A tile with no land border is empty. */
+function loadTile(key, { scale, tiles }) {
+  if (!tiles.has(key)) return Promise.resolve({})
+  borderTiles[key] ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/borders/${key}.json`).then((res) => {
+    if (!res.ok) throw new Error(`Could not load the borders in ${key}`)
+    return res.json().then((tile) =>
+      Object.fromEntries(Object.entries(tile).map(([name, polygons]) =>
+        [name, makePlace(name, polygons.map((p) => p.map((r) => decodeScaledRing(r, scale))))])),
+    )
+  })
+  borderTiles[key].catch(() => delete borderTiles[key])
+  return borderTiles[key]
+}
+
+/** How near a land border (by the rough outlines) a photo has to be for the exact borders to be fetched, in km. */
+export const BORDER_ZONE_KM = 10
+
+const PROBES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]
+const probesAround = ({ lat, lng }, km) => {
+  const dLat = km / 111
+  const dLng = dLat / Math.max(0.1, Math.cos(lat * RAD))
+  return PROBES.map(([y, x]) => ({ lat: lat + y * dLat, lng: lng + x * dLng }))
+}
+
+/**
+ * Gets a photo's country checks ready: near a land border, fetches the tiles
+ * of exact borders around it, so belongsTo and onLandOf use them there. Deep
+ * inside the place picked, the rough outlines will do and nothing is fetched.
+ * Only for regions of countries; if the borders can't be fetched, the rough
+ * outlines are used.
+ */
+export async function prepareBorders(area, place, position) {
+  if (area.config.file !== 'countries') return
+  const zone = probesAround(position, BORDER_ZONE_KM)
+  const deep = zone.every((p) => contains(place, p)) && !area.others.some((o) => o.name !== place.name && zone.some((p) => contains(o, p)))
+  if (deep) return
+  const index = await loadBordersIndex().catch(() => null)
+  if (!index) return
+  // The tiles of the photo and of the points onLandOf tries around it.
+  const keys = [...new Set(probesAround(position, COAST_KM).map((p) => tileKey(p, index.tile)))]
+  const loaded = await Promise.all(keys.map((key) => loadTile(key, index).then((tile) => [key, tile], () => null)))
+  area.borders ??= {
+    tile: index.tile,
+    tiles: new Map(),
+    has: (name) => index.countries.has(name),
+    // geoBoundaries counts a few places as part of a bigger country (Hong Kong and Macao in
+    // China, Northern Cyprus in Cyprus): their own rough outlines, and a little off them, stay theirs.
+    unlisted: area.others.filter((o) => !index.countries.has(o.name)),
+  }
+  for (const entry of loaded) if (entry) area.borders.tiles.set(...entry)
+}
+
+/**
+ * Whether a point is inside a place: by the exact borders, where its tile has
+ * been fetched (see prepareBorders), else by the rough outline. Stricter than
+ * belongsTo, which also takes a coast just off every outline.
+ */
+export function within(area, place, position) {
+  const borders = area.borders
+  const tile = borders?.has(place.name) && borders.tiles.get(tileKey(position, borders.tile))
+  if (!tile) return contains(place, position)
+  if (!tile[place.name] || !contains(tile[place.name], position)) return false
+  return !borders.unlisted.some((c) => c.name !== place.name && nearOutline(c, position))
+}
+
+/** Whether a point is in a place or within a few km of its outline. */
+const nearOutline = (place, position) => probesAround(position, COAST_KM).some((p) => contains(place, p))
+
 const regions = {}
 
 /**
@@ -307,15 +392,16 @@ export function randomPointInPlace(place) {
 /** How far to look for a pano around a point in this place, in metres. */
 export const searchRadiusM = (place) => Math.min(100, Math.max(5, Math.sqrt(place.area) / 4)) * 1000
 
+
 /**
  * Whether a pano belongs to the chosen place: inside its outline or, since the
  * outlines are simplified, off any outline (a coastline) but still in the
  * region and inside no other place.
  */
 export function belongsTo(area, place, position) {
-  if (contains(place, position)) return true
+  if (within(area, place, position)) return true
   if (area.config.clip && !inBox(area.config.clip, position.lng, position.lat)) return false
-  return !area.others.some((o) => o.name !== place.name && contains(o, position))
+  return !area.others.some((o) => o.name !== place.name && within(area, o, position))
 }
 
 const COAST_KM = 3
@@ -325,11 +411,11 @@ const COAST_KM = 3
  * inside the place's outline, or within a few km of it and in no other place.
  */
 export function onLandOf(area, place, position) {
-  if (contains(place, position)) return true
+  if (within(area, place, position)) return true
   if (!belongsTo(area, place, position)) return false
   const dLat = COAST_KM / 111
   const dLng = dLat / Math.max(0.1, Math.cos(position.lat * RAD))
   return [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]].some(([y, x]) =>
-    contains(place, { lat: position.lat + y * dLat, lng: position.lng + x * dLng }),
+    within(area, place, { lat: position.lat + y * dLat, lng: position.lng + x * dLng }),
   )
 }

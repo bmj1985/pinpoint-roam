@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
 import { addMarker, addGuessLine, fitTo, COLORS, explore } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
@@ -11,7 +11,10 @@ import ScoringInfo from '../ScoringInfo.vue'
 import SpeedScore from '../SpeedScore.vue'
 import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
+import { compact } from '../../lib/compact'
 import PlayerBadge from '../account/PlayerBadge.vue'
+import RoundTabs from './RoundTabs.vue'
+import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
 
@@ -21,6 +24,14 @@ const card = ref(null)
 /** Whether Street View is open over the map: the card and buttons step aside. */
 const exploring = ref(false)
 const mapType = ref(null)
+/**
+ * Phones show the leaderboard and the map one at a time: behind the card,
+ * the pins were hidden and the map couldn't be panned. The map (and its
+ * Google load) only comes when asked for.
+ */
+const phoneView = ref('board')
+const phoneMap = computed(() => compact.value && phoneView.value === 'map')
+const withMap = computed(() => !compact.value || phoneMap.value)
 let session
 const getMap = () => (session?.active ? session.map : null)
 /** The tab picked: a round's index, or FINAL. The leaderboard opens on Final. */
@@ -28,9 +39,6 @@ const FINAL = -1
 const shownRound = ref(FINAL)
 let map
 let drawn = []
-const tabLook = 'min-w-11 rounded-full border px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold'
-const tabOn = 'border-brand bg-brand text-white'
-const tabOff = 'border-[#d1d5db] bg-white'
 
 const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
 const rows = computed(() =>
@@ -40,8 +48,18 @@ const showsFinal = computed(() => shownRound.value === FINAL)
 /** 🏆 for the winners: the best total on Final, the best score in a round. */
 const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
-/** Where the map's points can go: clear of the leaderboard card. */
-const padding = () => mapPadding(card.value?.getBoundingClientRect(), el.value.getBoundingClientRect())
+/** Where the map's points can go: clear of the leaderboard card, if it's over the map. */
+const padding = () => mapPadding(phoneMap.value ? null : card.value?.getBoundingClientRect(), el.value.getBoundingClientRect())
+
+/** On the phone map, whose pin is whose: on Final yours and each round's winner, on a round everyone who guessed. */
+const pinKey = computed(() => {
+  if (!showsFinal.value) return rows.value.filter((p) => p.round && !p.round.timedOut)
+  const seen = new Map()
+  for (const { guesses } of finalMapPins(ch.standings, ch.locations, ch.uid)) {
+    for (const g of guesses) if (!seen.has(g.id)) seen.set(g.id, ch.standings.find((p) => p.id === g.id) ?? g)
+  }
+  return [...seen.values()]
+})
 
 /** What a pin's tooltip says about a guess on the Final map. */
 function guessTitle(round, g) {
@@ -57,66 +75,111 @@ function guessTitle(round, g) {
 let drawing = 0
 const hide = (o) => (o.setMap ? o.setMap(null) : (o.map = null))
 async function draw() {
-  if (!map || !session.active) return
+  const s = session
+  const m = map
+  if (!m || !s?.active) return
   const turn = ++drawing
   drawn.forEach(hide)
   drawn = []
   const tab = shownRound.value
   // A newer draw (another tab picked) takes over: drop what this one still makes.
-  const keep = (o) => (turn === drawing ? drawn.push(session.keep(o)) : hide(o))
+  const keep = (o) => (turn === drawing ? drawn.push(s.keep(o)) : hide(o))
   if (tab === FINAL) {
     const points = []
     for (const { label, answer, guesses } of finalMapPins(ch.standings, ch.locations, ch.uid)) {
       points.push(answer)
-      keep(await addMarker(map, answer, { color: COLORS.answer, label, title: `Round ${label}` }))
+      keep(await addMarker(m, answer, { color: COLORS.answer, label, title: `Round ${label}` }))
       for (const g of guesses) {
         const guess = { lat: g.lat, lng: g.lng }
         points.push(guess)
-        keep(await addMarker(map, guess, { color: g.color, label: (g.name || '?').slice(0, 1).toUpperCase(), title: guessTitle(label, g) }))
-        keep(await addGuessLine(map, guess, answer))
+        keep(await addMarker(m, guess, { color: g.color, label: (g.name || '?').slice(0, 1).toUpperCase(), title: guessTitle(label, g) }))
+        keep(await addGuessLine(m, guess, answer))
       }
     }
-    if (session.active && turn === drawing && points.length) await fitTo(map, points, { padding: padding() })
+    if (s.active && turn === drawing && points.length) await fitTo(m, points, { padding: padding() })
     return
   }
   const loc = ch.locations[tab]
   if (!loc) return
   const answer = { lat: loc.lat, lng: loc.lng }
   const points = [answer]
-  keep(await addMarker(map, answer, { color: COLORS.answer, title: `Round ${tab + 1}` }))
+  keep(await addMarker(m, answer, { color: COLORS.answer, title: `Round ${tab + 1}` }))
   for (const p of ch.standings) {
     const g = p.rounds[tab]
     if (!g || g.timedOut) continue
     const guess = { lat: g.lat, lng: g.lng }
     points.push(guess)
-    keep(await addMarker(map, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
-    keep(await addGuessLine(map, guess, answer))
+    keep(await addMarker(m, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
+    keep(await addGuessLine(m, guess, answer))
   }
-  if (session.active && turn === drawing) await fitTo(map, points, { padding: padding() })
+  if (s.active && turn === drawing) await fitTo(m, points, { padding: padding() })
 }
 
-onMounted(async () => {
+async function showMap() {
+  if (session || !el.value) return
   // Top right, with the Map / Satellite switch to its left.
-  session = await takeMap(el.value, explore('RIGHT_TOP'))
+  // No Street View figure on the phone map: the screen is too small to explore from.
+  session = await takeMap(el.value, phoneMap.value ? {} : explore('RIGHT_TOP'))
   session.watchStreetView((open) => (exploring.value = open))
   map = session.map
   if (session.active) mapType.value?.apply()
   await draw()
+}
+function hideMap() {
+  session?.release()
+  session = map = null
+  drawn = []
+  exploring.value = false
+}
+onMounted(() => withMap.value && showMap())
+onBeforeUnmount(hideMap)
+// Switching to or from the phone map, or resizing past a phone's size,
+// moves the map to its new place, or lets it go.
+watch([withMap, phoneMap], async () => {
+  hideMap()
+  if (!withMap.value) return
+  await nextTick()
+  await showMap()
 })
-onBeforeUnmount(() => session?.release())
 // Live: redraw when another player finishes or a different round is picked.
 watch(() => [shownRound.value, ch.standings.length], draw)
 </script>
 
 <template>
-  <div :class="ui.result">
-    <div ref="el" :class="ui.resultMap"></div>
-    <MapTypeSwitch v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" />
+  <!-- A phone's map: full screen between the tabs and a key of whose pin is whose. -->
+  <div v-if="phoneMap" class="flex h-full flex-col bg-paper">
+    <div class="flex flex-none flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+      <PhoneViewSwitch v-model="phoneView" />
+      <RoundTabs v-model="shownRound" :rounds="ch.locations.length" />
+    </div>
+    <div class="relative min-h-0 flex-1">
+      <div ref="el" class="absolute inset-0"></div>
+      <MapTypeSwitch ref="mapType" initial="hybrid" :get-map="getMap" />
+    </div>
+    <div
+      data-testid="pin-key"
+      class="flex flex-none flex-wrap justify-center gap-x-3 gap-y-1 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[0.85rem]"
+    >
+      <span class="inline-flex items-center gap-1"><span :class="[ui.dot, 'flex-none']" :style="{ background: COLORS.answer }"></span>Answer</span>
+      <span v-for="p in pinKey" :key="p.id" class="inline-flex min-w-0 items-center gap-1">
+        <span :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
+        <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+      </span>
+    </div>
+  </div>
+  <div v-else :class="withMap ? ui.result : 'h-full overflow-y-auto bg-paper'">
+    <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
+    <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" />
     <section
       v-show="!exploring"
       ref="card"
-      :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']"
+      :class="
+        withMap
+          ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']
+          : 'relative mx-auto w-full max-w-[460px] px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center'
+      "
     >
+      <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" class="mb-2" />
       <ScoringInfo :settings="ch.settings" family />
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
@@ -129,22 +192,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </template>
       </p>
 
-      <div v-if="ch.standings.length" role="tablist" aria-label="Leaderboard for" class="mt-1 flex flex-wrap justify-center gap-1">
-        <button
-          v-for="(_, i) in ch.locations"
-          :key="i"
-          role="tab"
-          :aria-selected="shownRound === i"
-          :title="`Round ${i + 1}`"
-          :class="[tabLook, shownRound === i ? tabOn : tabOff]"
-          @click="shownRound = i"
-        >
-          R{{ i + 1 }}
-        </button>
-        <button role="tab" :aria-selected="showsFinal" :class="[tabLook, showsFinal ? tabOn : tabOff]" @click="shownRound = FINAL">
-          Final
-        </button>
-      </div>
+      <RoundTabs v-if="ch.standings.length" v-model="shownRound" :rounds="ch.locations.length" class="mt-1" />
 
       <table v-if="ch.standings.length" :class="ui.table">
         <tr
@@ -152,13 +200,19 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           :key="p.id"
           :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner }"
         >
-          <td :class="[ui.td, 'w-9 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
-          <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
+          <td :class="[ui.td, 'w-7 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+          <!-- Takes the room the numbers leave: a long name shortens, beside its dot. -->
+          <td :class="[ui.td, 'w-full max-w-0']">
+            <span class="flex min-w-0 items-center gap-1">
+              <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
+              <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+            </span>
+          </td>
           <template v-if="showsFinal">
             <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
           </template>
           <template v-else>
-            <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
+            <td data-testid="distance" :class="[ui.muted, ui.small, 'py-1 pr-2 pl-1 text-right whitespace-nowrap']">
               <template v-if="!p.round">didn't play</template>
               <template v-else-if="p.round.timedOut">timed out</template>
               <template v-else>{{ formatDistance(p.round.distanceKm ?? 0) }}</template>
@@ -166,7 +220,8 @@ watch(() => [shownRound.value, ch.standings.length], draw)
             </td>
             <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
               {{ p.score == null ? '—' : p.score.toLocaleString() }}
-              <span :class="[ui.muted, ui.small, 'font-normal']">({{ ordinal(p.finalPlace) }})</span>
+              <!-- On a small phone the final place goes under the score, to leave names room. -->
+              <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block']">({{ ordinal(p.finalPlace) }})</span>
             </td>
           </template>
         </tr>

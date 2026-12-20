@@ -69,7 +69,8 @@ test('the challenge leaderboard offers the figure', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Final' })).toBeVisible()
 })
 
-for (const [name, viewport] of [['a wide screen', { width: 1440, height: 900 }], ['a small phone', { width: 320, height: 568 }]]) {
+// Phones show the leaderboard without a map: see challenges.spec.js.
+for (const [name, viewport] of [['a wide screen', { width: 1440, height: 900 }], ['a tablet', { width: 768, height: 1024 }]]) {
   test(`on ${name} the Map / Satellite switch leaves Google's top right corner free for the figure`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await page.goto('/c/DNE22')

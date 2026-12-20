@@ -97,7 +97,8 @@ test.describe('challenge leaderboard', () => {
     expect(await animated(page)).toEqual([])
   })
 
-  for (const [name, viewport] of [['a wide screen', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }], ['a small phone', { width: 320, height: 568 }]]) {
+  // On a phone the leaderboard has no map, so no switch: see challenges.spec.js.
+  for (const [name, viewport] of [['a wide screen', { width: 1440, height: 900 }], ['a tablet', { width: 768, height: 1024 }]]) {
     test(`on ${name} it's on top and leaves the card's buttons free`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/c/DNE22')
@@ -134,11 +135,14 @@ test.describe('a long leaderboard on a small phone', () => {
     } } },
   })
 
-  test('the card stops below the switch, so the switch never covers it', async ({ page }) => {
+  test('the page scrolls to every player and the buttons below them', async ({ page }) => {
     await page.goto('/c/LNG22')
     await expect(page.getByRole('row')).toHaveCount(15)
-    const toggle = await page.getByRole('group', { name: 'Map type' }).boundingBox()
-    const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
-    expect(card.y).toBeGreaterThanOrEqual(toggle.y + toggle.height)
+    await expect(page.getByRole('group', { name: 'Map type' })).toHaveCount(0)
+    await page.getByRole('row').last().scrollIntoViewIfNeeded()
+    await expect(page.getByRole('row').last()).toBeInViewport({ ratio: 1 })
+    await button(page, 'Back to menu').scrollIntoViewIfNeeded()
+    await expect(button(page, 'Back to menu')).toBeInViewport({ ratio: 1 })
+    await expectFits(page)
   })
 })

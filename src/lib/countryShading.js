@@ -75,6 +75,10 @@ const GREY = {
 const CLEAR = { fillColor: '#ffffff', fillOpacity: 0.01, strokeOpacity: 0 }
 // Google leaves Western Sahara's coast out of every country, while our
 // outlines put it in Morocco: drawn and named as Western Sahara instead.
+// Kashmir is striped on Google's map and in no Google country: the parts
+// Pakistan and China hold, traced from that map (scripts/trace-kashmir.py),
+// are drawn grey when their country is, as [lng, lat] rings.
+const loadKashmir = () => import('./kashmirAreas.json').then((m) => m.default)
 const W_SAHARA_COAST = { name: 'W. Sahara', from: 'Morocco', box: [20.7, -17.2, 27.67, -8.6] }
 // Places our outlines keep apart that Google draws inside another country:
 // they follow that country's grey, so aren't drawn on their own.
@@ -117,6 +121,10 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
       const coast = makePlace(W_SAHARA_COAST.name, moroccoGrey.parts.map((p) => p.rings), W_SAHARA_COAST.box)
       if (coast.parts.length) missing.unshift(coast)
     }
+    const kashmir = await loadKashmir()
+    for (const [name, rings] of Object.entries(kashmir))
+      if (ours.some((place) => place.name === name)) missing.push(makePlace(name, rings.map((ring) => [ring])))
+    if (!stillWanted()) return null
     const Polygon = globalThis.google?.maps?.Polygon
     const polygons = Polygon
       ? missing.flatMap((place) =>

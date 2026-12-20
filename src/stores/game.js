@@ -17,7 +17,7 @@ export const useGameStore = defineStore('game', () => {
   /** Names the game in the address bar and in this browser's storage. */
   const code = ref('')
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 0, speed: false, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
+  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)

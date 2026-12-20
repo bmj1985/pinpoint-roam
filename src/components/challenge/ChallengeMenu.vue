@@ -1,9 +1,10 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { gameHint, SCORING_VERSION } from '../../lib/geo'
-import { MOVE, MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from '../../lib/movement'
+import { challengeWindows, formatHours, formLimit, MOVE, MOVEMENTS, speedCounts, useUsualTimeLimit } from '../../lib/movement'
+import TimeLimitField from '../TimeLimitField.vue'
 import { ui } from '../../lib/ui'
 import { NAME_LENGTH } from '../../lib/openChallenges'
 import { currentUser } from '../../lib/firebase'
@@ -12,11 +13,20 @@ import ScoringField from '../ScoringField.vue'
 import OpenChallenges from './OpenChallenges.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, timeLimit: 120, speed: false, window: 24, customDays: 2 })
+const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, noLimit: false, minutes: 5, speed: false, window: 24, customDays: 2 })
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
 useUsualTimeLimit(form)
-defineExpose({ form }) // the start card's scoring info follows these settings
+/** The form as challenge settings, with the time limit in seconds. */
+const settings = computed(() => ({ region: form.region, movement: form.movement, rounds: Number(form.rounds), timeLimit: formLimit(form), speed: form.speed }))
+/** Only the "Open for" times long enough to play every round; a choice that becomes too short moves up to the shortest that fits. */
+const windows = computed(() => challengeWindows(settings.value.rounds, settings.value.timeLimit))
+watch(windows, (fits) => {
+  if (form.window !== 'custom' && !fits.includes(Number(form.window))) form.window = fits[0] ?? 'custom'
+})
+defineExpose({ settings }) // the start card's scoring info follows these settings
+/** The shortest a challenge can be open, in minutes: one person playing every round at the full limit. */
+const minimumOpen = computed(() => (settings.value.rounds * settings.value.timeLimit) / 60)
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
 function create() {
@@ -24,9 +34,9 @@ function create() {
     name: form.name,
     region: form.region,
     movement: form.movement,
-    rounds: Number(form.rounds),
-    timeLimit: Number(form.timeLimit),
-    speed: speedCounts(form),
+    rounds: settings.value.rounds,
+    timeLimit: settings.value.timeLimit,
+    speed: speedCounts(settings.value),
     windowHours: form.window === 'custom' ? Number(form.customDays) * 24 : Number(form.window),
   })
 }
@@ -65,7 +75,7 @@ function create() {
       </div>
     </details>
 
-    <fieldset :class="[ui.box, 'sm:grid-cols-2']">
+    <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
       <label :class="[ui.label, 'sm:col-span-2']">
         <span>Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span>
@@ -90,16 +100,9 @@ function create() {
         </select>
       </label>
       <label :class="ui.label">
-        Time per round
-        <select v-model="form.timeLimit" :class="ui.input">
-          <option v-for="t in TIME_LIMITS" :key="t.seconds" :value="t.seconds">{{ t.label }}</option>
-        </select>
-      </label>
-      <ScoringField v-if="Number(form.timeLimit)" v-model="form.speed" />
-      <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
-          <option v-for="h in [1, 3, 6, 12, 24]" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
+          <option v-for="h in windows" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
           <option value="custom">Custom…</option>
         </select>
       </label>
@@ -109,8 +112,13 @@ function create() {
           <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">{{ d }} days</option>
         </select>
       </label>
+      <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="sm:col-span-2" />
+      <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
+      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
+        Open for at least {{ formatHours(minimumOpen) }}, so everyone can play every round.
+      </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        {{ gameHint({ ...form, scoring: SCORING_VERSION }) }}
+        {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
         While it's open, anyone signed in can see and join it here.
       </p>
       <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>

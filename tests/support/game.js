@@ -58,12 +58,22 @@ export const database = (page) => page.evaluate(() => JSON.parse(sessionStorage.
 /** A setting's dropdown, by the words in front of it. */
 export const field = (page, name) => page.locator('label', { hasText: new RegExp(`^\\s*${name}`) }).locator('select')
 
+/** The "Time per round" box, in minutes, and the "No limit" switch beside it. */
+export const minutesBox = (page) => page.getByRole('spinbutton', { name: 'Minutes per round' })
+export const noLimit = (page) => page.getByRole('checkbox', { name: 'No limit' })
+
+/** Sets the time per round: a number of minutes, or '' for no limit. */
+export async function setMinutes(page, minutes) {
+  await noLimit(page).setChecked(!minutes)
+  if (minutes) await minutesBox(page).fill(String(minutes))
+}
+
 /** Starts a single player game from the start screen. */
-export async function startGame(page, { rounds = '3', time = 'No limit', movement, scoring, region } = {}) {
+export async function startGame(page, { rounds = '3', minutes = '', movement, scoring, region } = {}) {
   if (region) await field(page, 'Region').selectOption(region)
   if (movement) await field(page, 'Movement').selectOption(movement)
   await field(page, 'Rounds').selectOption(rounds)
-  await field(page, 'Time per round').selectOption(time)
+  await setMinutes(page, minutes)
   if (scoring) await field(page, 'Scoring').selectOption(scoring)
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByTestId('street-view')).toBeVisible()
@@ -97,6 +107,6 @@ export const pano = (page) => page.getByTestId('street-view').getAttribute('data
 /** What the round's clock shows, in seconds. */
 export async function clock(page) {
   const text = await page.locator('header', { hasText: '⏱' }).innerText()
-  const [, minutes, seconds] = text.match(/⏱\s*(\d+):(\d+)/)
-  return minutes * 60 + Number(seconds)
+  const parts = text.match(/⏱\s*([\d:]+)/)[1].split(':').map(Number)
+  return parts.reduce((total, n) => total * 60 + n, 0)
 }

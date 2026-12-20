@@ -4,7 +4,7 @@ import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
   hasPenalties, hasSum, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, GUIDE_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
@@ -38,7 +38,7 @@ const speeds = computed(() => [
   { when: 'At the buzzer', at: FREE_LOOK_SECONDS + limit.value },
 ])
 /** Before a game, every time limit side by side: [seconds into the round, a multiplier per limit]. */
-const limits = TIME_LIMITS.filter((l) => l.seconds)
+const limits = GUIDE_LIMITS.map((seconds) => ({ seconds }))
 const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
   const at = FREE_LOOK_SECONDS + used
   return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds).toFixed(2) : '–')) }

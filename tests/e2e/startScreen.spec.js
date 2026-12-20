@@ -1,4 +1,4 @@
-import { expect, field, tab, test } from '../support/game.js'
+import { clock, expect, field, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
 
 const options = (select) => select.locator('option').allInnerTexts()
 
@@ -10,28 +10,64 @@ test('every setting and its choices', async ({ page }) => {
   expect(await options(field(page, 'Region'))).toEqual(['World', 'United States', 'Europe', 'Asia', 'Africa'])
   expect(await options(field(page, 'Movement'))).toEqual(['Move around', 'No move'])
   expect(await options(field(page, 'Rounds'))).toEqual(['3', '5', '10'])
-  expect(await options(field(page, 'Time per round'))).toEqual(['No limit', '1 minute', '2 minutes', '3 minutes', '5 minutes'])
+  await expect(noLimit(page)).not.toBeChecked()
+  await expect(minutesBox(page)).toHaveValue('5')
+  const quick = page.getByRole('group', { name: 'Quick picks' }).getByRole('button')
+  await expect(quick).toHaveText(['1 min', '2 min', '5 min', '10 min', '30 min', '60 min'])
 })
 
 test('Scoring only shows with a time limit', async ({ page }) => {
+  await noLimit(page).check()
   await expect(field(page, 'Scoring')).toHaveCount(0)
-  await field(page, 'Time per round').selectOption('5 minutes')
+  await setMinutes(page, 5)
   expect(await options(field(page, 'Scoring'))).toEqual(['Accuracy only', 'Speed counts'])
   await field(page, 'Scoring').selectOption('Speed counts')
   await expect(page.getByText('After a 10-second free look')).toBeVisible()
-  await field(page, 'Time per round').selectOption('No limit')
+  await noLimit(page).check()
   await expect(field(page, 'Scoring')).toHaveCount(0)
   await expect(page.getByText('After a 10-second free look')).toHaveCount(0)
 })
 
 test('No move starts with 2 minutes, and going back restores the earlier limit', async ({ page }) => {
-  await field(page, 'Time per round').selectOption('5 minutes')
+  await setMinutes(page, 5)
   await field(page, 'Movement').selectOption('No move')
-  await expect(field(page, 'Time per round')).toHaveValue('120')
+  await expect(minutesBox(page)).toHaveValue('2')
   await expect(page.getByText('Look all around from one spot.')).toBeVisible()
   await expect(page.getByText(/latitude|wrong country/)).toHaveCount(0)
   await field(page, 'Movement').selectOption('Move around')
-  await expect(field(page, 'Time per round')).toHaveValue('300')
+  await expect(minutesBox(page)).toHaveValue('5')
+})
+
+test('the minutes box keeps to 1 to 180, and says when it changes what was typed', async ({ page }) => {
+  const start = page.getByRole('button', { name: 'Start game' })
+  await noLimit(page).uncheck()
+  for (const [typed, kept, note] of [['500', '180', 'Changed to 180 minutes, the longest allowed.'], ['0', '1', 'Changed to 1 minute, the shortest allowed.'], ['2.5', '3', 'Changed to 3 minutes: whole minutes only.']]) {
+    await minutesBox(page).fill(typed)
+    await minutesBox(page).blur()
+    await expect(minutesBox(page)).toHaveValue(kept)
+    await expect(page.getByText(note)).toBeVisible()
+    await expect(start).toBeEnabled()
+  }
+  await minutesBox(page).fill('45')
+  await minutesBox(page).blur()
+  await expect(page.getByText(/^Changed to/)).toBeHidden()
+})
+
+test('quick picks fill the box, and the total follows the rounds', async ({ page }) => {
+  await noLimit(page).uncheck()
+  await page.getByRole('button', { name: '30 min', exact: true }).click()
+  await expect(minutesBox(page)).toHaveValue('30')
+  await expect(page.getByText('5 rounds × 30 min = up to 2 h 30 min')).toBeVisible()
+  await field(page, 'Rounds').selectOption('3')
+  await expect(page.getByText('3 rounds × 30 min = up to 1 h 30 min')).toBeVisible()
+  await minutesBox(page).fill('7')
+  await expect(page.getByText('3 rounds × 7 min = up to 21 min')).toBeVisible()
+})
+
+test('a 90 minute round counts down from 1:30:00', async ({ page }) => {
+  await startGame(page, { minutes: '90' })
+  await expect(page.getByText(/⏱\s*1:(30:00|29:5\d)/)).toBeVisible()
+  expect(await clock(page)).toBeGreaterThan(5380)
 })
 
 test.describe('"How scoring works"', () => {

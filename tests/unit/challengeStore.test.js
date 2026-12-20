@@ -168,6 +168,10 @@ describe('creating', () => {
     await ch.create({ ...options, windowHours: asked })
     expect(created().closesAt).toBeCloseTo(Date.now() + hours * HOUR, -4)
   })
+  test('stays open at least as long as one person takes to play every round', async () => {
+    await ch.create({ ...options, rounds: 5, timeLimit: 5400, windowHours: 1 }) // 5 × 90 minutes
+    expect(created().closesAt).toBeCloseTo(Date.now() + 7.5 * HOUR, -4)
+  })
   test('a code already in use is left alone', async () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0) // the first code drawn is AAAAA
     await ch.create(options)

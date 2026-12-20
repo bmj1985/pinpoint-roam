@@ -1,7 +1,7 @@
 import { answer, expect, guess, placePin, startGame, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
-const fast = { time: '1 minute', scoring: 'Speed counts' }
+const fast = { minutes: '1', scoring: 'Speed counts' }
 
 test.describe('No move', () => {
   test('stays on the spot, and a perfect game scores full marks', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('the clock', () => {
     await expect(page.getByText('Guessed in 1:10')).toBeVisible()
   })
   test('at the buzzer without a pin, the round scores 0', async ({ page }) => {
-    await startGame(page, { time: '5 minutes' })
+    await startGame(page, { minutes: '5' })
     await page.clock.fastForward(290_000)
     await expect(page.getByText(/⏱ 0:(10|0\d)/)).toHaveClass(/text-urgent/)
     await page.clock.fastForward(12_000)
@@ -91,7 +91,7 @@ test.describe('the clock', () => {
     await expect(page.getByText('0 points · total 0')).toBeVisible()
   })
   test('accuracy only: no free look, and a slow guess keeps its points', async ({ page }) => {
-    await startGame(page, { time: '1 minute' })
+    await startGame(page, { minutes: '1' })
     await expect(page.getByText('Free look')).toHaveCount(0)
     await page.clock.fastForward(50_000)
     await guess(page, await answer(page))

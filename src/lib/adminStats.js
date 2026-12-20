@@ -1,4 +1,4 @@
-import { MOVEMENTS, SCORING_CHOICES, speedCounts, TIME_LIMITS } from './movement'
+import { describeLimit, MOVEMENTS, SCORING_CHOICES, speedCounts } from './movement'
 import { REGIONS } from './regions'
 import { dayOf, playStyle } from './usage'
 
@@ -130,6 +130,12 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
         plays.filter((p) => String(p.settings[setting]) === String(value)).length,
     }))
 
+  /** Every time limit any game used, shortest first: any whole minute can be chosen. */
+  const usedLimits = () => [...new Set([
+    ...counts.flatMap((d) => Object.keys(d).filter((k) => /^limit-\d+$/.test(k)).map((k) => Number(k.slice(6)))),
+    ...plays.map((p) => Number(p.settings.timeLimit) || 0),
+  ])].sort((a, b) => a - b)
+
   /** Games, rounds and average score for each Movement and Scoring choice, which score differently. */
   const styles = Object.entries(MOVEMENTS).flatMap(([movement, label]) =>
     SCORING_CHOICES.map(([speed, scoring]) => {
@@ -184,7 +190,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       { title: 'Region', rows: usage('region', 'region', Object.entries(REGIONS).map(([k, r]) => [k, r.label])) },
       { title: 'Movement', rows: gamesBy('label', Object.values(MOVEMENTS)) },
       { title: 'Scoring', rows: gamesBy('scoring', SCORING_CHOICES.map(([, label]) => label)) },
-      { title: 'Time per round', rows: usage('limit', 'timeLimit', TIME_LIMITS.map((t) => [t.seconds, t.label])) },
+      { title: 'Time per round', rows: usage('limit', 'timeLimit', usedLimits().map((s) => [s, describeLimit(s)])) },
       { title: 'Rounds', rows: usage('length', 'rounds', [3, 5, 10].map((n) => [n, `${n} rounds`])) },
     ],
     challenges: {

@@ -1,4 +1,4 @@
-import { database, expect, path, tab, test } from '../support/game.js'
+import { database, expect, path, setMinutes, tab, test } from '../support/game.js'
 
 const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
 const onChallengeTab = async (page) => {
@@ -111,4 +111,45 @@ test('creating a named challenge gives it its own address and link', async ({ pa
   await page.getByRole('button', { name: 'Back to menu' }).click()
   await onChallengeTab(page)
   await expect(page.getByRole('button', { name: 'Join: Friday Night' })).toBeVisible()
+})
+
+test('"Open for" offers only times long enough to play every round', async ({ page }) => {
+  await page.goto('/challenge')
+  const openFor = page.getByLabel('Open for')
+  const choices = (texts) => expect(openFor.locator('option')).toHaveText(texts)
+  await choices(['1 hour', '3 hours', '6 hours', '12 hours', '24 hours', 'Custom…'])
+  await openFor.selectOption('1 hour')
+  await setMinutes(page, 60)
+  await choices(['6 hours', '12 hours', '24 hours', 'Custom…'])
+  await expect(openFor).toHaveValue('6')
+  await page.getByLabel('Rounds').selectOption('10')
+  await expect(openFor).toHaveValue('12')
+  await page.getByRole('button', { name: 'Create challenge' }).click()
+  await expect(page.getByText('Challenge ready!')).toBeVisible()
+  const saved = (await database(page)).data.challenges[path(page).split('/')[2]]
+  expect(saved.settings).toMatchObject({ rounds: 10, timeLimit: 3600 })
+  expect(saved.closesAt - Date.now()).toBeGreaterThan(11.9 * 3_600_000)
+})
+
+test('10 rounds of 180 minutes can only be open for days', async ({ page }) => {
+  await page.goto('/challenge')
+  await page.getByLabel('Rounds').selectOption('10')
+  await setMinutes(page, 180)
+  await expect(page.getByLabel('Open for').locator('option')).toHaveText(['Custom…'])
+  await expect(page.getByLabel('Days')).toHaveValue('2')
+})
+
+test('a new challenge starts at 5 minutes a round', async ({ page }) => {
+  await page.goto('/challenge')
+  await expect(page.getByRole('checkbox', { name: 'No limit' })).not.toBeChecked()
+  await expect(page.getByRole('spinbutton', { name: 'Minutes per round' })).toHaveValue('5')
+})
+
+test('"Open for" says how long a challenge must stay open', async ({ page }) => {
+  await page.goto('/challenge')
+  await setMinutes(page, 90)
+  await expect(page.getByText('Open for at least 7 h 30 min, so everyone can play every round.')).toBeVisible()
+  await expect(page.getByLabel('Open for').locator('option')).toHaveText(['12 hours', '24 hours', 'Custom…'])
+  await setMinutes(page, 10)
+  await expect(page.getByText(/Open for at least/)).toBeHidden() // 50 minutes: every choice is long enough
 })

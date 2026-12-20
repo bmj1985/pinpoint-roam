@@ -75,7 +75,7 @@ function create() {
       </div>
     </details>
 
-    <fieldset :class="[ui.box, 'sm:grid-cols-2']">
+    <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
       <label :class="[ui.label, 'sm:col-span-2']">
         <span>Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span>
@@ -99,8 +99,6 @@ function create() {
           <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
         </select>
       </label>
-      <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" />
-      <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
       <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
@@ -114,6 +112,8 @@ function create() {
           <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">{{ d }} days</option>
         </select>
       </label>
+      <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="sm:col-span-2" />
+      <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
       <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
         Open for at least {{ formatHours(minimumOpen) }}, so everyone can play every round.
       </p>

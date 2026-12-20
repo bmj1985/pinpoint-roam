@@ -39,7 +39,7 @@ const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.va
 
 <template>
   <div class="grid gap-[0.3rem]">
-    <div class="flex items-center justify-between gap-2 font-semibold">
+    <div class="flex items-center gap-4 font-semibold">
       <span>Time per round</span>
       <label class="flex items-center gap-1.5 font-normal">
         <input v-model="noLimit" type="checkbox" class="size-4 accent-brand" />
@@ -47,35 +47,37 @@ const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.va
       </label>
     </div>
     <template v-if="!noLimit">
-      <div class="flex items-center gap-2">
-        <input
-          v-model="typed"
-          type="number"
-          inputmode="numeric"
-          :min="MIN_MINUTES"
-          :max="MAX_MINUTES"
-          step="1"
-          aria-label="Minutes per round"
-          :class="[ui.input, 'max-w-28']"
-          @input="onInput"
-          @change="onChange"
-        />
-        <span>minutes</span>
-      </div>
-      <div role="group" aria-label="Quick picks" class="flex flex-wrap gap-1">
-        <button
-          v-for="m in QUICK_MINUTES"
-          :key="m"
-          type="button"
-          :aria-pressed="Number(minutes) === m"
-          :class="[
-            'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold',
-            Number(minutes) === m ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
-          ]"
-          @click="pick(m)"
-        >
-          {{ m }} min
-        </button>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div class="flex items-center gap-2">
+          <input
+            v-model="typed"
+            type="number"
+            inputmode="numeric"
+            :min="MIN_MINUTES"
+            :max="MAX_MINUTES"
+            step="1"
+            aria-label="Minutes per round"
+            :class="[ui.input, 'max-w-28']"
+            @input="onInput"
+            @change="onChange"
+          />
+          <span>minutes</span>
+        </div>
+        <div role="group" aria-label="Quick picks" class="flex flex-wrap gap-1">
+          <button
+            v-for="m in QUICK_MINUTES"
+            :key="m"
+            type="button"
+            :aria-pressed="Number(minutes) === m"
+            :class="[
+              'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold',
+              Number(minutes) === m ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
+            ]"
+            @click="pick(m)"
+          >
+            {{ m }} min
+          </button>
+        </div>
       </div>
       <p :class="[ui.muted, ui.small]">{{ total }}</p>
       <p v-if="note" :class="[ui.small, 'text-urgent']" role="status">{{ note }}</p>

@@ -39,6 +39,13 @@ describe('database rules', () => {
     expect(accepts(rule, 'tablet')).toBe(false)
     expect(accepts(rule, 1)).toBe(false)
   })
+  test("anyone may read today's map and Street View loads, and no other counter", () => {
+    const rule = rules.stats.daily.$date.$key['.read']
+    const reads = (key) => new Function('$key', `return ${rule}`)(key)
+    expect(reads('maps')).toBe(true)
+    expect(reads('viewers')).toBe(true)
+    expect(['visits', 'games', 'tz-America|Denver', 'points-move'].some(reads)).toBe(false)
+  })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))
 })

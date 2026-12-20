@@ -10,6 +10,8 @@ import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/mov
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, replace, route, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
+import CapNotice from "./CapNotice.vue";
+import { capBlocks } from "../lib/capState";
 
 const game = useGameStore();
 const { timeLimit: lastLimit, ...lastSettings } = game.settings;
@@ -68,6 +70,7 @@ function play() {
         </button>
       </div>
 
+      <CapNotice :key="mode" :can-create="mode === 'family'" />
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
       <template v-else>
         <label :class="ui.label">
@@ -96,7 +99,7 @@ function play() {
         <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
         <p :class="[ui.muted, ui.small]">{{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}</p>
 
-        <button :class="ui.btnPrimary" :disabled="game.loading" @click="play">
+        <button :class="ui.btnPrimary" :disabled="game.loading || capBlocks()" @click="play">
           Start game
         </button>
         <p v-if="game.error" :class="ui.errorText">{{ game.error }}</p>

@@ -9,6 +9,8 @@ import { gameHint } from '../../lib/geo'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
+import CapNotice from '../CapNotice.vue'
+import { capBlocks } from '../../lib/capState'
 
 const ch = useChallengeStore()
 const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
@@ -54,7 +56,8 @@ const finishedCount = computed(() => ch.standings.length)
           </ul>
         </div>
         <AccountBar />
-        <button :class="ui.btnPrimary" :disabled="!!ch.busy || !ch.uid" @click="ch.start()">
+        <CapNotice />
+        <button :class="ui.btnPrimary" :disabled="!!ch.busy || !ch.uid || capBlocks()" @click="ch.start()">
           {{ ch.myResult ? 'Carry on' : 'Start' }}
         </button>
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>

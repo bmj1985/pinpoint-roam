@@ -250,11 +250,11 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <!-- On a phone it's pinned to the bottom of the screen, with the list scrolling above it. -->
+      <!-- On a phone it's pinned near the bottom of the screen, with the list scrolling above it: up off the edge, clear of the browser's toolbar and the home bar. -->
       <div
         :class="[
           ui.row,
-          withMap ? 'mt-4' : 'sticky bottom-0 mt-auto bg-paper pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+          withMap ? 'mt-4' : 'sticky bottom-0 mt-auto bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
         ]"
       >
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>

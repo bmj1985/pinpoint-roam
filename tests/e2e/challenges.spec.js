@@ -395,8 +395,9 @@ test.describe('the leaderboard on a phone', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/c/LNG22')
     const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
-    expect(844 - (back.y + back.height)).toBeGreaterThanOrEqual(8)
-    expect(844 - (back.y + back.height)).toBeLessThanOrEqual(30)
+    // Up off the edge, clear of the browser's toolbar and the home bar: about 56px.
+    expect(844 - (back.y + back.height)).toBeGreaterThanOrEqual(50)
+    expect(844 - (back.y + back.height)).toBeLessThanOrEqual(64)
   })
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {

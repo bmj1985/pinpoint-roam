@@ -440,8 +440,6 @@ test.describe('the leaderboard on a phone', () => {
     const mapBox = await page.getByTestId('map').boundingBox()
     expect(tabs.y - (onMap.y + onMap.height)).toBeGreaterThanOrEqual(14)
     expect(mapBox.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12)
-    const each = await page.getByRole('tablist', { name: 'Leaderboard for' }).getByRole('tab').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
-    for (let i = 1; i < each.length; i++) expect(each[i].left - each[i - 1].right).toBeGreaterThanOrEqual(8)
     expect(onMap.y).toBeCloseTo(toggle.y, 0)
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
   })

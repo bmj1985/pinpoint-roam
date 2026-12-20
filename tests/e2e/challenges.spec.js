@@ -277,6 +277,47 @@ test.describe('the leaderboard on a phone', () => {
     return { text: cell.textContent.trim(), sameLine: Math.abs((dot.top + dot.bottom) / 2 - (name.top + name.bottom) / 2) < 6, lines }
   }))
 
+  // Panning and reading pins doesn't work on a phone, so the leaderboard shows on its own.
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['small', { width: 320, height: 568 }], ['on its side', { width: 844, height: 390 }]]) {
+    test(`${size}: only the leaderboard shows, with no map behind it`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      await expect(page.getByRole('row')).toHaveCount(4)
+      await page.getByRole('tab', { name: 'R1', exact: true }).click()
+      await expect(page.getByRole('row')).toHaveCount(4)
+      await expect(page.getByTestId('map')).toHaveCount(0)
+      await expect(page.getByRole('group', { name: 'Map type' })).toHaveCount(0)
+      expect(await page.evaluate(() => [window.testMaps.maps, window.testMaps.pins?.size ?? 0])).toEqual([0, 0])
+      // The card fills the width, and the page scrolls to its end.
+      const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
+      expect(card.width).toBeGreaterThan(Math.min(viewport.width, 460) - 2)
+      await page.getByRole('button', { name: 'Back to menu', exact: true }).scrollIntoViewIfNeeded()
+      await expect(page.getByRole('button', { name: 'Back to menu', exact: true })).toBeInViewport({ ratio: 1 })
+      await expectFits(page)
+    })
+  }
+
+  test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.goto('/c/LNG22')
+    await expect(page.getByRole('row')).toHaveCount(4)
+    await expect(page.getByTestId('map')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Map type' })).toBeVisible()
+  })
+
+  test('widening the window past a phone brings the map and its pins back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/c/LNG22')
+    await expect(page.getByRole('row')).toHaveCount(4)
+    await expect(page.getByTestId('map')).toHaveCount(0)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByTestId('map')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.testPins().length)).toBeGreaterThan(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('map')).toBeHidden()
+    await expect(page.getByRole('group', { name: 'Map type' })).toHaveCount(0)
+  })
+
   for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['small', { width: 320, height: 568 }]]) {
     test(`${size}: long names keep their dot beside them, and distances stay on one line`, async ({ page }) => {
       await page.setViewportSize(viewport)

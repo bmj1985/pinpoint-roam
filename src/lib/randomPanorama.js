@@ -93,7 +93,8 @@ export async function createSearch(regionKey, movement) {
 
 /**
  * Finds a random outdoor panorama in the chosen region. Picks a country (a
- * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT, then
+ * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT (in
+ * the World every country has the same odds), then
  * a random point inside it, and asks StreetViewService for the nearest pano
  * within a radius that grows with the country's size. The pano has to be
  * inside that country. Normal rounds use only Google's own imagery; No move

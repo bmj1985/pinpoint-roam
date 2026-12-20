@@ -79,6 +79,16 @@ describe('the real regions', () => {
     expect(contains(russia, { lat: 55.7, lng: 37.6 })).toBe(true)
     expect(contains(russia, { lat: 56, lng: 93 })).toBe(false)
   })
+  test.each(['move', 'none'])('the World gives every country the same odds (%s)', async (movement) => {
+    const { places, totalWeight } = await loadPickArea('world', movement)
+    expect(places.length).toBeGreaterThan(50)
+    expect(new Set(places.map((p) => p.weight))).toEqual(new Set([1]))
+    expect(totalWeight).toBe(places.length)
+  })
+  test.each(['europe', 'asia', 'africa', 'usa'])('%s still weighs places by the square root of their size', async (region) => {
+    const { places } = await loadPickArea(region, 'move')
+    for (const p of places) expect(p.weight).toBeCloseTo(Math.sqrt(p.area), 5)
+  })
   test('No move opens up more countries, except in the United States', () => {
     expect(pickAreaConfig('world', 'none').names.size).toBeGreaterThan(pickAreaConfig('world', 'move').names.size)
     expect(pickAreaConfig('usa', 'none')).toBe(pickAreaConfig('usa', 'move'))

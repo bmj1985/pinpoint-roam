@@ -234,6 +234,12 @@ describe('the best score on this device', () => {
       expect(game.bestScore).toBe(0)
     }
   })
+  test('speed games from before scoring 7 lost more to time, so their best is kept apart', async () => {
+    localStorage.setItem('pinpoint-roam:best', JSON.stringify({ 'world:1:move:4:speed': 4000 }))
+    game = open()
+    await game.startGame({ region: 'world', movement: 'move', timeLimit: 60, speed: true, rounds: 1 })
+    expect(game.bestScore).toBe(0)
+  })
   test('is remembered, and a worse game leaves it alone', async () => {
     await play({})
     await game.startGame({ rounds: 1 })

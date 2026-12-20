@@ -123,7 +123,7 @@ test('leaving from a round result keeps that round', async ({ page }) => {
 
 test.describe('time', () => {
   test.beforeEach(({ page }) => page.clock.install())
-  test('at the buzzer, a pin that is down counts', async ({ page }) => {
+  test('at the buzzer, a pin that is down counts (an older challenge keeps half)', async ({ page }) => {
     await page.goto('/c/PLAY2')
     await button(page, 'Start').click()
     await expect(page.getByText(/Free look/)).toBeVisible()
@@ -177,7 +177,7 @@ test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async
 
   const { challenges } = (await database(page)).data
   const made = challenges[new URL(page.url()).pathname.split('/')[2]]
-  expect(made.settings).toEqual({ rounds: 3, region: 'europe', movement: 'none', timeLimit: 300, speed: true, scoring: 6 })
+  expect(made.settings).toEqual({ rounds: 3, region: 'europe', movement: 'none', timeLimit: 300, speed: true, scoring: 7 })
   expect(made.locations).toHaveLength(3)
   expect(made).not.toHaveProperty('name')
   await button(page, 'Play it myself').click()

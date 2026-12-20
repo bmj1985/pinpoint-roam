@@ -43,7 +43,8 @@ export const useGameStore = defineStore('game', () => {
     const { region, rounds, movement } = settings.value
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
-    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed' : ''}`
+    // Speed weighs less from scoring 7 (70% at the buzzer, not half), so those games start a new best.
+    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed7' : ''}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 

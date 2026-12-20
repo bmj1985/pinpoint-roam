@@ -71,8 +71,19 @@ test.describe('the clock', () => {
     await page.clock.fastForward(40_000)
     await expect(page.getByText(/⏱ 0:(30|2\d)/)).toBeVisible()
     const left = await max(page)
-    expect(left).toBeLessThan(3800)
-    expect(left).toBeGreaterThan(3300)
+    expect(left).toBeLessThan(4400) // 30 s into a minute keeps 85%: 4,250
+    expect(left).toBeGreaterThan(4100)
+  })
+  test('the most you can score only moves in steps of 10', async ({ page }) => {
+    await startGame(page, fast)
+    await page.clock.fastForward(10_000)
+    const seen = new Set()
+    for (let i = 0; i < 12; i++) {
+      seen.add(await max(page))
+      await page.clock.runFor(250)
+    }
+    expect([...seen].every((n) => n % 10 === 0)).toBe(true)
+    expect(seen.size).toBeGreaterThan(1) // still falling
   })
   test('the most you can score is redrawn a few times a second, not on every frame', async ({ page }) => {
     await startGame(page, fast)
@@ -84,16 +95,16 @@ test.describe('the clock', () => {
     const before = await max(page)
     await page.clock.runFor(2000)
     const redraws = await page.evaluate(() => window.redraws)
-    expect(redraws).toBeGreaterThanOrEqual(6)
+    expect(redraws).toBeGreaterThanOrEqual(3) // only when it moves 10 points, about every 0.4 s
     expect(redraws).toBeLessThanOrEqual(10)
-    expect(before - (await max(page))).toBeGreaterThan(70) // still keeping up: about 42 points a second
+    expect(before - (await max(page))).toBeGreaterThanOrEqual(40) // still keeping up: 25 points a second
   })
-  test('at the buzzer, a pin that is down counts, for half the points', async ({ page }) => {
+  test('at the buzzer, a pin that is down counts, for 70% of the points', async ({ page }) => {
     await startGame(page, fast)
     await placePin(page, await answer(page))
     await page.clock.fastForward(71_000)
-    await expect(page.getByText('2,500 points · total 2,500')).toBeVisible()
-    await expect(page.getByText('× 0.50 speed')).toBeVisible()
+    await expect(page.getByText('3,500 points · total 3,500')).toBeVisible()
+    await expect(page.getByText('× 0.70 speed')).toBeVisible()
     await expect(page.getByText('Guessed in 1:10')).toBeVisible()
   })
   test('at the buzzer without a pin, the round scores 0', async ({ page }) => {

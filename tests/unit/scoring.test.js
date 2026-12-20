@@ -24,7 +24,13 @@ describe('speed', () => {
     [60, 0, 1], [60, 10, 1], [60, 40, 0.75], [60, 70, 0.5], [60, 500, 0.5],
     [120, 70, 0.75], [120, 130, 0.5], [180, 70, 0.83], [180, 190, 0.5],
     [300, 10, 1], [300, 40, 0.95], [300, 160, 0.75], [300, 310, 0.5],
-  ])('with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit)).toBe(share))
+  ])('up to scoring 6, with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit, 6)).toBe(share))
+
+  test.each([
+    [60, 0, 1], [60, 10, 1], [60, 40, 0.85], [60, 70, 0.7], [60, 500, 0.7],
+    [120, 70, 0.85], [180, 70, 0.9], [300, 160, 0.85], [300, 310, 0.7],
+  ])('from scoring 7, with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit, 7)).toBe(share))
+  test('the first challenges, with no scoring version, keep the old curve', () => expect(speedMultiplier(70, 60)).toBe(0.5))
 
   test('only counts when chosen, and needs a time limit', () => {
     expect(score(500, { timeLimit: 60, speed: true }, 40, right)).toBe(2921)
@@ -37,8 +43,17 @@ describe('speed', () => {
   })
 })
 
+describe('speed weighs less (7)', () => {
+  test('new games use scoring 7', () => expect(SCORING_VERSION).toBe(7))
+  test('a round is distance × speed, at worst 70% of it', () => {
+    expect(scoreGuess(500, game({ timeLimit: 60, speed: true, scoring: 7 }), 40, wrongBoth)).toEqual({
+      score: 3310, distanceScore: 3894, seconds: 40, multiplier: 0.85,
+    })
+    expect(score(500, { timeLimit: 60, speed: true, scoring: 7 }, 70, right)).toBe(2726)
+  })
+})
+
 describe('the place under the pin no longer counts (6)', () => {
-  test('new games use scoring 6', () => expect(SCORING_VERSION).toBe(6))
   test('the wrong country or continent costs nothing', () => {
     expect(scoreGuess(500, game(), 0, wrongCountry)).toEqual({ score: 3894 })
     expect(scoreGuess(500, game(), 0, wrongBoth)).toEqual({ score: 3894 })

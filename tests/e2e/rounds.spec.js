@@ -23,7 +23,17 @@ test.describe('No move', () => {
     await page.goto('/')
     await startGame(page, { movement: 'No move' })
     const { lat, lng } = await answer(page)
-    await guess(page, { lat, lng: lng > 0 ? lng - 180 : lng + 180 }) // the other side of the world
+    // The other side of the world, at the same latitude. Grey countries take
+    // no pin (a few in 1,000 games land in one), so move along until one sticks.
+    const other = lng > 0 ? lng - 180 : lng + 180
+    await placePin(page, { lat, lng: other })
+    for (const nudge of [15, -15, 30, -30, 45]) {
+      await expect(button(page, 'Guess').or(page.getByRole('status'))).toBeVisible()
+      if (await button(page, 'Guess').isVisible()) break
+      await page.evaluate((p) => (window.testMaps.pin = p), { lat, lng: other + nudge })
+      await page.getByTestId('map').click()
+    }
+    await button(page, 'Guess').click()
     await expect(page.getByText('− 200 wrong country − 300 wrong continent')).toBeVisible()
     await expect(page.getByText('+ 500 latitude (0.0° off)')).toBeVisible()
   })

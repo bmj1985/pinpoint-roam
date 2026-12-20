@@ -173,7 +173,8 @@ test.describe('a long leaderboard on a small phone', () => {
     // A long list starts right under the Leaderboard / Map switch.
     const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
     const name = await page.getByText('Lots of players').boundingBox()
-    expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(16)
+    expect(toggle.y).toBeLessThanOrEqual(16)
+    expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(24)
     // Back to menu stays pinned at the bottom while the list scrolls above it.
     await expect(button(page, 'Back to menu')).toBeInViewport({ ratio: 1 })
     const pinned = await button(page, 'Back to menu').boundingBox()

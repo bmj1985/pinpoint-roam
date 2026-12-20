@@ -401,10 +401,14 @@ test.describe('the leaderboard on a phone', () => {
     const below = 844 - (back.y + back.height)
     expect(Math.abs(below - 2 * above)).toBeLessThanOrEqual(4)
     expect(above).toBeGreaterThan(40)
-    // A short list comes down from the top too, by as much as the gap above the button.
+    // A short list comes down from the top too, switch and all, by as much as the gap above the button,
+    // with room under the switch, and the info button beside it.
     const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
     const name = await page.getByText('Sunday Smackdown').boundingBox()
-    expect(Math.abs(name.y - (toggle.y + toggle.height) - above)).toBeLessThanOrEqual(4)
+    expect(Math.abs(toggle.y - above)).toBeLessThanOrEqual(4)
+    expect(name.y - (toggle.y + toggle.height)).toBeGreaterThanOrEqual(16)
+    const info = await page.getByRole('button', { name: 'How scoring works' }).boundingBox()
+    expect(Math.abs(info.y + info.height / 2 - (toggle.y + toggle.height / 2))).toBeLessThanOrEqual(2)
   })
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {

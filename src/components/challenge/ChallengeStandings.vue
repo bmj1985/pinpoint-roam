@@ -180,10 +180,19 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           : 'relative mx-auto flex h-full w-full max-w-[460px] flex-col overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
-      <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" class="mb-2" />
-      <!-- A short list comes down from the top as far as the button sits below it (see below). -->
-      <div v-if="!withMap" class="flex-[1_1_20px]"></div>
-      <ScoringInfo :settings="ch.settings" family />
+      <!-- A short list comes down from the top, switch and all, as far as the button sits below it (see below). -->
+      <div v-if="!withMap" class="flex-[1_1_16px]"></div>
+      <!-- On a phone the info button sits beside the Leaderboard / Map switch. -->
+      <div
+        :class="
+          withMap
+            ? 'contents'
+            : 'relative mb-5 min-h-9 [&>button]:top-0.5 [&>button]:right-0'
+        "
+      >
+        <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
+        <ScoringInfo :settings="ch.settings" family />
+      </div>
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">

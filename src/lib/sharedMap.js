@@ -107,7 +107,10 @@ export async function takeMap(container, options = {}) {
   session.map = await getMap()
   if (session.active) {
     clear(session.map)
-    session.map.setOptions({ ...DEFAULTS, ...options })
+    // Back to the whole world with a jump: given to setOptions, the zoom and centre could glide there.
+    const { center, zoom, ...rest } = { ...DEFAULTS, ...options }
+    session.map.setOptions(rest)
+    session.map.moveCamera({ center, zoom })
     container.append(element)
   }
   return session

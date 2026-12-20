@@ -23,13 +23,19 @@ class Listens {
   }
 }
 
+/** Google can animate these; the game should jump with moveCamera instead. `testMaps.animated` lists the ones it used. */
+const animated = (name) => (loads.animated ??= []).push(name)
+const mercatorY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)
+
 class Map extends Listens {
   data = {
     forEach: nothing, remove: nothing, setStyle: nothing, revertStyle: nothing,
     addGeoJson: ({ features }) => features.map(({ properties }) => ({ getProperty: (key) => properties[key] })),
     overrideStyle: (feature) => (loads.flashed ??= []).push(feature.getProperty('name')),
   }
-  setOptions = nothing
+  setOptions(options) {
+    if ('zoom' in options || 'center' in options) animated('setOptions')
+  }
   center = { lat: 20, lng: 0 }
   /** Jumps without animation: the game should use this, not setZoom or setCenter. */
   moveCamera({ zoom, center }) {
@@ -40,6 +46,7 @@ class Map extends Listens {
   }
   getCenter() { return latLng(this.center) }
   setCenter({ lat, lng }) {
+    if (!this.jumping) animated('setCenter')
     // Google takes a LatLng (with lat() and lng()) or a plain { lat, lng }.
     this.center = typeof lat === 'function' ? { lat: lat(), lng: lng() } : { lat, lng }
   }
@@ -49,13 +56,28 @@ class Map extends Listens {
     this.zoom = loads.zoom = zoom
     loads.zooms = (loads.zooms ?? 0) + 1
     // setZoom on a real map animates; counted so tests can tell the game never uses it.
-    if (!this.jumping) loads.animatedZooms = (loads.animatedZooms ?? 0) + 1
+    if (!this.jumping) {
+      loads.animatedZooms = (loads.animatedZooms ?? 0) + 1
+      animated('setZoom')
+    }
   }
-  panBy = nothing
-  /** Remembers the padding of the last fit, so tests can check the points stay clear of a card. */
-  fitBounds(bounds, padding) { loads.padding = padding }
+  panBy() { animated('panBy') }
+  panTo() { animated('panTo') }
+  fitBounds() { animated('fitBounds') }
+  getDiv() { return this.element }
+  /** Where a point is on the map, in pixels from its top left corner, so tests can check it's in view. */
+  screen({ lat, lng }) {
+    const world = 256 * 2 ** this.zoom
+    let dx = (lng - this.center.lng) / 360
+    dx -= Math.round(dx)
+    return {
+      x: this.element.clientWidth / 2 + dx * world,
+      y: this.element.clientHeight / 2 + (mercatorY(lat) - mercatorY(this.center.lat)) * world,
+    }
+  }
   constructor(element) {
     super()
+    this.element = element
     loads.maps++
     // For tests that act as the player panning and zooming.
     window.testMap = this

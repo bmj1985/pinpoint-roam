@@ -117,6 +117,32 @@ test('"Play again" starts a new game with its own code', async ({ page }) => {
   await expect(page.getByText('Round 1 / 3')).toBeVisible()
 })
 
+test('result and summary maps jump straight to both pins, clear of the card, with no animated zoom or pan', async ({ page }) => {
+  /** Whether every pin on the map is in view above the card. */
+  const pinsInView = (page) => page.evaluate(() => {
+    const map = document.querySelector('[data-testid=map]').getBoundingClientRect()
+    const cardTop = document.querySelector('section').getBoundingClientRect().top
+    const shown = [...window.testMaps.pins].filter((p) => p.map)
+    return shown.length > 1 && shown.every((p) => {
+      const { x, y } = window.testMap.screen(p.position)
+      return x >= 0 && x <= map.width && y >= 0 && map.top + y <= cardTop
+    })
+  })
+  await startGame(page)
+  for (const pin of [{ lat: -33, lng: 151 }, { lat: 60, lng: 25 }, { lat: 41, lng: -84 }]) {
+    await page.evaluate(() => (window.testMaps.animated = []))
+    await guess(page, pin)
+    await expect(page.getByText(/ points · total /)).toBeVisible()
+    await expect.poll(() => pinsInView(page)).toBe(true)
+    expect(await page.evaluate(() => window.testMaps.animated)).toEqual([])
+    await page.getByRole('button', { name: /Next round|See summary/ }).click()
+  }
+  await expect(button(page, 'Play again')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.testPins())).toEqual(['Round 1', 'Round 2', 'Round 3'])
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => window.testMaps.animated)).toEqual([])
+})
+
 test.describe("when the next place can't be found", () => {
   const noPhotos = (page, none) => page.evaluate((none) => (window.testMaps.noPhotos = none), none)
   const sorry = (page) => page.getByText('Could not find a Street View location. Please try again.')

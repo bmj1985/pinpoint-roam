@@ -330,6 +330,11 @@ test.describe('the leaderboard on a phone', () => {
         { title: 'Round 1', inside: true }, { title: "Round 1: lukedjohnson7's guess, the winner", inside: true }, { title: 'Round 1: your guess', inside: true },
       ])
       await expect(page.getByTestId('pin-key').locator('.truncate')).toHaveText(['Test P.', 'lukedjohnson7'])
+      // Map / Satellite at the bottom centre of the map, clear of the key below.
+      const sw = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+      expect(Math.abs(sw.x + sw.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1)
+      expect(map.y + map.height - (sw.y + sw.height)).toBeGreaterThanOrEqual(4)
+      expect(map.y + map.height - (sw.y + sw.height)).toBeLessThanOrEqual(30)
       // A round: every player's pin, and a key of them in leaderboard order.
       await page.getByRole('tab', { name: 'R1', exact: true }).click()
       await expect.poll(() => pinsOnScreen(page)).toEqual(

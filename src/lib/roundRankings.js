@@ -81,18 +81,37 @@ export function finalMapPins(standings, locations, uid) {
   })
 }
 
+/** How far up the Map / Satellite switch reaches from the map's bottom edge, with a margin. */
+const SWITCH_ROOM = 56
+
+/** Whether a card (as getBoundingClientRect gives it) runs down the map's left side. */
+const onLeft = (card, map) => card.left - map.left < map.width * 0.1 && card.right - map.left < map.width / 2
+/** A hidden card has no size: it counts as none. */
+const shown = (card) => card && card.right - card.left > 0
+
 /**
  * Padding that keeps a map's points clear of a card drawn over it (both
- * rectangles as getBoundingClientRect gives them). A card down the left side
- * keeps the left clear; a card along the bottom keeps the bottom clear, but
- * always leaves 40% of the map for the points.
+ * rectangles as getBoundingClientRect gives them) and of the Map / Satellite
+ * switch at the bottom. A card down the left side keeps the left clear; a
+ * card along the bottom keeps the bottom clear, but always leaves 40% of the
+ * map for the points.
  */
 export function mapPadding(card, map) {
-  const pad = { top: 60, left: 40, right: 40, bottom: 60 }
-  if (!card) return pad
-  if (card.left - map.left < map.width * 0.1 && card.right - map.left < map.width / 2) {
-    return { ...pad, left: Math.round(card.right - map.left + 40) }
-  }
+  const pad = { top: 40, left: 40, right: 40, bottom: 60 + SWITCH_ROOM }
+  if (!shown(card)) return pad
+  if (onLeft(card, map)) return { ...pad, left: Math.round(card.right - map.left + 40) }
   const covered = map.bottom - card.top
-  return { ...pad, bottom: Math.round(Math.min(Math.max(60, covered + 40), map.height * 0.6)) }
+  return { ...pad, bottom: Math.round(Math.min(Math.max(pad.bottom, covered + 40 + SWITCH_ROOM), map.height * 0.6)) }
+}
+
+/**
+ * Where the Map / Satellite switch goes: the bottom centre of the map that
+ * shows. Right of a card down the left side, or just above a card along the
+ * bottom. x is its centre from the map's left edge; bottom is from the map's
+ * bottom edge, both in pixels.
+ */
+export function switchSpot(card, map) {
+  if (!shown(card)) return { x: map.width / 2, bottom: 24 }
+  if (onLeft(card, map)) return { x: Math.round((card.right - map.left + map.width) / 2), bottom: 24 }
+  return { x: map.width / 2, bottom: Math.round(map.bottom - card.top + 12) }
 }

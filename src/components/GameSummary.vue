@@ -43,7 +43,7 @@ onBeforeUnmount(() => session?.release())
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <MapTypeSwitch v-show="!exploring" ref="mapType" :get-map="getMap" />
+    <MapTypeSwitch v-show="!exploring" ref="mapType" :get-map="getMap" :get-card="() => card" />
     <section v-show="!exploring" ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto']">
       <ScoringInfo :settings="game.settings" />
       <p :class="ui.big">

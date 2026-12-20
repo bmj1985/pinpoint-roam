@@ -169,7 +169,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
   </div>
   <div v-else :class="withMap ? ui.result : 'h-full overflow-y-auto bg-paper'">
     <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
-    <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" />
+    <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" :get-card="() => card" />
     <section
       v-show="!exploring"
       ref="card"

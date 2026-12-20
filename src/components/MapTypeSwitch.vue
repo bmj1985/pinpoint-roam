@@ -3,15 +3,19 @@
  * Map / Satellite switch for the end-of-game maps. Satellite is Google's
  * "hybrid": photos with place names and borders on top. The parent passes
  * a way to get the map; it changes in one step, with no zoom or pan. It sits
- * left of Google's Street View figure in the top right corner.
+ * at the bottom centre of the map that shows: right of a card down the left
+ * side, or just above a card along the bottom.
  */
-import { ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { switchSpot } from '../lib/roundRankings'
 
 const props = defineProps({
   /** Gives the Google map, or nothing while it's still loading. */
   getMap: { type: Function, required: true },
   /** The type it opens on. */
   initial: { type: String, default: 'roadmap' },
+  /** Gives the card drawn over the map, if any, to keep clear of. */
+  getCard: { type: Function, default: () => null },
 })
 
 const TYPES = [
@@ -25,6 +29,28 @@ function pick(type) {
   props.getMap()?.setMapTypeId(type)
 }
 
+const el = ref(null)
+const spot = ref(null)
+function place() {
+  const map = el.value?.offsetParent?.getBoundingClientRect()
+  if (map) spot.value = switchSpot(props.getCard()?.getBoundingClientRect(), map)
+}
+// The card grows, shrinks, shows and hides (round tabs, Street View): follow it.
+let watcher
+onMounted(async () => {
+  await nextTick()
+  watcher = new ResizeObserver(place)
+  watcher.observe(el.value.offsetParent ?? document.body)
+  const card = props.getCard()
+  if (card) watcher.observe(card)
+  addEventListener('resize', place)
+  place()
+})
+onBeforeUnmount(() => {
+  watcher?.disconnect()
+  removeEventListener('resize', place)
+})
+
 /** For a screen that gets its map after the switch is drawn. */
 defineExpose({ apply: () => props.getMap()?.setMapTypeId(shown.value) })
 </script>
@@ -33,7 +59,10 @@ defineExpose({ apply: () => props.getMap()?.setMapTypeId(shown.value) })
   <div
     role="group"
     aria-label="Map type"
-    class="absolute top-3 right-[60px] z-2 flex gap-1 rounded-full bg-white/95 p-1 shadow-[0_2px_8px_rgb(0_0_0/0.3)] compact:top-[max(0.75rem,env(safe-area-inset-top))] compact:right-[calc(env(safe-area-inset-right)+60px)]"
+    ref="el"
+    class="absolute z-2 flex -translate-x-1/2 gap-1 rounded-full bg-white/95 p-1 shadow-[0_2px_8px_rgb(0_0_0/0.3)]"
+    :class="{ invisible: !spot }"
+    :style="spot && { left: `${spot.x}px`, bottom: `${spot.bottom}px` }"
   >
     <button
       v-for="[type, label] in TYPES"

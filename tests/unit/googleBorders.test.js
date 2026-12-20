@@ -141,3 +141,24 @@ describe("a click off every Google country (sea, or a disputed area Google leave
     expect(await greyAtMapClick(await shade(), { lat: 25.198, lng: -18.669 })).toBeNull()
   })
 })
+
+describe('places Google draws inside another country', () => {
+  test('Siachen Glacier is not drawn grey on its own: Google shows it in India, so it follows India', async () => {
+    vi.stubGlobal('google', { maps: { Polygon: class { constructor(o) { this.options = o } setMap() {} } } })
+    const layer = { isAvailable: true }
+    // As in the real table: the lookup found no country of its own for Siachen.
+    const { 'Siachen Glacier': _, ...table } = TABLE
+    const shading = await shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region: 'world', movement: 'move', placeIds: table })
+    expect(shading.extra.map((p) => p.name)).not.toContain('Siachen Glacier')
+    expect(shading.extra.map((p) => p.name)).toContain('W. Sahara')
+  })
+})
+
+test('a click on Siachen Glacier follows India too: in play wherever India is', async () => {
+  const layer = { isAvailable: true }
+  const { 'Siachen Glacier': _, ...table } = TABLE
+  const shading = await shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region: 'world', movement: 'move', placeIds: table })
+  expect(await greyAtMapClick(shading, { lat: 35.4, lng: 77.0 })).toBeNull()
+  const europe = await shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region: 'europe', movement: 'move', placeIds: table })
+  expect(await greyAtMapClick(europe, { lat: 35.4, lng: 77.0 })).toBe('Siachen Glacier')
+})

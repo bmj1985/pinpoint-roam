@@ -76,6 +76,9 @@ const CLEAR = { fillColor: '#ffffff', fillOpacity: 0.01, strokeOpacity: 0 }
 // Google leaves Western Sahara's coast out of every country, while our
 // outlines put it in Morocco: drawn and named as Western Sahara instead.
 const W_SAHARA_COAST = { name: 'W. Sahara', from: 'Morocco', box: [20.7, -17.2, 27.67, -8.6] }
+// Places our outlines keep apart that Google draws inside another country:
+// they follow that country's grey, so aren't drawn on their own.
+const INSIDE_GOOGLE_COUNTRY = { 'Siachen Glacier': 'India', 'N. Cyprus': 'Cyprus' }
 const FLASH = { fillOpacity: 0.8, strokeColor: '#f8fafc', strokeOpacity: 0.9, strokeWeight: 2 }
 
 /** Google's own country borders, when the map's style has them turned on (a vector Map ID). */
@@ -108,7 +111,7 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
     // meant for Google's country layer.
     const { grey: ours } = await loadGreyAreas(region, movement).catch(() => ({ grey: [] }))
     if (!stillWanted()) return null
-    const missing = ours.filter((place) => !table[place.name])
+    const missing = ours.filter((place) => !table[place.name] && !table[INSIDE_GOOGLE_COUNTRY[place.name]])
     const moroccoGrey = ours.find((place) => place.name === W_SAHARA_COAST.from)
     if (moroccoGrey && ours.some((place) => place.name === W_SAHARA_COAST.name)) {
       const coast = makePlace(W_SAHARA_COAST.name, moroccoGrey.parts.map((p) => p.rings), W_SAHARA_COAST.box)
@@ -227,6 +230,8 @@ export async function greyAtClick(shading, event) {
 export async function greyAtMapClick(shading, point) {
   const extra = shading.extra.find((place) => contains(place, point))
   const grey = await greyCountryAt(point, { region: shading.region, movement: shading.movement })
+  const parent = INSIDE_GOOGLE_COUNTRY[grey]
+  if (parent && playable({ properties: { name: parent } }, shading.region, shading.movement)) return null
   return grey && (extra?.name ?? grey)
 }
 

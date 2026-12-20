@@ -8,7 +8,7 @@ const off = 'border-[#d1d5db] bg-white'
 </script>
 
 <template>
-  <div role="tablist" aria-label="Leaderboard for" class="flex flex-wrap justify-center gap-1">
+  <div role="tablist" aria-label="Leaderboard for" class="flex flex-wrap justify-center gap-2">
     <button
       v-for="i in rounds"
       :key="i"

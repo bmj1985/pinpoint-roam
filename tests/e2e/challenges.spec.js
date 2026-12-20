@@ -416,6 +416,20 @@ test.describe('the leaderboard on a phone', () => {
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
   })
 
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['a wide screen', { width: 1440, height: 900 }]]) {
+    test(`${size}: the round tabs have room between and around them`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      await expect(page.getByRole('row')).toHaveCount(4)
+      const tabs = await page.getByRole('tablist', { name: 'Leaderboard for' }).getByRole('tab').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
+      for (let i = 1; i < tabs.length; i++) expect(tabs[i].left - tabs[i - 1].right).toBeGreaterThanOrEqual(8)
+      const status = await page.getByText(/Closes in/).boundingBox()
+      const firstRow = await page.getByRole('row').first().boundingBox()
+      expect(tabs[0].top - (status.y + status.height)).toBeGreaterThanOrEqual(12)
+      expect(firstRow.y - tabs[0].bottom).toBeGreaterThanOrEqual(14)
+    })
+  }
+
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')

@@ -202,7 +202,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </template>
       </p>
 
-      <RoundTabs v-if="ch.standings.length" v-model="shownRound" :rounds="ch.locations.length" class="mt-1" />
+      <RoundTabs v-if="ch.standings.length" v-model="shownRound" :rounds="ch.locations.length" class="mt-2 pb-2" />
 
       <table v-if="ch.standings.length" :class="ui.table">
         <tr

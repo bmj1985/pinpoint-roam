@@ -119,6 +119,17 @@ describe('the real regions', () => {
       expect(names('none').has(name)).toBe(true)
     }
   })
+  test.each(['world', 'europe', 'asia', 'africa'])(
+    '%s Move around rounds leave out Madagascar, Guernsey and Macao (too little coverage), No move keeps them',
+    (region) => {
+      const names = (m) => pickAreaConfig(region, m).names
+      const inRegion = { world: ['Madagascar', 'Guernsey', 'Macao'], europe: ['Guernsey'], asia: ['Macao'], africa: ['Madagascar'] }
+      for (const name of inRegion[region]) {
+        expect(names('move').has(name)).toBe(false)
+        expect(names('none').has(name)).toBe(true)
+      }
+    },
+  )
   test.each(['europe', 'asia', 'africa'])('every country %s picks from is in the World too', (region) => {
     const world = pickAreaConfig('world', 'move').names
     expect([...pickAreaConfig(region, 'move').names].filter((n) => !world.has(n) && n !== 'France')).toEqual([])

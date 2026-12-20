@@ -66,8 +66,10 @@ onMounted(async () => {
     // Grey countries are never answers, so a pin can't go there. Off every
     // outline (sea, or a coast the simple outlines miss) is fine; so is
     // anywhere, if the outlines fail to load. On Google's own borders, a
-    // click that reaches the map is never on the grey.
-    const grey = shading?.layer ? null : await greyCountryAt(point, props).catch(() => null)
+    // click that reaches the map is only on the grey of a place Google has no
+    // country for, drawn from our outlines.
+    let grey = await greyCountryAt(point, props).catch(() => null)
+    if (shading?.layer && !shading.unmapped.has(grey)) grey = null
     if (!session.active) return
     if (grey) block(grey)
     else place(point)

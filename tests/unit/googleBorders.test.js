@@ -1,7 +1,9 @@
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { greyPlaceIds } from '../../src/lib/googleBorders'
 import { flashCountry, greyAtClick, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { serveOutlines } from '../support/outlines'
+
+beforeEach(serveOutlines)
 
 const TABLE = {
   France: { id: 'fr', name: 'France' },
@@ -9,6 +11,7 @@ const TABLE = {
   Vietnam: { id: 'vn', name: 'Vietnam' },
   Somalia: { id: 'so', name: 'Somalia' },
   Somaliland: { id: 'so', name: 'Somalia' },
+  Macao: { id: 'cn', name: 'China' }, // a spot in tiny Macao that Google placed in China
   India: { id: 'in', name: 'India' },
   'Siachen Glacier': { id: 'in', name: 'India' },
   'United States of America': { id: 'us', name: 'United States' },
@@ -27,6 +30,9 @@ describe("Google's country IDs to grey", () => {
     const grey = greyPlaceIds(TABLE, 'world', 'move')
     expect(grey.has('in')).toBe(false) // India is in play, so Siachen, which Google counts in it, stays clear too
     expect(grey.get('so')).toBe('Somalia') // neither part is
+  })
+  test('a place Google matched to another country we have by name is left out, so Macao never clears China', () => {
+    expect(greyPlaceIds(TABLE, 'asia', 'move').get('cn')).toBe('China')
   })
   test('the USA region greys everything but the USA', () => {
     const grey = greyPlaceIds(TABLE, 'usa', 'move')
@@ -62,7 +68,7 @@ describe('flashing a grey country', () => {
   test("on Google's borders, by its Google ID, then back to plain grey", async () => {
     vi.useFakeTimers()
     const layer = { isAvailable: true }
-    const map = { getFeatureLayer: () => layer, data: {} }
+    const map = { getFeatureLayer: () => layer, data: { addGeoJson: () => [], setStyle: () => {} } }
     const shading = await shadeUnplayableCountries(map, { region: 'world', placeIds: TABLE })
     flashCountry(map, shading, 'China')
     expect(layer.style({ feature: { placeId: 'cn' } })).toMatchObject({ fillOpacity: 0.8 })
@@ -79,7 +85,7 @@ describe("a click on Google's grey", () => {
   const shade = async (region = 'world') => {
     serveOutlines()
     const layer = { isAvailable: true }
-    return shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region, movement: 'move', placeIds: TABLE })
+    return shadeUnplayableCountries({ getFeatureLayer: () => layer, data: { addGeoJson: () => [], setStyle: () => {} } }, { region, movement: 'move', placeIds: TABLE })
   }
   test("names the country, by Google's name", async () => {
     expect(await greyAtClick(await shade(), click('cn', 35, 105))).toBe('China')
@@ -89,5 +95,33 @@ describe("a click on Google's grey", () => {
   })
   test('is allowed on a country Google shows but we never grey', async () => {
     expect(await greyAtClick(await shade(), click('vn', 21, 105.8))).toBeNull()
+  })
+})
+
+describe("grey countries Google has no ID for", () => {
+  // A Data layer, even one that ignores clicks, would swallow clicks meant
+  // for Google's country layer; plain polygons don't.
+  test('are drawn from our outlines as polygons, only those, and taken off with the shading', async () => {
+    const drawn = []
+    vi.stubGlobal('google', {
+      maps: {
+        Polygon: class {
+          constructor(options) { this.options = options; drawn.push(this) }
+          setMap(map) { this.map = map }
+        },
+      },
+    })
+    const layer = { isAvailable: true }
+    const map = { getFeatureLayer: () => layer, data: { addGeoJson: vi.fn(), setStyle: vi.fn() } }
+    const shading = await shadeUnplayableCountries(map, { region: 'world', movement: 'move', placeIds: TABLE })
+    expect(map.data.addGeoJson).not.toHaveBeenCalled()
+    expect(shading.unmapped.has('W. Sahara')).toBe(true)
+    expect(shading.unmapped.has('China')).toBe(false)
+    expect(drawn.length).toBeGreaterThan(0)
+    expect(drawn.every((p) => p.options.map === map && p.options.clickable === false)).toBe(true)
+    const lngs = drawn.flatMap((p) => p.options.paths.flat().map(({ lng }) => lng))
+    expect(Math.max(...lngs)).toBeLessThanOrEqual(180)
+    shading.setMap(null)
+    expect(drawn.every((p) => p.map === null)).toBe(true)
   })
 })

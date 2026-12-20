@@ -95,7 +95,29 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
   if (layer && Object.keys(table).length) {
     if (!stillWanted()) return null
     const grey = greyPlaceIds(table, region, movement)
+    // The few grey places Google has no country ID for (Western Sahara,
+    // Northern Cyprus) are drawn from our outlines instead, as plain polygons:
+    // a Data layer, even one that ignores clicks, would swallow the clicks
+    // meant for Google's country layer.
+    const { grey: ours } = await loadGreyAreas(region, movement).catch(() => ({ grey: [] }))
+    if (!stillWanted()) return null
+    const missing = ours.filter((place) => !table[place.name])
+    const Polygon = globalThis.google?.maps?.Polygon
+    const polygons = Polygon
+      ? missing.flatMap((place) =>
+          place.parts.map(
+            (part) =>
+              new Polygon({
+                map,
+                clickable: false,
+                paths: part.rings.map((ring) => ring.map(wrap).map(([lng, lat]) => ({ lat, lng }))),
+                ...GREY,
+              }),
+          ),
+        )
+      : []
     const shading = {
+      unmapped: new Set(missing.map((place) => place.name)),
       layer,
       table,
       grey,
@@ -106,7 +128,10 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
       restyle: () =>
         (layer.style = ({ feature }) =>
           grey.has(feature.placeId) ? (feature.placeId === shading.flashing ? { ...GREY, ...FLASH } : GREY) : null),
-      setMap: () => (layer.style = null),
+      setMap: () => {
+        layer.style = null
+        polygons.forEach((p) => p.setMap(null))
+      },
     }
     shading.restyle()
     return shading

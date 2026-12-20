@@ -1,1 +1,934 @@
-{}
+{
+ "Zimbabwe": {
+  "id": "ChIJYXGxBuekMRkR7r_LxV84wKE",
+  "name": "Zimbabwe"
+ },
+ "Zambia": {
+  "id": "ChIJcQv8_KX0QBkRRT5Yfqz5n_E",
+  "name": "Zambia"
+ },
+ "Yemen": {
+  "id": "ChIJX7w0fKzbAxYRrneufjcp8ZI",
+  "name": "Yemen"
+ },
+ "Vietnam": {
+  "id": "ChIJXx5qc016FTERvmL-4smwO7A",
+  "name": "Vietnam"
+ },
+ "Venezuela": {
+  "id": "ChIJAdjLNstTKIwR003VfFjyoNw",
+  "name": "Venezuela"
+ },
+ "Vanuatu": {
+  "id": "ChIJE2CSyF5giW4RaibQvs85gzQ",
+  "name": "Vanuatu"
+ },
+ "Uzbekistan": {
+  "id": "ChIJsXbWpSCLrjgRIB6Efq1tCso",
+  "name": "Uzbekistan"
+ },
+ "Uruguay": {
+  "id": "ChIJCd5f-zoHdZURSlIWYGGWVUo",
+  "name": "Uruguay"
+ },
+ "Micronesia": {
+  "id": "ChIJE8hYrMW12WURJWWk-s2NelQ",
+  "name": "Micronesia"
+ },
+ "Marshall Is.": {
+  "id": "ChIJK8opIbIZAWURdrcJqugDPos",
+  "name": "Marshall Islands"
+ },
+ "N. Mariana Is.": {
+  "id": "ChIJUVyZkDSx2GYRMg46fKvrt50",
+  "name": "Northern Mariana Islands"
+ },
+ "U.S. Virgin Is.": {
+  "id": "ChIJuaza8mUQBYwRBRzFGx2JHfk",
+  "name": "U.S. Virgin Islands"
+ },
+ "Guam": {
+  "id": "ChIJ7yQPk_92H2cRpuWzxZGucVU",
+  "name": "Guam"
+ },
+ "American Samoa": {
+  "id": "ChIJyf1IkreEpnER3UuuLZ5z7vM",
+  "name": "American Samoa"
+ },
+ "Puerto Rico": {
+  "id": "ChIJ-aeSGyaWAowRGpsEGCjsNvM",
+  "name": "Puerto Rico"
+ },
+ "United States of America": {
+  "id": "ChIJCzYy5IS16lQRQrfeQ5K5Oxw",
+  "name": "United States"
+ },
+ "S. Geo. and the Is.": {
+  "id": "ChIJJXmoUuK2PbkRvbBNiNp8434",
+  "name": "South Georgia and the South Sandwich Islands"
+ },
+ "Br. Indian Ocean Ter.": {
+  "id": "ChIJh6OdhOBzkiQR4WsfEHBkT6k",
+  "name": "British Indian Ocean Territory"
+ },
+ "Saint Helena": {
+  "id": "ChIJGSYdyRA7WgIRbtxkK1sPceQ",
+  "name": "Saint Helena, Ascension and Tristan da Cunha"
+ },
+ "Pitcairn Is.": {
+  "id": "ChIJiweo3H8POJ4RyJoVGceMnEY",
+  "name": "Pitcairn Islands"
+ },
+ "Anguilla": {
+  "id": "ChIJ5QHvjnRjDowRgdTghNNqnTs",
+  "name": "Anguilla"
+ },
+ "Falkland Is.": {
+  "id": "ChIJo-ORRLmJKrwROsXZjf-qKjI",
+  "name": "Falkland Islands (Islas Malvinas)"
+ },
+ "Cayman Is.": {
+  "id": "ChIJKaq4Lz6GJY8RXnFwh9PERXA",
+  "name": "Cayman Islands"
+ },
+ "Bermuda": {
+  "id": "ChIJpbBohp4TLYoRvLiZLMf93zw",
+  "name": "Bermuda"
+ },
+ "British Virgin Is.": {
+  "id": "ChIJzVNkK5xzBYwRPTvsse5woG0",
+  "name": "British Virgin Islands"
+ },
+ "Turks and Caicos Is.": {
+  "id": "ChIJdWu7vlVfS4kR3sGNAoDHEX4",
+  "name": "Turks and Caicos Islands"
+ },
+ "Montserrat": {
+  "id": "ChIJnTbH4VOrE4wRorEFiIPqDx4",
+  "name": "Montserrat"
+ },
+ "Jersey": {
+  "id": "ChIJM3WSjKRSDEgRw2waCqMjnFE",
+  "name": "Jersey"
+ },
+ "Guernsey": {
+  "id": "ChIJ7bO_9OQgDUgRmZgNXYrVCpk",
+  "name": "Guernsey"
+ },
+ "Isle of Man": {
+  "id": "ChIJ1YEuRDCFY0gRDeDw8bxbAuo",
+  "name": "Isle of Man"
+ },
+ "United Kingdom": {
+  "id": "ChIJqZHHQhE7WgIReiWIMkOg-MQ",
+  "name": "United Kingdom"
+ },
+ "United Arab Emirates": {
+  "id": "ChIJvRKrsd9IXj4RpwoIwFYv0zM",
+  "name": "United Arab Emirates"
+ },
+ "Ukraine": {
+  "id": "ChIJjw5wVMHZ0UAREED2iIQGAQA",
+  "name": "Ukraine"
+ },
+ "Uganda": {
+  "id": "ChIJRfmZZJ-mcRcRSUUBQ85VQYc",
+  "name": "Uganda"
+ },
+ "Turkmenistan": {
+  "id": "ChIJy2y8dFXLZT8RkaRpQWuC3X4",
+  "name": "Turkmenistan"
+ },
+ "Turkey": {
+  "id": "ChIJcSZPllwVsBQRKl9iKtTb2UA",
+  "name": "Türkiye"
+ },
+ "Tunisia": {
+  "id": "ChIJ4aQWg0SVVRIR75sBqjozhDo",
+  "name": "Tunisia"
+ },
+ "Trinidad and Tobago": {
+  "id": "ChIJxbZQY5cHNowRJ_E5xlUoCP8",
+  "name": "Trinidad and Tobago"
+ },
+ "Tonga": {
+  "id": "ChIJHdCfu0S2k3ERqeJexcrMbfM",
+  "name": "Tonga"
+ },
+ "Togo": {
+  "id": "ChIJGVQYE8HhIxARYJPRGjBbrvo",
+  "name": "Togo"
+ },
+ "Timor-Leste": {
+  "id": "ChIJKaHkhgnl_SwRPFvoh4PG5QM",
+  "name": "Timor-Leste"
+ },
+ "Thailand": {
+  "id": "ChIJsU1CR_eNTTARAuhXB4gs154",
+  "name": "Thailand"
+ },
+ "Tanzania": {
+  "id": "ChIJEaFpSDFRSxgRMMTBSzEXWog",
+  "name": "Tanzania"
+ },
+ "Tajikistan": {
+  "id": "ChIJzbO8enN2sTgRtYgZT4QxwyU",
+  "name": "Tajikistan"
+ },
+ "Taiwan": {
+  "id": "ChIJL1cHXAbzbjQRaVScvwTwEec",
+  "name": "Taiwan"
+ },
+ "Syria": {
+  "id": "ChIJp8Y8QdzmGBURIPYqiPRGdYc",
+  "name": "Syria"
+ },
+ "Switzerland": {
+  "id": "ChIJYW1Zb-9kjEcRFXvLDxG1Vlw",
+  "name": "Switzerland"
+ },
+ "Sweden": {
+  "id": "ChIJ8fA1bTmyXEYRYm-tjaLruCI",
+  "name": "Sweden"
+ },
+ "eSwatini": {
+  "id": "ChIJBw8yR-HO6B4RaXANGC_GPcE",
+  "name": "Eswatini"
+ },
+ "Suriname": {
+  "id": "ChIJUdXT2dU2CI0RsjYpccDhNxA",
+  "name": "Suriname"
+ },
+ "S. Sudan": {
+  "id": "ChIJGTE-PbUwGRcRl7y2fmND8Ns",
+  "name": "South Sudan"
+ },
+ "Sudan": {
+  "id": "ChIJlbFyEMQc2RURNythKkZwv9I",
+  "name": "Sudan"
+ },
+ "Sri Lanka": {
+  "id": "ChIJnR5a9jxZ4joRjNPiALSkPeE",
+  "name": "Sri Lanka"
+ },
+ "Spain": {
+  "id": "ChIJi7xhMnjjQgwR7KNoB5Qs7KY",
+  "name": "Spain"
+ },
+ "South Korea": {
+  "id": "ChIJm7oRy-tVZDURS9uIugCbJJE",
+  "name": "South Korea"
+ },
+ "South Africa": {
+  "id": "ChIJURLu2YmmNBwRoOikHwxjXeg",
+  "name": "South Africa"
+ },
+ "Somalia": {
+  "id": "ChIJg1vR7KcuHRgRvuXpXM46OZ4",
+  "name": "Somalia"
+ },
+ "Somaliland": {
+  "id": "ChIJg1vR7KcuHRgRvuXpXM46OZ4",
+  "name": "Somalia"
+ },
+ "Solomon Is.": {
+  "id": "ChIJ0QlQVeBR02gRgClEF6DATLQ",
+  "name": "Solomon Islands"
+ },
+ "Slovakia": {
+  "id": "ChIJf8Z8rrlgFEcRfTpysWdha80",
+  "name": "Slovakia"
+ },
+ "Slovenia": {
+  "id": "ChIJYYOWXuckZUcRZdTiJR5FQOc",
+  "name": "Slovenia"
+ },
+ "Singapore": {
+  "id": "ChIJdZOLiiMR2jERxPWrUs9peIg",
+  "name": "Singapore"
+ },
+ "Sierra Leone": {
+  "id": "ChIJQ_OrOhgGAQ8RGfcsx83paVM",
+  "name": "Sierra Leone"
+ },
+ "Seychelles": {
+  "id": "ChIJO62-cP0hXCIR99pJ06DQ0zI",
+  "name": "Seychelles"
+ },
+ "Serbia": {
+  "id": "ChIJlYCJ8t8dV0cRXYYjN-pQXgU",
+  "name": "Serbia"
+ },
+ "Senegal": {
+  "id": "ChIJcbvFs_VywQ4RQFlhmVClRlo",
+  "name": "Senegal"
+ },
+ "Saudi Arabia": {
+  "id": "ChIJQSqV5z-z5xURm7YawktQYFk",
+  "name": "Saudi Arabia"
+ },
+ "São Tomé and Principe": {
+  "id": "ChIJidiaC_nscBAR6jB2VQwjUWI",
+  "name": "São Tomé and Príncipe"
+ },
+ "San Marino": {
+  "id": "ChIJeT_m9V_rLBMRECA0gpnzAAA",
+  "name": "San Marino"
+ },
+ "Samoa": {
+  "id": "ChIJAxDsZKMTpXERcnhhdJYMh6Y",
+  "name": "Samoa"
+ },
+ "St. Vin. and Gren.": {
+  "id": "ChIJuzU5nuKsQIwRsaHSjejT_TE",
+  "name": "Saint Vincent and the Grenadines"
+ },
+ "Saint Lucia": {
+  "id": "ChIJHaMt8WVgQIwR9Z056MSGdG4",
+  "name": "Saint Lucia"
+ },
+ "St. Kitts and Nevis": {
+  "id": "ChIJDXKKxm4ZEowR6IYdmsaa6d4",
+  "name": "Saint Kitts and Nevis"
+ },
+ "Rwanda": {
+  "id": "ChIJ40A451SWwhkRA6HMyyawkHQ",
+  "name": "Rwanda"
+ },
+ "Russia": {
+  "id": "ChIJ-yRniZpWPEURE_YRZvj9CRQ",
+  "name": "Russia"
+ },
+ "Romania": {
+  "id": "ChIJw3aJlSb_sUARlLEEqJJP74Q",
+  "name": "Romania"
+ },
+ "Qatar": {
+  "id": "ChIJf-jc_zTFRT4RMkArgc-I-hw",
+  "name": "Qatar"
+ },
+ "Portugal": {
+  "id": "ChIJ1SZCvy0kMgsRQfBOHAlLuCo",
+  "name": "Portugal"
+ },
+ "Poland": {
+  "id": "ChIJuwtkpGSZAEcR6lXMScpzdQk",
+  "name": "Poland"
+ },
+ "Philippines": {
+  "id": "ChIJY96HXyFTQDIRV9opeu-QR3g",
+  "name": "Philippines"
+ },
+ "Peru": {
+  "id": "ChIJ9RRZwFDIBZERSAYheRIBnvI",
+  "name": "Peru"
+ },
+ "Paraguay": {
+  "id": "ChIJYz3xkDQIXJQR8y5YHWH_-rM",
+  "name": "Paraguay"
+ },
+ "Papua New Guinea": {
+  "id": "ChIJr54Ov6_oWWgRehKcjg3l8No",
+  "name": "Papua New Guinea"
+ },
+ "Panama": {
+  "id": "ChIJ4yu-yIMVpo8Rz5ulH03g7nk",
+  "name": "Panama"
+ },
+ "Palau": {
+  "id": "ChIJmQOvorRFhDIRu-uhOd0e7RI",
+  "name": "Palau"
+ },
+ "Pakistan": {
+  "id": "ChIJH3X9-NJS2zgRXJIU5veht0Y",
+  "name": "Pakistan"
+ },
+ "Oman": {
+  "id": "ChIJv5vVqWaf1j0RF6ixZXZMBjo",
+  "name": "Oman"
+ },
+ "Norway": {
+  "id": "ChIJv-VNj0VoEkYRK9BkuJ07sKE",
+  "name": "Norway"
+ },
+ "North Korea": {
+  "id": "ChIJN0NP5toCfjURHIYdPhyHCzo",
+  "name": "North Korea"
+ },
+ "Nigeria": {
+  "id": "ChIJDY2kfa8LThARyAvFaEH-qJk",
+  "name": "Nigeria"
+ },
+ "Niger": {
+  "id": "ChIJXa-hxnrsmRER1CSOFQqSM8k",
+  "name": "Niger"
+ },
+ "Nicaragua": {
+  "id": "ChIJzSL_zgDCEI8RtRWsP-Wn-sg",
+  "name": "Nicaragua"
+ },
+ "New Zealand": {
+  "id": "ChIJh5Z3Fw4gLG0RM0dqdeIY1rE",
+  "name": "New Zealand"
+ },
+ "Niue": {
+  "id": "ChIJO7duNyolnXERGIvcezR4QpE",
+  "name": "Niue"
+ },
+ "Cook Is.": {
+  "id": "ChIJ3d57ue-KVHER2LQIiA6lTAI",
+  "name": "Cook Islands"
+ },
+ "Netherlands": {
+  "id": "ChIJu-SH28MJxkcRnwq9_851obM",
+  "name": "Netherlands"
+ },
+ "Aruba": {
+  "id": "ChIJ23da4s84hY4RL4yBiT6KavE",
+  "name": "Aruba"
+ },
+ "Curaçao": {
+  "id": "ChIJx_3HYr6dhI4RI0fG2yiSf_w",
+  "name": "Curaçao"
+ },
+ "Nepal": {
+  "id": "ChIJz2gufcfolTkR3obM0LyaojQ",
+  "name": "Nepal"
+ },
+ "Nauru": {
+  "id": "ChIJTVvkHR8cfW8RgQrUxfSd2Vk",
+  "name": "Nauru"
+ },
+ "Namibia": {
+  "id": "ChIJIXXTbn489RsRYbLsqKXludM",
+  "name": "Namibia"
+ },
+ "Mozambique": {
+  "id": "ChIJxUr95uqs1BgRFaEWrrm_uxI",
+  "name": "Mozambique"
+ },
+ "Morocco": {
+  "id": "ChIJjcVRlmGICw0Rw_8sxIGT09k",
+  "name": "Morocco"
+ },
+ "Montenegro": {
+  "id": "ChIJyx8sJBcyTBMRRtP_boadTDg",
+  "name": "Montenegro"
+ },
+ "Mongolia": {
+  "id": "ChIJS22qaQYFJzYRluDmNzkh3eA",
+  "name": "Mongolia"
+ },
+ "Moldova": {
+  "id": "ChIJoWm3KDZ8yUARy6xT36wZgSU",
+  "name": "Moldova"
+ },
+ "Monaco": {
+  "id": "ChIJMVd4MymgVA0R99lHx5Y__Ws",
+  "name": "France"
+ },
+ "Mexico": {
+  "id": "ChIJU1NoiDs6BIQREZgJa760ZO0",
+  "name": "Mexico"
+ },
+ "Mauritius": {
+  "id": "ChIJyXRE-U1QfCERMdBrEcLZA0I",
+  "name": "Mauritius"
+ },
+ "Mauritania": {
+  "id": "ChIJTzmzFMO4gA4RTlO-1usLIoM",
+  "name": "Mauritania"
+ },
+ "Malta": {
+  "id": "ChIJxUeGHShFDhMROUK-NmHYgvU",
+  "name": "Malta"
+ },
+ "Mali": {
+  "id": "ChIJz3MQG4g-FA4RgM-9oOJbOrs",
+  "name": "Mali"
+ },
+ "Maldives": {
+  "id": "ChIJvXv7qr-ZtSQRiWKVgeEJRUE",
+  "name": "Maldives"
+ },
+ "Malaysia": {
+  "id": "ChIJrzBnX5fTNDAR2BwhKJOWRQc",
+  "name": "Malaysia"
+ },
+ "Malawi": {
+  "id": "ChIJ18ATk91b2BgRQ4VmKRcuo0Q",
+  "name": "Malawi"
+ },
+ "Madagascar": {
+  "id": "ChIJRYUj6uOk0SERiBN7l8HjRFI",
+  "name": "Madagascar"
+ },
+ "Macedonia": {
+  "id": "ChIJCUi8cJ8VVBMRscUfyNZa8uA",
+  "name": "North Macedonia"
+ },
+ "Luxembourg": {
+  "id": "ChIJRyEhyrlFlUcR75LTAvZg22Q",
+  "name": "Luxembourg"
+ },
+ "Lithuania": {
+  "id": "ChIJE74zDxSU3UYRubpdpdNUCvM",
+  "name": "Lithuania"
+ },
+ "Liechtenstein": {
+  "id": "ChIJ_S9HHUQxm0cRibFa3Ta16mA",
+  "name": "Liechtenstein"
+ },
+ "Libya": {
+  "id": "ChIJDQHOjtmSqBMRKsL5x0FgB_o",
+  "name": "Libya"
+ },
+ "Liberia": {
+  "id": "ChIJwfyp1AP4CQ8Rc2PRMmso038",
+  "name": "Liberia"
+ },
+ "Lesotho": {
+  "id": "ChIJ64xf1idIjB4Rsx7ReLhXLSM",
+  "name": "Lesotho"
+ },
+ "Lebanon": {
+  "id": "ChIJraoihAIXHxURcPkAbAk0fcw",
+  "name": "Lebanon"
+ },
+ "Latvia": {
+  "id": "ChIJ_ZqKe2cw6UYREPzyaM3PAAA",
+  "name": "Latvia"
+ },
+ "Laos": {
+  "id": "ChIJiUWCsFeQFDERgc2ZH0iSxQ4",
+  "name": "Laos"
+ },
+ "Kyrgyzstan": {
+  "id": "ChIJ8yfp_B04lzgRM8SITrdYECg",
+  "name": "Kyrgyzstan"
+ },
+ "Kuwait": {
+  "id": "ChIJoVHqvj82xT8R0u3Yks1rcnQ",
+  "name": "Kuwait"
+ },
+ "Kiribati": {
+  "id": "ChIJA4cCwpF8ZGURB8NSAQR9MoQ",
+  "name": "Kiribati"
+ },
+ "Kenya": {
+  "id": "ChIJD5BQg9CAJxgR2W2XobAOO0A",
+  "name": "Kenya"
+ },
+ "Kazakhstan": {
+  "id": "ChIJR6n87AcQqTgRGw6z5C-Ee18",
+  "name": "Kazakhstan"
+ },
+ "Jordan": {
+  "id": "ChIJmd5kZkdvABURmU4mUQdbKI0",
+  "name": "Jordan"
+ },
+ "Japan": {
+  "id": "ChIJLxl_1w9OZzQRRFJmfNR1QvU",
+  "name": "Japan"
+ },
+ "Jamaica": {
+  "id": "ChIJnXHPxhsq2o4R-g4StcDRoFk",
+  "name": "Jamaica"
+ },
+ "Italy": {
+  "id": "ChIJA9KNRIL-1BIRb15jJFz1LOI",
+  "name": "Italy"
+ },
+ "Israel": {
+  "id": "ChIJi8mnMiRJABURuiw1EyBCa2o",
+  "name": "Israel"
+ },
+ "Ireland": {
+  "id": "ChIJ-ydAXOS6WUgRCPTbzjQSfM8",
+  "name": "Ireland"
+ },
+ "Iraq": {
+  "id": "ChIJEUr1VD2CVxURAhYGorthpW0",
+  "name": "Iraq"
+ },
+ "Iran": {
+  "id": "ChIJ8R1rwS7s9z4RzvpRntOVsEA",
+  "name": "Iran"
+ },
+ "Indonesia": {
+  "id": "ChIJtwRkSdcHTCwRhfStG-dNe-M",
+  "name": "Indonesia"
+ },
+ "India": {
+  "id": "ChIJkbeSa_BfYzARphNChaFPjNc",
+  "name": "India"
+ },
+ "Iceland": {
+  "id": "ChIJQ2Dro1Ir0kgRmkXB5TQEim8",
+  "name": "Iceland"
+ },
+ "Hungary": {
+  "id": "ChIJw-Q333uDQUcREBAeDCnEAAA",
+  "name": "Hungary"
+ },
+ "Honduras": {
+  "id": "ChIJzzG3cxp1ao8RZIL7toLe0X4",
+  "name": "Honduras"
+ },
+ "Haiti": {
+  "id": "ChIJEbvLf_PGto4R0_ZUTLI4FLU",
+  "name": "Haiti"
+ },
+ "Guyana": {
+  "id": "ChIJs8LYYK_vr40RQETltmeI40g",
+  "name": "Guyana"
+ },
+ "Guinea-Bissau": {
+  "id": "ChIJ8amCr3Q85A4RTggeVz-O6Ls",
+  "name": "Guinea-Bissau"
+ },
+ "Guinea": {
+  "id": "ChIJP5XOvCGzAQ8R9i1a18t7c-g",
+  "name": "Guinea"
+ },
+ "Guatemala": {
+  "id": "ChIJa1DnNlATiIURu9WEWzcrmDU",
+  "name": "Guatemala"
+ },
+ "Grenada": {
+  "id": "ChIJ0XuH9IkXOIwRjk8fWgHH2DY",
+  "name": "Grenada"
+ },
+ "Greece": {
+  "id": "ChIJY2xxEcdKWxMRHS2a3HUXOjY",
+  "name": "Greece"
+ },
+ "Ghana": {
+  "id": "ChIJx9baqM1a1w8RNtKT0DDy11Q",
+  "name": "Ghana"
+ },
+ "Germany": {
+  "id": "ChIJa76xwh5ymkcRW-WRjmtd6HU",
+  "name": "Germany"
+ },
+ "Georgia": {
+  "id": "ChIJa2JP5tcMREARwkotEmR5kE8",
+  "name": "Georgia"
+ },
+ "Gambia": {
+  "id": "ChIJBzivZSmcwg4RKp0Ta0BMSp4",
+  "name": "The Gambia"
+ },
+ "Gabon": {
+  "id": "ChIJ7fM4VIo7fxARFWt4Ng7DDHs",
+  "name": "Gabon"
+ },
+ "France": {
+  "id": "ChIJMVd4MymgVA0R99lHx5Y__Ws",
+  "name": "France"
+ },
+ "St. Pierre and Miquelon": {
+  "id": "ChIJ0VcO-0tLbEsREVxs6jdncZw",
+  "name": "Saint Pierre and Miquelon"
+ },
+ "Wallis and Futuna Is.": {
+  "id": "ChIJPUsabgaxyHERGwrSj-wYyRY",
+  "name": "Wallis and Futuna"
+ },
+ "St-Martin": {
+  "id": "ChIJ_U5xCKxvDowRp4huTgqDGbk",
+  "name": "Saint Martin"
+ },
+ "St-Barthélemy": {
+  "id": "ChIJnej-KlR1DowR5nUq6msRdAE",
+  "name": "Saint Barthélemy"
+ },
+ "Fr. Polynesia": {
+  "id": "ChIJTddtfNB1GHQREVfDCXp6wJs",
+  "name": "French Polynesia"
+ },
+ "New Caledonia": {
+  "id": "ChIJyzIaP2niJ2wR7HqT1Y_20PY",
+  "name": "New Caledonia"
+ },
+ "Fr. S. Antarctic Lands": {
+  "id": "ChIJN8QJBD7EFLMRKdDmkEwhirg",
+  "name": "French Southern and Antarctic Lands"
+ },
+ "Åland": {
+  "id": "ChIJGevhxGjkikYR7Y5Cc4P2Q80",
+  "name": "Åland"
+ },
+ "Finland": {
+  "id": "ChIJ3fYyS9_KgUYREKh1PNZGAQA",
+  "name": "Finland"
+ },
+ "Fiji": {
+  "id": "ChIJXdw8cP2QGW4Rk1vvRpkxnJ4",
+  "name": "Fiji"
+ },
+ "Ethiopia": {
+  "id": "ChIJK_1s3c7QNRYRWsVIU3-m9ns",
+  "name": "Ethiopia"
+ },
+ "Estonia": {
+  "id": "ChIJ_UuggpyUkkYRwyW0T7qf6kA",
+  "name": "Estonia"
+ },
+ "Eritrea": {
+  "id": "ChIJZYW6nT9abRYR-g4SL_AIwhc",
+  "name": "Eritrea"
+ },
+ "Eq. Guinea": {
+  "id": "ChIJp4euX2A6ZBARet4QLKKicMg",
+  "name": "Equatorial Guinea"
+ },
+ "El Salvador": {
+  "id": "ChIJVwZkWaYnY48RMkiFmOsWmm8",
+  "name": "El Salvador"
+ },
+ "Egypt": {
+  "id": "ChIJ6TZcw3aJNhQRRMTEJQmgRSw",
+  "name": "Egypt"
+ },
+ "Ecuador": {
+  "id": "ChIJ1UuaqN2HI5ARAjecEQSvdp0",
+  "name": "Ecuador"
+ },
+ "Dominican Rep.": {
+  "id": "ChIJ9bbx3jiIr44R4PcNBiQPAqY",
+  "name": "Dominican Republic"
+ },
+ "Dominica": {
+  "id": "ChIJFVoV8vrSFIwRPP06BQmRs0k",
+  "name": "Dominica"
+ },
+ "Djibouti": {
+  "id": "ChIJAfb5NGfUIhYRiFsP76e7chQ",
+  "name": "Djibouti"
+ },
+ "Greenland": {
+  "id": "ChIJFXfA47sNok4RGOIUAYOdzzQ",
+  "name": "Greenland"
+ },
+ "Faeroe Is.": {
+  "id": "ChIJ6_ktdpMVvEgRJBv3ZEgxsD8",
+  "name": "Faroe Islands"
+ },
+ "Denmark": {
+  "id": "ChIJ-1-U7rYnS0YRzZLgw9BDh1I",
+  "name": "Denmark"
+ },
+ "Czechia": {
+  "id": "ChIJQ4Ld14-UC0cRb1jb03UcZvg",
+  "name": "Czechia"
+ },
+ "Cyprus": {
+  "id": "ChIJVU1JymcX3hQRbhTEf4A8TDI",
+  "name": "Cyprus"
+ },
+ "Cuba": {
+  "id": "ChIJtUx6DwdJzYgRGqQQkVL3jHk",
+  "name": "Cuba"
+ },
+ "Croatia": {
+  "id": "ChIJ7ZXdCghBNBMRfxtm4STA86A",
+  "name": "Croatia"
+ },
+ "Côte d'Ivoire": {
+  "id": "ChIJZ6BJsIcTlg8RQO65fGIe-QE",
+  "name": "Côte d'Ivoire"
+ },
+ "Costa Rica": {
+  "id": "ChIJJcmsIWLlko8RK5qBNSX3VGI",
+  "name": "Costa Rica"
+ },
+ "Dem. Rep. Congo": {
+  "id": "ChIJvUZ1ms_6eRkRQfGTrF4-xgQ",
+  "name": "Democratic Republic of the Congo"
+ },
+ "Congo": {
+  "id": "ChIJCROj3WOlYBoRj2z8FM96AVU",
+  "name": "Republic of the Congo"
+ },
+ "Comoros": {
+  "id": "ChIJjaQIZAPjmBgR29Tf5L5_Cvc",
+  "name": "Comoros"
+ },
+ "Colombia": {
+  "id": "ChIJo5QVrjqkFY4RQKPy7wSaDZo",
+  "name": "Colombia"
+ },
+ "China": {
+  "id": "ChIJwULG5WSOUDERbzafNHyqHZU",
+  "name": "China"
+ },
+ "Macao": {
+  "id": "ChIJwULG5WSOUDERbzafNHyqHZU",
+  "name": "China"
+ },
+ "Hong Kong": {
+  "id": "ChIJD5gyo-3iAzQRfMnq27qzivA",
+  "name": "Hong Kong"
+ },
+ "Chile": {
+  "id": "ChIJL68lBEHFYpYRHbkCERPhBQU",
+  "name": "Chile"
+ },
+ "Chad": {
+  "id": "ChIJYXNnvXg55xARnIDAzluDYDs",
+  "name": "Chad"
+ },
+ "Central African Rep.": {
+  "id": "ChIJt6KGjVPpuBARJIBcWgLGm7g",
+  "name": "Central African Republic"
+ },
+ "Cabo Verde": {
+  "id": "ChIJMVERWSGPNQkRH-oY-TbyGms",
+  "name": "Cabo Verde"
+ },
+ "Canada": {
+  "id": "ChIJ2WrMN9MDDUsRpY9Doiq3aJk",
+  "name": "Canada"
+ },
+ "Cameroon": {
+  "id": "ChIJIQ8-cFM3YRARU5uCmUXEAys",
+  "name": "Cameroon"
+ },
+ "Cambodia": {
+  "id": "ChIJQzfc1L-HBzERUxL0ieC_t-Q",
+  "name": "Cambodia"
+ },
+ "Myanmar": {
+  "id": "ChIJBylOcadSVjAREStiHOQOe7o",
+  "name": "Myanmar (Burma)"
+ },
+ "Burundi": {
+  "id": "ChIJW_FUNtNEwRkRjewxVg5NI7E",
+  "name": "Burundi"
+ },
+ "Burkina Faso": {
+  "id": "ChIJm3Cm1SbKLQ4Rq22DRu0Kkyc",
+  "name": "Burkina Faso"
+ },
+ "Bulgaria": {
+  "id": "ChIJifBbyMH-qEAREEy_aRKgAAA",
+  "name": "Bulgaria"
+ },
+ "Brunei": {
+  "id": "ChIJ0bm4BEuZGDIR1toJ3YA1_l0",
+  "name": "Brunei"
+ },
+ "Brazil": {
+  "id": "ChIJzyjM68dZnAARYz4p8gYVWik",
+  "name": "Brazil"
+ },
+ "Botswana": {
+  "id": "ChIJESJF0SFDpB4Re68Vhyp8ZPE",
+  "name": "Botswana"
+ },
+ "Bosnia and Herz.": {
+  "id": "ChIJ16k3xxWiSxMRDOm3QwPi920",
+  "name": "Bosnia and Herzegovina"
+ },
+ "Bolivia": {
+  "id": "ChIJlaK7d4nfXpERv-0VAbvCnhw",
+  "name": "Bolivia"
+ },
+ "Bhutan": {
+  "id": "ChIJz5XFc6WSWzcR2rw2KGWsDLs",
+  "name": "Bhutan"
+ },
+ "Benin": {
+  "id": "ChIJlVZ6BCtUIxAR9S5iy_h3suw",
+  "name": "Benin"
+ },
+ "Belize": {
+  "id": "ChIJ-foSwT5bXI8RTuMeP02KSvY",
+  "name": "Belize"
+ },
+ "Belgium": {
+  "id": "ChIJl5fz7WR9wUcR8g_mObTy60c",
+  "name": "Belgium"
+ },
+ "Belarus": {
+  "id": "ChIJgUit4oQl2kYREIzsgdGhAAA",
+  "name": "Belarus"
+ },
+ "Barbados": {
+  "id": "ChIJoxoyrvvxQ4wRKzb0jLNR7A4",
+  "name": "Barbados"
+ },
+ "Bangladesh": {
+  "id": "ChIJp4vhgO2qrTARa_zhxOAoLQ8",
+  "name": "Bangladesh"
+ },
+ "Bahrain": {
+  "id": "ChIJEaJHak5SSD4RRhDa2-JQlC4",
+  "name": "Bahrain"
+ },
+ "Bahamas": {
+  "id": "ChIJPQ9Isjua1ogR5XnHaoO0PhM",
+  "name": "The Bahamas"
+ },
+ "Azerbaijan": {
+  "id": "ChIJ3x2iGtl8MEARCM2DPmtSyeY",
+  "name": "Azerbaijan"
+ },
+ "Austria": {
+  "id": "ChIJfyqdJZsHbUcRr8Hk3XvUEhA",
+  "name": "Austria"
+ },
+ "Australia": {
+  "id": "ChIJ38WHZwf9KysRUhNblaFnglM",
+  "name": "Australia"
+ },
+ "Indian Ocean Ter.": {
+  "id": "ChIJz6fA4yea9S4RFup1BAnW5xU",
+  "name": "Christmas Island"
+ },
+ "Heard I. and McDonald Is.": {
+  "id": "ChIJ_SuSiEtSAbMRfnaz5cLaHSY",
+  "name": "Heard Island and McDonald Islands"
+ },
+ "Norfolk Island": {
+  "id": "ChIJOcm6rR_RS2wRUhVdMyOYerk",
+  "name": "Norfolk Island"
+ },
+ "Armenia": {
+  "id": "ChIJx7pz54RWFUARIy2C63p1tNA",
+  "name": "Armenia"
+ },
+ "Argentina": {
+  "id": "ChIJZ8b99fXKvJURqA_wKpl3Lz0",
+  "name": "Argentina"
+ },
+ "Antigua and Barb.": {
+  "id": "ChIJwdG4bbluDYwRlHmL4Yg3aic",
+  "name": "Antigua and Barbuda"
+ },
+ "Angola": {
+  "id": "ChIJJ4utyk7yURoRPU5KDZ0oClk",
+  "name": "Angola"
+ },
+ "Andorra": {
+  "id": "ChIJlfCemC71pRIRkn_qeNc-yQc",
+  "name": "Andorra"
+ },
+ "Algeria": {
+  "id": "ChIJ0XsDKGqKfg0RovjXq-O-QHE",
+  "name": "Algeria"
+ },
+ "Albania": {
+  "id": "ChIJLUwnvfM7RRMR7juY1onlfAc",
+  "name": "Albania"
+ },
+ "Afghanistan": {
+  "id": "ChIJbQL_-LZu0TgReNqWvg1GtfM",
+  "name": "Afghanistan"
+ },
+ "Sint Maarten": {
+  "id": "ChIJ_U5xCKxvDowRp4huTgqDGbk",
+  "name": "Saint Martin"
+ }
+}

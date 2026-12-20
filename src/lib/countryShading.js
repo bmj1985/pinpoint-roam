@@ -1,3 +1,4 @@
+import { greyPlaceIds, loadPlaceIds } from './googleBorders'
 import { PICK_AREAS, contains, loadFile, loadPickArea, makePlace, pickAreaConfig } from './pickAreas'
 
 /**
@@ -61,34 +62,77 @@ const toFeature = (place) => ({
   geometry: { type: 'MultiPolygon', coordinates: place.parts.map((p) => p.rings.map((r) => r.map(wrap))) },
 })
 
+const GREY = {
+  fillColor: '#111827',
+  fillOpacity: 0.45,
+  strokeColor: '#111827',
+  strokeOpacity: 0.25,
+  strokeWeight: 0.5,
+}
+const FLASH = { fillOpacity: 0.8, strokeColor: '#f8fafc', strokeOpacity: 0.9, strokeWeight: 2 }
+
+/** Google's own country borders, when the map's style has them turned on (a vector Map ID). */
+function countryLayer(map) {
+  try {
+    const layer = map.getFeatureLayer?.('COUNTRY')
+    return layer?.isAvailable ? layer : null
+  } catch {
+    return null
+  }
+}
+
 /**
- * Greys out the countries the game can't drop you in, on a guess map. The
- * shading ignores clicks; greyCountryAt decides where a pin may go.
- * `stillWanted` is checked once the shapes load, in case the map has moved on by then.
+ * Greys out the countries the game can't drop you in, on a guess map: with
+ * Google's own borders where the map has them, so the grey sits on the line
+ * players see, or else with our outlines. Clicks pass through either way;
+ * greyCountryAt decides where a pin may go. `stillWanted` is checked once the
+ * shapes load, in case the map has moved on by then. Resolves with the
+ * shading, for flashCountry; its setMap(null) takes it off the map.
  */
-export async function shadeUnplayableCountries(map, { region = 'world', movement } = {}, stillWanted = () => true) {
+export async function shadeUnplayableCountries(map, { region = 'world', movement, placeIds } = {}, stillWanted = () => true) {
+  const layer = countryLayer(map)
+  const table = layer && (placeIds ?? (await loadPlaceIds()))
+  if (layer && Object.keys(table).length) {
+    if (!stillWanted()) return null
+    const grey = greyPlaceIds(table, region, movement)
+    const shading = {
+      layer,
+      table,
+      flashing: null,
+      // A new function each time, so Google styles every country again.
+      restyle: () =>
+        (layer.style = ({ feature }) =>
+          grey.has(feature.placeId) ? (feature.placeId === shading.flashing ? { ...GREY, ...FLASH } : GREY) : null),
+      setMap: () => (layer.style = null),
+    }
+    shading.restyle()
+    return shading
+  }
   const { grey } = await loadGreyAreas(region, movement)
-  if (!stillWanted()) return []
+  if (!stillWanted()) return null
   const features = map.data.addGeoJson({ type: 'FeatureCollection', features: grey.map(toFeature) }) ?? []
-  map.data.setStyle({
-    clickable: false,
-    fillColor: '#111827',
-    fillOpacity: 0.45,
-    strokeColor: '#111827',
-    strokeOpacity: 0.25,
-    strokeWeight: 0.5,
-  })
-  return features
+  map.data.setStyle({ clickable: false, ...GREY })
+  return { features, setMap: () => {} }
 }
 
 const FLASH_MS = 700
 
-/** Briefly highlights a grey country (the features shadeUnplayableCountries returned). */
-export function flashCountry(map, features, name) {
-  const shapes = features.filter((f) => f.getProperty('name') === name)
-  for (const f of shapes) {
-    map.data.overrideStyle(f, { fillOpacity: 0.8, strokeColor: '#f8fafc', strokeOpacity: 0.9, strokeWeight: 2 })
+/** Briefly highlights a grey country, on the shading shadeUnplayableCountries made. */
+export function flashCountry(map, shading, name) {
+  if (shading?.layer) {
+    const id = shading.table[name]?.id
+    if (!id) return
+    shading.flashing = id
+    shading.restyle()
+    setTimeout(() => {
+      if (shading.flashing !== id) return
+      shading.flashing = null
+      shading.restyle()
+    }, FLASH_MS)
+    return
   }
+  const shapes = (shading?.features ?? []).filter((f) => f.getProperty('name') === name)
+  for (const f of shapes) map.data.overrideStyle(f, FLASH)
   setTimeout(() => shapes.forEach((f) => map.data.revertStyle(f)), FLASH_MS)
 }
 

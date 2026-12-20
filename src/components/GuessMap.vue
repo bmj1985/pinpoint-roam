@@ -19,7 +19,7 @@ const guess = ref(null)
 /** The grey country last clicked, named for a moment: pins can't go there. */
 const blocked = ref('')
 let blockedTimer
-let greyShapes = []
+let shading = null
 let marker
 let session
 
@@ -33,7 +33,7 @@ onMounted(async () => {
   session = await takeMap(el.value)
   const { map } = session
   shadeUnplayableCountries(map, props, () => session.active)
-    .then((shapes) => (greyShapes = shapes))
+    .then((s) => (shading = s && session.keep(s)))
     .catch(() => {})
   session.listen('click', async (e) => {
     const point = { lat: e.latLng.lat(), lng: e.latLng.lng() }
@@ -43,7 +43,7 @@ onMounted(async () => {
     const grey = await greyCountryAt(point, props).catch(() => null)
     if (!session.active) return
     if (grey) {
-      flashCountry(map, greyShapes, grey)
+      flashCountry(map, shading, grey)
       sayBlocked(grey)
       return
     }

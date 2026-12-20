@@ -16,7 +16,7 @@ npm run dev                  # opens http://localhost:5173
 
 | Piece | File | Role |
 |---|---|---|
-| Game store | `src/stores/game.js` | Holds the phase (menu, playing, result, summary), settings, rounds, scores and best score per region, and prefetches the next location while you read results. |
+| Game store | `src/stores/game.js` | Holds the phase (menu, playing, result, summary), settings, rounds, scores and best score per region, and looks for each place ahead of time, so nobody waits for one: on the start screen for the settings showing, during each round for the next, and on the summary for "Play again". |
 | Location finder | `src/lib/randomPanorama.js`, `src/lib/regions.js` | Samples a random point inside weighted regions with good coverage, then asks `StreetViewService` for the nearest official Google outdoor panorama within 50 km, retrying up to 25 times. |
 | Script loader | `src/lib/googleMaps.js` | Loads the Maps JavaScript API once with `loading=async`, then pulls libraries with `importLibrary`. |
 | Map helpers | `src/lib/mapHelpers.js` | Creates maps, coloured advanced markers and the dashed geodesic guess line. |

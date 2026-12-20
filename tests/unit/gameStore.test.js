@@ -38,7 +38,7 @@ test('a whole game, start to finish', async () => {
   }
   expect(game).toMatchObject({ phase: 'summary', bestScore: 15000 })
   expect(saved()).toEqual([])
-  expect(findRandomPanorama).toHaveBeenCalledTimes(3) // none fetched for nothing
+  expect(findRandomPanorama).toHaveBeenCalledTimes(4) // one a round, and one ready for "Play again"
   expect(countGame).toHaveBeenCalledTimes(1)
   expect(countRound).toHaveBeenCalledTimes(3)
   expect(recordRound.mock.calls).toEqual([[1, 5000], [2, 10000], [3, 15000]])
@@ -76,30 +76,35 @@ describe("when a place can't be found", () => {
   })
   test('in a later round, trying again works', async () => {
     await game.startGame({ rounds: 3 })
-    findRandomPanorama.mockRejectedValueOnce(new Error('No luck'))
+    findRandomPanorama.mockRejectedValue(new Error('No luck'))
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound() // round 2's place was found during round 1
     await game.submitGuess(COLUMBUS)
     await game.nextRound()
-    expect(game).toMatchObject({ phase: 'result', error: 'No luck' })
+    expect(game).toMatchObject({ phase: 'result', currentIndex: 1, error: 'No luck' })
+    findRandomPanorama.mockImplementation(async () => ({ ...COLUMBUS }))
     await game.nextRound()
-    expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, error: '' })
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 2, error: '' })
   })
   test('"Try again" carries on with the same game', async () => {
     await game.startGame({ rounds: 3 })
     findRandomPanorama.mockRejectedValue(new Error('No luck'))
     await game.submitGuess(COLUMBUS)
     await game.nextRound()
-    expect(game).toMatchObject({ phase: 'result', error: 'No luck', totalScore: 5000 })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    expect(game).toMatchObject({ phase: 'result', error: 'No luck', totalScore: 10000 })
     expect(saved()).toHaveLength(1)
     findRandomPanorama.mockImplementation(async () => ({ ...COLUMBUS }))
     await game.tryAgain()
-    expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, error: '', totalScore: 5000 })
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 2, error: '', totalScore: 10000 })
   })
   test('a "Play again" that fails keeps the finished game on screen until trying again works', async () => {
     await game.startGame({ rounds: 1, region: 'usa' })
     await game.submitGuess(COLUMBUS)
+    findRandomPanorama.mockRejectedValue(new Error('No luck'))
     await game.nextRound()
     const finished = game.code
-    findRandomPanorama.mockRejectedValue(new Error('No luck'))
     await game.startGame()
     expect(game).toMatchObject({ phase: 'summary', error: 'No luck', totalScore: 5000, code: finished, loading: false })
     expect(game.rounds).toHaveLength(1)
@@ -119,6 +124,78 @@ describe("when a place can't be found", () => {
     expect(game.phase).toBe('menu')
     expect(saved()).toEqual([])
     expect(countGame).not.toHaveBeenCalled()
+  })
+})
+
+describe('places are looked for ahead of time, so nobody waits', () => {
+  /** Searches answer with the region they were asked for; `slow` ones never answer. */
+  const somewhereIn = (region, movement) => ({ ...COLUMBUS, panoId: `${region}:${movement}` })
+  const slow = () => findRandomPanorama.mockImplementation(() => new Promise(() => {}))
+  beforeEach(() => {
+    findRandomPanorama.mockImplementation(async (region, movement) => somewhereIn(region, movement))
+  })
+
+  test('on the start screen, for the settings showing: Start then begins at once', async () => {
+    game.prepare({ region: 'usa', movement: 'move' })
+    game.prepare({ region: 'usa', movement: 'move' }) // nothing new to look for
+    expect(findRandomPanorama.mock.calls).toEqual([['usa', 'move']])
+    slow()
+    await game.startGame({ region: 'usa', movement: 'move', rounds: 3 })
+    expect(game).toMatchObject({ phase: 'playing', loading: false })
+    expect(game.currentRound.location.panoId).toBe('usa:move')
+  })
+  test('other settings get a place of their own', async () => {
+    game.prepare({ region: 'usa', movement: 'move' })
+    game.prepare({ region: 'asia', movement: 'none' })
+    await game.startGame({ region: 'asia', movement: 'none', rounds: 3 })
+    expect(game.currentRound.location.panoId).toBe('asia:none')
+    game.reset()
+    game.prepare({ region: 'usa', movement: 'move' })
+    await game.startGame({ region: 'africa', movement: 'move', rounds: 3 })
+    expect(game.currentRound.location.panoId).toBe('africa:move')
+  })
+  test('the next round, while this one is played', async () => {
+    await game.startGame({ rounds: 3 })
+    expect(findRandomPanorama).toHaveBeenCalledTimes(2)
+    slow()
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, loading: false })
+  })
+  test('not after the last round, until the game is over: then one for "Play again"', async () => {
+    await game.startGame({ rounds: 1 })
+    await game.submitGuess(COLUMBUS)
+    expect(findRandomPanorama).toHaveBeenCalledTimes(1)
+    await game.nextRound()
+    expect(findRandomPanorama).toHaveBeenCalledTimes(2)
+    slow()
+    await game.startGame()
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 0, totalScore: 0 })
+  })
+  test('each place is used once', async () => {
+    let n = 0
+    findRandomPanorama.mockImplementation(async () => ({ ...COLUMBUS, panoId: `P${++n}` }))
+    game.prepare({ region: 'world', movement: 'move' })
+    await game.startGame({ rounds: 3 })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    expect(game.rounds.map((r) => r.location.panoId)).toEqual(['P1', 'P2', 'P3'])
+  })
+  test('a search ahead that fails is made again when the place is needed', async () => {
+    findRandomPanorama.mockRejectedValueOnce(new Error('No luck'))
+    game.prepare({ region: 'world', movement: 'move' })
+    await game.startGame({ rounds: 3 })
+    expect(game).toMatchObject({ phase: 'playing', error: '' })
+  })
+  test('after a reload too', async () => {
+    await game.startGame({ rounds: 3 })
+    const code = game.code
+    vi.clearAllMocks()
+    const later = open()
+    later.resumeGame(code)
+    expect(findRandomPanorama).toHaveBeenCalledTimes(1)
   })
 })
 

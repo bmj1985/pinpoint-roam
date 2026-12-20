@@ -4,10 +4,11 @@
  * photo at every point asked for, and clicking the map gives the latitude and
  * longitude under the pointer. `window.testMaps` counts what Google would bill.
  * A test can set its `pin` (where the next click on the map lands) and
- * `noPhotos` (Street View finds nothing). `flashed` lists the countries the
- * map has highlighted.
+ * `noPhotos` (Street View finds nothing). `lookups` counts what Street View
+ * was asked. `flashed` lists the countries the map has highlighted.
  */
-const loads = (window.testMaps = { maps: 0, viewers: 0 })
+// A test can set testMaps before the page loads (with addInitScript), e.g. { noPhotos: true }.
+const loads = (window.testMaps = { maps: 0, viewers: 0, lookups: 0, ...window.testMaps })
 const latLng = ({ lat, lng }) => ({ lat: () => lat, lng: () => lng })
 const nothing = () => {}
 
@@ -119,6 +120,7 @@ class StreetViewService {
   // Every photo is named after where it is, and links to one about 1 km north,
   // so a round always has somewhere to walk to.
   async getPanorama({ location, pano }) {
+    loads.lookups++
     if (loads.noPhotos) throw new Error('ZERO_RESULTS')
     const { lat, lng } = location ?? (([lat, lng]) => ({ lat, lng }))(pano.split(',').map(Number))
     return { data: {

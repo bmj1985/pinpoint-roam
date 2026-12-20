@@ -151,6 +151,8 @@ test.describe("when the next place can't be found", () => {
     await startGame(page)
     await noPhotos(page, true)
     await guess(page)
+    await button(page, 'Next round').click() // round 2's place was found during round 1
+    await guess(page)
     const scored = await total(page)
     await button(page, 'Next round').click()
     await expect(sorry(page)).toBeVisible()
@@ -159,13 +161,15 @@ test.describe("when the next place can't be found", () => {
     expect(await savedGames(page)).toHaveLength(1)
     await noPhotos(page, false)
     await button(page, 'Try again').click()
-    await expect(page.getByText('Round 2 / 3')).toBeVisible()
+    await expect(page.getByText('Round 3 / 3')).toBeVisible()
     await expect(page.getByText(`Score ${scored}`)).toBeVisible()
   })
 
   test('"Back to menu" asks first, because it ends the game', async ({ page }) => {
     await startGame(page)
     await noPhotos(page, true)
+    await guess(page)
+    await button(page, 'Next round').click()
     await guess(page)
     await button(page, 'Next round').click()
     await expect(sorry(page)).toBeVisible()
@@ -183,10 +187,10 @@ test.describe("when the next place can't be found", () => {
     await startGame(page)
     for (let i = 0; i < 3; i++) {
       await guess(page)
+      if (i === 2) await noPhotos(page, true) // before the summary looks for the next game's first place
       await page.getByRole('button', { name: /Next round|See summary/ }).click()
     }
     const score = await page.getByText(/[\d,]+ \/ 15,000/).innerText()
-    await noPhotos(page, true)
     await button(page, 'Play again').click()
     await expect(sorry(page)).toBeVisible()
     await expect(page.getByText(score)).toBeVisible()

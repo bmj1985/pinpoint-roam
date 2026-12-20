@@ -24,6 +24,7 @@ import { currentUser } from "../../lib/firebase";
 import AccountBar from "../account/AccountBar.vue";
 import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
+import DailyCard from "./DailyCard.vue";
 
 const ch = useChallengeStore();
 /** From a leaderboard's Rematch button: the old challenge's settings, filled in. */
@@ -105,6 +106,7 @@ function create() {
     <AccountBar />
   </template>
   <template v-if="ch.firebaseConfigured && currentUser">
+    <DailyCard :key="`daily-${currentUser.uid}`" />
     <OpenChallenges :key="currentUser.uid" />
 
     <details :class="ui.small">

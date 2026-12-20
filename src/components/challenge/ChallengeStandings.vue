@@ -274,7 +274,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         ]"
       >
         <ShareResultButton :class="[ui.btnPrimary, !withMap && 'basis-full']" />
-        <button :class="ui.btn" @click="ch.rematch()">Rematch</button>
+        <button v-if="!ch.isDaily" :class="ui.btn" @click="ch.rematch()">Rematch</button>
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
       <div v-if="!withMap" class="flex-[2_1_0px]"></div>

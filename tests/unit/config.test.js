@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
+import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 const { hosting } = json('firebase.json')
@@ -45,6 +46,36 @@ describe('database rules', () => {
     expect(reads('maps')).toBe(true)
     expect(reads('viewers')).toBe(true)
     expect(['visits', 'games', 'tz-America|Denver', 'points-move'].some(reads)).toBe(false)
+  })
+  describe('a daily challenge (a code starting with 9)', () => {
+    const NOW = 1_800_000_000_000
+    const HOUR = 3_600_000
+    /** The challenge rule, run on a new challenge the way the database would. */
+    const accepts = (code, value) => {
+      const node = (v) => ({
+        val: () => v,
+        isString: () => typeof v === 'string',
+        child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
+        hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
+      })
+      const $code = { matches: (re) => re.test(code), beginsWith: (p) => code.startsWith(p) }
+      return new Function('$code', 'newData', 'now', `return ${rules.challenges.$code['.validate']}`)($code, node(value), NOW)
+    }
+    const daily = (change = {}) => ({
+      createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
+    })
+    test('takes the day\'s settings, closing within a day', () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test.each([
+      ['another region', daily({ settings: { ...DAILY_SETTINGS, region: 'usa' } })],
+      ['No move', daily({ settings: { ...DAILY_SETTINGS, movement: 'none' } })],
+      ['3 rounds', daily({ settings: { ...DAILY_SETTINGS, rounds: 3 } })],
+      ['a longer limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 600 } })],
+      ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
+      ['open for days', daily({ closesAt: NOW + 48 * HOUR })],
+      ['no day', daily({ daily: undefined })],
+    ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
+    test('other codes can have any settings', () =>
+      expect(accepts('ABCDE', daily({ daily: undefined, settings: { ...DAILY_SETTINGS, region: 'usa' }, closesAt: NOW + 48 * HOUR }))).toBe(true))
   })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))

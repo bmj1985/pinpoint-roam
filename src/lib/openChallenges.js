@@ -1,6 +1,7 @@
 import { MOVE, MOVEMENTS, speedCounts } from './movement'
 import { REGIONS } from './regions'
 import { hasFinished } from './roundRankings'
+import { isDailyCode } from './daily'
 
 /** The longest name a challenge can have (also in database.rules.json). */
 export const NAME_LENGTH = 40
@@ -28,13 +29,14 @@ export function describeSettings(saved) {
 }
 
 /**
- * The challenges anyone can join right now, soonest to close first. Leaves out
+ * The challenges anyone can join right now, soonest to close first, apart
+ * from the daily, which has its own card. Leaves out
  * players and scores, which stay hidden until you've played. `mine` is how far
  * this player has got: 'new', 'started' or 'finished'.
  */
 export function openChallenges(data, uid, now) {
   return Object.entries(data ?? {})
-    .filter(([, c]) => c.closesAt > now)
+    .filter(([code, c]) => c.closesAt > now && !isDailyCode(code))
     .sort(([, a], [, b]) => a.closesAt - b.closesAt)
     .map(([code, c]) => {
       const me = c.results?.[uid]

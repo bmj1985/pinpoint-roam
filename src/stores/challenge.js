@@ -11,6 +11,7 @@ import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 import { rematchForm } from '../lib/rematch'
+import { DAILY_SETTINGS, dailyCloses, dailyCode, dailyName, dayIn, isDailyCode } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -67,6 +68,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   }))
   /** What its creator called it, or '' if they didn't. */
   const name = computed(() => challenge.value?.name ?? '')
+  /** Whether this is a daily challenge, which nobody can rematch. */
+  const isDaily = computed(() => isDailyCode(code.value))
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
@@ -206,44 +209,75 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
   function create({ name: rawName, rounds, timeLimit, speed, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
-      const user = await signIn()
-      watchServerTime()
       // Never closing before one person could play every round at the full time limit.
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
-      let found = 0
-      busy.value = `Finding locations… 0 / ${rounds}`
-      const picked = await Promise.all(
-        Array.from({ length: rounds }, () =>
-          findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
-            busy.value = `Finding locations… ${++found} / ${rounds}`
-            return { panoId, lat, lng }
-          }),
-        ),
-      )
-      busy.value = 'Saving the challenge…'
-      const data = {
+      const user = await signIn()
+      watchServerTime()
+      await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         createdBy: user.uid,
-        createdAt: serverTimestamp(),
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
         settings: { rounds, timeLimit, speed, region, movement, scoring: SCORING_VERSION },
-        locations: picked,
+      })
+    })
+  }
+
+  /**
+   * Finds the places for a new challenge and saves it under a free code, or
+   * under `codes` given (the daily's), and opens it. False if every code was taken.
+   */
+  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true } = {}) {
+    const { rounds, region, movement } = fields.settings
+    let found = 0
+    busy.value = `Finding locations… 0 / ${rounds}`
+    const picked = await Promise.all(
+      Array.from({ length: rounds }, () =>
+        findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
+          busy.value = `Finding locations… ${++found} / ${rounds}`
+          return { panoId, lat, lng }
+        }),
+      ),
+    )
+    busy.value = 'Saving the challenge…'
+    const data = { ...fields, createdAt: serverTimestamp(), locations: picked }
+    for (const candidate of codes) {
+      const result = await runTransaction(dbRef(getDb(), `challenges/${candidate}`), (current) =>
+        current ? undefined : data,
+      )
+      if (result.committed) {
+        code.value = candidate
+        challenge.value = result.snapshot.val()
+        justCreated.value = created
+        push(challengePath(candidate))
+        subscribe()
+        return true
       }
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const candidate = randomCode()
-        const result = await runTransaction(dbRef(getDb(), `challenges/${candidate}`), (current) =>
-          current ? undefined : data,
-        )
-        if (result.committed) {
-          code.value = candidate
-          challenge.value = result.snapshot.val()
-          justCreated.value = true
-          push(challengePath(candidate))
-          subscribe()
-          return
+    }
+    if (created) throw new Error('Could not save the challenge. Please try again.')
+    return false
+  }
+
+  /**
+   * Opens today's daily challenge, making it first if nobody has today. If
+   * someone else saves it while this device is still finding places, theirs wins.
+   */
+  function openDaily() {
+    if (code.value) unload()
+    const turn = ++opening
+    return withBusy('Opening the daily…', async () => {
+      const user = await signIn()
+      watchServerTime()
+      const day = dayIn(serverNow())
+      const c = dailyCode(day)
+      if (!(await get(dbRef(getDb(), `challenges/${c}`))).exists()) {
+        busy.value = 'Finding locations…'
+        const fields = {
+          name: dailyName(day), daily: day, createdBy: user.uid,
+          closesAt: dailyCloses(serverNow()), settings: { ...DAILY_SETTINGS, scoring: SCORING_VERSION },
         }
+        if (await saveNew(fields, { codes: [c], created: false })) return
       }
-      throw new Error('Could not save the challenge. Please try again.')
+      await load(c, turn)
     })
   }
 
@@ -331,9 +365,9 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, isDaily, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
-    serverNow, open, create, dismissCreated, rematch, takeRematch, start, submitGuess, nextRound, close, unload,
+    serverNow, open, openDaily, create, dismissCreated, rematch, takeRematch, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,
   }
 })

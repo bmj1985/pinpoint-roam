@@ -26,7 +26,16 @@ export const TIME_LIMITS = [
   { seconds: 120, label: '2 minutes' },
   { seconds: 180, label: '3 minutes' },
   { seconds: 300, label: '5 minutes' },
+  { seconds: 1800, label: '30 minutes' },
+  { seconds: 3600, label: '60 minutes' },
 ]
+
+/** The "Open for" choices for a challenge, in hours, before "Custom…" (which is 2 days or more). */
+export const CHALLENGE_WINDOWS = [1, 3, 6, 12, 24]
+
+/** The "Open for" choices long enough for one person to play every round at the full time limit. */
+export const challengeWindows = (rounds, timeLimit) =>
+  CHALLENGE_WINDOWS.filter((hours) => hours * 3600 >= rounds * timeLimit)
 
 /** Rounds where speed counts open with this many seconds that cost nothing, before the clock starts. */
 export const FREE_LOOK_SECONDS = 10

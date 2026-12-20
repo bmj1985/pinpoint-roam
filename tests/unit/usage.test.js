@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { TIME_LIMITS } from '../../src/lib/movement'
 
 const rule = JSON.parse(readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8')).rules.stats.daily.$date.$key['.write']
 const allowed = new RegExp(rule.match(/\$key\.matches\(\/(.*?)\/\)/)[1])
@@ -74,7 +75,7 @@ describe('what is sent', () => {
     expect(usage.zoneKey(null)).toBe('tz-Unknown')
     for (const region of ['world', 'usa', 'europe', 'asia', 'africa'])
       for (const movement of ['move', 'none'])
-        for (const timeLimit of [0, 60, 120, 180, 300])
+        for (const { seconds: timeLimit } of TIME_LIMITS)
           for (const rounds of [3, 5, 10]) {
             usage.countGame({ region, movement, timeLimit, rounds, speed: true })
             expect(Object.keys(sent().counts).filter((k) => !allowed.test(k))).toEqual([])

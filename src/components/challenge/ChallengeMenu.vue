@@ -1,9 +1,9 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
 import { REGIONS } from '../../lib/regions'
 import { gameHint, SCORING_VERSION } from '../../lib/geo'
-import { MOVE, MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from '../../lib/movement'
+import { challengeWindows, MOVE, MOVEMENTS, speedCounts, TIME_LIMITS, useUsualTimeLimit } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import { NAME_LENGTH } from '../../lib/openChallenges'
 import { currentUser } from '../../lib/firebase'
@@ -16,6 +16,11 @@ const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movemen
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
 useUsualTimeLimit(form)
+/** Only the "Open for" times long enough to play every round; a choice that becomes too short moves up to the shortest that fits. */
+const windows = computed(() => challengeWindows(Number(form.rounds), Number(form.timeLimit)))
+watch(windows, (fits) => {
+  if (form.window !== 'custom' && !fits.includes(Number(form.window))) form.window = fits[0] ?? 'custom'
+})
 defineExpose({ form }) // the start card's scoring info follows these settings
 const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
 
@@ -99,7 +104,7 @@ function create() {
       <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
-          <option v-for="h in [1, 3, 6, 12, 24]" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
+          <option v-for="h in windows" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
           <option value="custom">Custom…</option>
         </select>
       </label>

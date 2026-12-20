@@ -112,3 +112,21 @@ test('creating a named challenge gives it its own address and link', async ({ pa
   await onChallengeTab(page)
   await expect(page.getByRole('button', { name: 'Join: Friday Night' })).toBeVisible()
 })
+
+test('"Open for" offers only times long enough to play every round', async ({ page }) => {
+  await page.goto('/challenge')
+  const openFor = page.getByLabel('Open for')
+  const choices = (texts) => expect(openFor.locator('option')).toHaveText(texts)
+  await choices(['1 hour', '3 hours', '6 hours', '12 hours', '24 hours', 'Custom…'])
+  await openFor.selectOption('1 hour')
+  await page.getByLabel('Time per round').selectOption('60 minutes')
+  await choices(['6 hours', '12 hours', '24 hours', 'Custom…'])
+  await expect(openFor).toHaveValue('6')
+  await page.getByLabel('Rounds').selectOption('10')
+  await expect(openFor).toHaveValue('12')
+  await page.getByRole('button', { name: 'Create challenge' }).click()
+  await expect(page.getByText('Challenge ready!')).toBeVisible()
+  const saved = (await database(page)).data.challenges[path(page).split('/')[2]]
+  expect(saved.settings).toMatchObject({ rounds: 10, timeLimit: 3600 })
+  expect(saved.closesAt - Date.now()).toBeGreaterThan(11.9 * 3_600_000)
+})

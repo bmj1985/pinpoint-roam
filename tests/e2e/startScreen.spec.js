@@ -10,7 +10,7 @@ test('every setting and its choices', async ({ page }) => {
   expect(await options(field(page, 'Region'))).toEqual(['World', 'United States', 'Europe', 'Asia', 'Africa'])
   expect(await options(field(page, 'Movement'))).toEqual(['Move around', 'No move'])
   expect(await options(field(page, 'Rounds'))).toEqual(['3', '5', '10'])
-  expect(await options(field(page, 'Time per round'))).toEqual(['No limit', '1 minute', '2 minutes', '3 minutes', '5 minutes'])
+  expect(await options(field(page, 'Time per round'))).toEqual(['No limit', '1 minute', '2 minutes', '3 minutes', '5 minutes', '30 minutes', '60 minutes'])
 })
 
 test('Scoring only shows with a time limit', async ({ page }) => {
@@ -48,7 +48,10 @@ test.describe('"How scoring works"', () => {
     await expect(dialog(page).getByText('= round(Distance × Speed)', { exact: true })).toBeVisible()
     // 10 s free + 60 s used, with 1, 2, 3 and 5 minutes.
     await expect(dialog(page).getByRole('row', { name: /^1:10 / })).toHaveText(/1:10\s*0\.50\s*0\.75\s*0\.83\s*0\.90/)
-    await expect(dialog(page).getByRole('row', { name: /^5:10 / })).toHaveText(/5:10\s*–\s*–\s*–\s*0\.50/)
+    await expect(dialog(page).getByRole('row', { name: /^5:10 / })).toHaveText(/5:10\s*–\s*–\s*–\s*0\.50\s*0\.92\s*0\.96/)
+    // and with 30 and 60 minutes
+    await expect(dialog(page).getByRole('row', { name: /^30:10 / })).toHaveText(/30:10\s*–\s*–\s*–\s*–\s*0\.50\s*0\.75/)
+    await expect(dialog(page).getByRole('row', { name: /^60:10 / })).toHaveText(/60:10\s*–\s*–\s*–\s*–\s*–\s*0\.50/)
   })
   test('closes with the ✕, the Escape key, or a click outside it', async ({ page }) => {
     for (const close of [

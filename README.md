@@ -63,7 +63,7 @@ Street View is the limit, at roughly 5,000 visits a month before anything is bil
 
 ## Challenge
 
-The **Challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (an optional name, region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days), shares the 5-character code or `/c/CODE` link (older `?c=CODE` links still work), and everyone plays the same locations on their own time. Anyone signed in also sees every open challenge on the tab and can join with one click. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
+The **Challenge** tab on the start screen runs asynchronous challenges: one person creates a challenge (an optional name, region, rounds, time per round, and how long it stays open, from 1 hour up to 7 days, but never less than one person needs to play every round at the full time limit), shares the 5-character code or `/c/CODE` link (older `?c=CODE` links still work), and everyone plays the same locations on their own time. Anyone signed in also sees every open challenge on the tab and can join with one click. Scores stay hidden until you finish; then the leaderboard shows everyone's totals and pins and updates live. After the closing time it shows the final standings and no one new can play.
 
 It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google sign-in and the Realtime Database. Challenges need a Google account, so each person has one entry on every device and appears under their Google name and photo.
 

@@ -16,10 +16,9 @@ test.describe('No move', () => {
     }
     await expect(page.getByText('15,000 / 15,000')).toBeVisible()
     await expect(page.getByText('Best on this device: 15,000')).toBeVisible()
-    await expect(page.getByRole('row')).toHaveCount(4)
-    await expect(page.getByRole('columnheader', { name: 'Place' })).toBeVisible()
+    await expect(page.getByRole('row')).toHaveCount(3) // only distance counts, so a plain list with no headings
   })
-  test('the right latitude earns points back from the wrong continent', async ({ page }) => {
+  test('the wrong continent costs nothing, and earns no latitude bonus', async ({ page }) => {
     await page.goto('/')
     await startGame(page, { movement: 'No move' })
     const { lat, lng } = await answer(page)
@@ -34,8 +33,9 @@ test.describe('No move', () => {
       await page.getByTestId('map').click()
     }
     await button(page, 'Guess').click()
-    await expect(page.getByText('− 200 wrong country − 300 wrong continent')).toBeVisible()
-    await expect(page.getByText('+ 500 latitude (0.0° off)')).toBeVisible()
+    await expect(page.getByText(/ points · total /)).toBeVisible()
+    await expect(page.getByText(/wrong (country|continent)/)).toHaveCount(0)
+    await expect(page.getByText(/latitude/)).toHaveCount(0)
   })
 })
 
@@ -106,6 +106,6 @@ test('during a game, "How scoring works" explains just that game', async ({ page
   await page.getByRole('button', { name: 'How scoring works' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Speed counts' })).toHaveCount(0)
-  await expect(dialog.getByText('= max(0, Distance − Penalties)', { exact: true })).toBeVisible()
-  await expect(dialog.getByText('Wrong continent')).toHaveCount(0)
+  await expect(dialog.getByText('= Distance', { exact: true })).toBeVisible()
+  await expect(dialog.getByText(/Penalties|Wrong country|Latitude/)).toHaveCount(0)
 })

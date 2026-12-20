@@ -6,13 +6,17 @@ import { formatCountdown } from '../../src/lib/time'
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 import { serveOutlines } from '../support/outlines'
 
-const game = (s) => ({ region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 5, ...s })
+const game = (s) => ({ region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6, ...s })
 
 describe('a whole guess, with the real outlines', () => {
   beforeEach(serveOutlines)
   const columbus = { lat: 40, lng: -83 }
-  test('Madrid for Columbus, in No move World', async () => {
-    expect(await judgeGuess({ lat: 40.42, lng: -3.7 }, columbus, game({ movement: 'none' }), 0)).toMatchObject({
+  test('Madrid for Columbus, in No move World: distance only', async () => {
+    const result = await judgeGuess({ lat: 40.42, lng: -3.7 }, columbus, game({ movement: 'none' }), 0)
+    expect(result).toEqual({ distanceKm: expect.any(Number), score: 195 })
+  })
+  test('Madrid for Columbus, in a No move World challenge made with scoring 5', async () => {
+    expect(await judgeGuess({ lat: 40.42, lng: -3.7 }, columbus, game({ movement: 'none', scoring: 5 }), 0)).toMatchObject({
       score: 484, countryPenalty: 200, continentPenalty: 300, latitudeBonus: 484, latitudeOff: 0.4,
     })
   })
@@ -27,11 +31,15 @@ describe('a whole guess, with the real outlines', () => {
 })
 
 test('"How it works" lines under the settings', () => {
-  expect(gameHint(game())).toBe('The wrong country costs 200 points, and the wrong continent 300 more.')
-  expect(gameHint(game({ region: 'usa' }))).toBe('The wrong state costs 200 points.')
+  expect(gameHint(game())).toBe('')
+  expect(gameHint(game({ region: 'usa' }))).toBe('')
   expect(gameHint(game({ region: 'europe', timeLimit: 60, speed: true }))).toBe(
-    'After a 10-second free look, the faster you guess, the more you score. The wrong country costs 200 points.')
-  expect(gameHint(game({ movement: 'none' }))).toMatch(/^Look all around from one spot\..*within 10° of the right latitude earns/)
+    'After a 10-second free look, the faster you guess, the more you score.')
+  expect(gameHint(game({ movement: 'none' }))).toBe('Look all around from one spot.')
+  const five = (s) => game({ scoring: 5, ...s })
+  expect(gameHint(five())).toBe('The wrong country costs 200 points, and the wrong continent 300 more.')
+  expect(gameHint(five({ region: 'usa' }))).toBe('The wrong state costs 200 points.')
+  expect(gameHint(five({ movement: 'none' }))).toMatch(/^Look all around from one spot\..*within 10° of the right latitude earns/)
   expect(gameHint(game({ movement: 'none', scoring: 2 }))).toContain('The right country or continent earns a bonus.')
   expect(gameHint(game({ movement: 'none', scoring: 2, region: 'asia' }))).toContain('The right country earns a bonus.')
   expect(gameHint(game({ scoring: undefined }))).toBe('')

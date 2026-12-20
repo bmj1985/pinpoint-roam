@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { haversineKm, latitudePoints, maxRoundScore, scoreForDistance, scoreGuess } from '../../src/lib/geo'
+import { haversineKm, latitudePoints, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION, usesPlaces } from '../../src/lib/geo'
 import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
 
 // These pin down the scoring as it is. A change to a rule needs a new scoring
@@ -8,7 +8,7 @@ import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement
 const right = { rightCountry: true, rightContinent: true }
 const wrongCountry = { rightCountry: false, rightContinent: true }
 const wrongBoth = { rightCountry: false, rightContinent: false }
-const game = (settings) => ({ region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 5, ...settings })
+const game = (settings) => ({ region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6, ...settings })
 const score = (km, settings, seconds, places) => scoreGuess(km, game(settings), seconds, places).score
 
 test('distance between two points', () => {
@@ -37,19 +37,40 @@ describe('speed', () => {
   })
 })
 
-describe('penalties', () => {
-  test('200 for the wrong country, 300 more for the wrong continent', () => {
-    expect(score(500, {}, 0, wrongCountry)).toBe(3694)
-    expect(score(500, {}, 0, wrongBoth)).toBe(3394)
+describe('the place under the pin no longer counts (6)', () => {
+  test('new games use scoring 6', () => expect(SCORING_VERSION).toBe(6))
+  test('the wrong country or continent costs nothing', () => {
+    expect(scoreGuess(500, game(), 0, wrongCountry)).toEqual({ score: 3894 })
+    expect(scoreGuess(500, game(), 0, wrongBoth)).toEqual({ score: 3894 })
+    expect(score(500, { region: 'usa' }, 0, wrongCountry)).toBe(3894)
   })
-  test('come off after speed', () => expect(score(500, { timeLimit: 60, speed: true }, 40, wrongCountry)).toBe(2721))
-  test('the continent only counts in World games', () => expect(score(500, { region: 'europe' }, 0, wrongBoth)).toBe(3694))
-  test('never take a round below 0', () => expect(score(6487, {}, 0, wrongBoth)).toBe(0))
-  test("cost nothing if the place couldn't be looked up", () => expect(score(500, {}, 0, {})).toBe(3894))
+  test('with speed on, a round is distance × speed and nothing else', () =>
+    expect(scoreGuess(500, game({ timeLimit: 60, speed: true }), 40, wrongBoth)).toEqual({
+      score: 2921, distanceScore: 3894, seconds: 40, multiplier: 0.75,
+    }))
+  test('No move World earns no latitude bonus (Madrid for Columbus)', () =>
+    expect(scoreGuess(6487, game({ movement: 'none' }), 0, { ...wrongBoth, latitudeOff: 0.42 })).toEqual({ score: 195 }))
+  test("so the game doesn't need to look up the place", () => {
+    expect(usesPlaces(game())).toBe(false)
+    expect(usesPlaces(game({ movement: 'none' }))).toBe(false)
+  })
 })
 
-describe('latitude bonus', () => {
-  const noMove = { movement: 'none' }
+const five = { scoring: 5 }
+
+describe('5: penalties everywhere', () => {
+  test('200 for the wrong country, 300 more for the wrong continent', () => {
+    expect(score(500, five, 0, wrongCountry)).toBe(3694)
+    expect(score(500, five, 0, wrongBoth)).toBe(3394)
+  })
+  test('come off after speed', () => expect(score(500, { ...five, timeLimit: 60, speed: true }, 40, wrongCountry)).toBe(2721))
+  test('the continent only counts in World games', () => expect(score(500, { ...five, region: 'europe' }, 0, wrongBoth)).toBe(3694))
+  test('never take a round below 0', () => expect(score(6487, five, 0, wrongBoth)).toBe(0))
+  test("cost nothing if the place couldn't be looked up", () => expect(score(500, five, 0, {})).toBe(3894))
+})
+
+describe('5: latitude bonus in No move World', () => {
+  const noMove = { movement: 'none', scoring: 5 }
   test.each([[0, 500], [1, 460], [5, 300], [10, 100], [10.1, 0], [undefined, 0]])('%s° off is worth %d', (off, points) =>
     expect(latitudePoints(off)).toBe(points))
   test('is added after penalties have emptied a round (Madrid for Columbus)', () =>
@@ -60,7 +81,7 @@ describe('latitude bonus', () => {
     expect(score(500, noMove, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3894))
   test('needs a wrong place, No move and World', () => {
     expect(score(500, noMove, 0, { ...right, latitudeOff: 0 })).toBe(3894)
-    expect(score(500, {}, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3694)
+    expect(score(500, five, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3694)
     expect(score(500, { ...noMove, region: 'europe' }, 0, { ...wrongCountry, latitudeOff: 0 })).toBe(3694)
   })
 })

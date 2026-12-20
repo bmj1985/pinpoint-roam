@@ -25,8 +25,7 @@ const rules = computed(() => {
 })
 const bonuses = computed(() => hasBonuses(rules.value))
 const penalties = computed(() => hasPenalties(rules.value))
-/** Before a game it's always explained, because the Movement choice decides whether it counts. */
-const latitude = computed(() => props.choose || hasLatitudeBonus(rules.value))
+const latitude = computed(() => hasLatitudeBonus(rules.value))
 const fast = computed(() => speedCounts(rules.value))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
@@ -205,7 +204,7 @@ const example = computed(() =>
     <p v-if="choose" :class="ui.small">
       <template v-if="fast">Needs a time limit.</template>
       <template v-else>Time doesn't affect your points. A time limit only decides when the round ends.</template>
-      Apart from the latitude bonus, the rules are the same for Move around and No move.
+      The rules are the same for Move around and No move.
     </p>
     <p v-if="family" :class="ui.small">
       <b>Challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.

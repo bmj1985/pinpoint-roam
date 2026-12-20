@@ -19,12 +19,12 @@ export const MAX_ROUND_SCORE = 5000
 /** How quickly points fall with distance: this far away keeps 1/e of them, about 37%. */
 export const DISTANCE_SCALE_KM = 2000
 
-/** Taken off a round after speed; a round never drops below 0. */
+/** Taken off a round after speed in challenges made with scoring 3 to 5; a round never drops below 0. */
 export const COUNTRY_PENALTY = 200
 export const CONTINENT_PENALTY = 300
 
 /**
- * In No move World games, a pin in the wrong country or continent but near the
+ * In No move World games with scoring 5, a pin in the wrong country or continent but near the
  * right latitude earns a bonus, however far off it is east or west: `most` points for exactly right, less `perDegree`
  * for each degree off, and nothing past `range` degrees. It's added last, and
  * never gives back more than the penalties, so a wrong place can't pay off.
@@ -43,12 +43,14 @@ export const CONTINENT_SHARE = 0.1
  * stay comparable. For No move rounds, 2 has bonuses for the right country and
  * continent, and 3 has penalties for the wrong ones. 4 has the penalties in
  * every game, and speed as a setting. 5 adds the latitude bonus to No move
- * World games. Older challenges have none of these.
+ * World games. 6 drops the penalties and the latitude bonus again, so only
+ * distance and speed count. The first challenges have none of these.
  */
-export const SCORING_VERSION = 5
+export const SCORING_VERSION = 6
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
-export const hasPenalties = ({ movement, scoring } = {}) => scoring >= 4 || (movement === NO_MOVE && scoring === 3)
-export const hasLatitudeBonus = ({ movement, region, scoring } = {}) => movement === NO_MOVE && region === 'world' && scoring >= 5
+export const hasPenalties = ({ movement, scoring } = {}) =>
+  scoring === 4 || scoring === 5 || (movement === NO_MOVE && scoring === 3)
+export const hasLatitudeBonus = ({ movement, region, scoring } = {}) => movement === NO_MOVE && region === 'world' && scoring === 5
 /** Whether a game needs to know which country a pin is in. */
 export const usesPlaces = (settings) => hasBonuses(settings) || hasPenalties(settings)
 

@@ -69,6 +69,22 @@ export async function setMinutes(page, minutes) {
 }
 
 /** Starts a single player game from the start screen. */
+/**
+ * Waits until the game stops looking for places (Street View lookups stop
+ * coming), as a search ahead of time can take a moment: near a land border
+ * it fetches the exact borders first.
+ */
+export async function lookupsSettled(page) {
+  const count = () => page.evaluate(() => window.testMaps?.lookups ?? 0)
+  let last = -1
+  await expect.poll(async () => {
+    const now = await count()
+    const still = now === last
+    last = now
+    return still
+  }, { intervals: [250] }).toBe(true)
+}
+
 export async function startGame(page, { rounds = '3', minutes = '', movement, scoring, region } = {}) {
   if (region) await field(page, 'Region').selectOption(region)
   if (movement) await field(page, 'Movement').selectOption(movement)

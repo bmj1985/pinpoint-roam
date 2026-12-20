@@ -1,4 +1,4 @@
-import { clock, database, expect, guess, pano, path, placePin, startGame, tab, test } from '../support/game.js'
+import { clock, database, expect, guess, lookupsSettled, pano, path, placePin, startGame, tab, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const total = async (page) => (await page.getByText(/total [\d,]+/).innerText()).match(/total ([\d,]+)/)[1]
@@ -165,6 +165,7 @@ test.describe("when the next place can't be found", () => {
 
   test('"Try again" carries on with the same game once places can be found', async ({ page }) => {
     await startGame(page)
+    await lookupsSettled(page) // round 2's place is found
     await noPhotos(page, true)
     await guess(page)
     await button(page, 'Next round').click() // round 2's place was found during round 1
@@ -183,6 +184,7 @@ test.describe("when the next place can't be found", () => {
 
   test('"Back to menu" asks first, because it ends the game', async ({ page }) => {
     await startGame(page)
+    await lookupsSettled(page)
     await noPhotos(page, true)
     await guess(page)
     await button(page, 'Next round').click()
@@ -203,6 +205,7 @@ test.describe("when the next place can't be found", () => {
     await startGame(page)
     for (let i = 0; i < 3; i++) {
       await guess(page)
+      await lookupsSettled(page)
       if (i === 2) await noPhotos(page, true) // before the summary looks for the next game's first place
       await page.getByRole('button', { name: /Next round|See summary/ }).click()
     }

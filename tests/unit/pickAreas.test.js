@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
+import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
 import { encodeCells } from '../../src/lib/coverage'
 
@@ -91,6 +91,57 @@ describe('whether a photo belongs to the country picked', () => {
   ])('%s', (_, point, googles, anyones) => {
     expect(belongsTo(area, here, point)).toBe(googles)
     expect(onLandOf(area, here, point)).toBe(anyones)
+  })
+})
+
+describe('the real borders', () => {
+  // Spots a 2,000-round test found in the wrong country: the outlines picks are drawn from are
+  // too rough for small countries and river borders, so near a border the check uses exact ones.
+  const world = () => loadPickArea('world', 'move')
+  const placeIn = (area, name) => area.places.find((p) => p.name === name)
+  const checked = async (check, area, name, point) => {
+    await prepareBorders(area, placeIn(area, name), point)
+    return check(area, placeIn(area, name), point)
+  }
+  test.each([
+    ['Monaco', 'La Turbie, France', 43.7453, 7.3938],
+    ['Monaco', 'Beausoleil, France', 43.7508, 7.4254],
+    ['Laos', 'Nakhon Phanom, Thailand', 17.8082, 104.3590],
+    ['Laos', 'Bueng Kan, Thailand', 18.4427, 103.4165],
+    ['Laos', 'Chiang Rai, Thailand', 20.3953, 100.2936],
+    ['Liechtenstein', 'Sevelen, Switzerland', 47.1178, 9.5129],
+    ['Liechtenstein', 'Buchs, Switzerland', 47.1658, 9.4888],
+    ['Andorra', 'Catalonia, Spain', 42.5058, 1.4430],
+  ])('%s does not take a photo in %s', async (name, _, lat, lng) => {
+    expect(await checked(belongsTo, await world(), name, { lat, lng })).toBe(false)
+  })
+  test.each([
+    ['Monaco', 'Monte Carlo', 43.7397, 7.4270],
+    ['Monaco', 'Fontvieille', 43.7308, 7.4180],
+    ['Laos', 'Vientiane', 17.9667, 102.6000],
+    ['Thailand', 'Nakhon Phanom', 17.8082, 104.3590],
+    ['Liechtenstein', 'Vaduz', 47.1410, 9.5215],
+    ['Andorra', 'Andorra la Vella', 42.5063, 1.5218],
+    ['Switzerland', 'Sevelen', 47.1178, 9.5129],
+    // geoBoundaries puts Hong Kong in China; the game keeps it apart.
+    ['Hong Kong', 'Kowloon', 22.3, 114.17],
+  ])('%s still takes a photo in %s', async (name, _, lat, lng) => {
+    expect(await checked(belongsTo, await world(), name, { lat, lng })).toBe(true)
+  })
+  test('No move rounds use the finer borders too', async () => {
+    const area = await loadPickArea('world', 'none')
+    expect(await checked(onLandOf, area, 'Monaco', { lat: 43.7453, lng: 7.3938 })).toBe(false)
+    expect(await checked(onLandOf, area, 'Monaco', { lat: 43.7397, lng: 7.4270 })).toBe(true)
+  })
+  test('deep inside a country fetches no borders', async () => {
+    const area = await world()
+    const russia = placeIn(area, 'Russia')
+    const fetched = []
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', (url) => (fetched.push(url), real(url)))
+    await prepareBorders(area, russia, { lat: 56, lng: 60 })
+    expect(fetched).toEqual([])
+    expect(belongsTo(area, russia, { lat: 56, lng: 60 })).toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-import { answer, clock, expect, field, guess, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
+import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
 
 const options = (select) => select.locator('option').allInnerTexts()
 
@@ -162,13 +162,13 @@ test.describe('a place is looked for before it is needed', () => {
     await startGame(page, { rounds: '3' })
     for (const next of ['Next round', 'Next round', 'See summary']) {
       await guess(page)
-      if (next === 'See summary') await page.waitForTimeout(100)
-      else await noMorePhotos(page)
+      await lookupsSettled(page)
+      if (next !== 'See summary') await noMorePhotos(page)
       await page.getByRole('button', { name: next, exact: true }).click()
       await page.evaluate(() => (window.testMaps.noPhotos = false))
     }
     await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
-    await page.waitForTimeout(200)
+    await lookupsSettled(page)
     await noMorePhotos(page)
     await page.getByRole('button', { name: 'Play again' }).click()
     await expect(page.getByText('Round 1 / 3')).toBeVisible()

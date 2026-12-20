@@ -1,6 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { randomPointIn } from './regions'
-import { belongsTo, loadPickArea, onLandOf, pickPlace, randomPointInPlace, searchRadiusM } from './pickAreas'
+import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 
@@ -107,12 +107,17 @@ export async function createSearch(regionKey, movement) {
     // (one landed in the Indian Ocean for an Africa game), so skip those.
     if (spherical.computeDistanceBetween(location, latLng) > radius * 1.2) return null
     let spot = asStep(data)
-    const inPlace = (pano) => !place || (standingStill ? onLandOf : belongsTo)(area, place, pano)
-    if (!inPlace(spot)) return null
+    // In the country picked, by its exact borders near a land border.
+    const inPlace = async (pano) => {
+      if (!place) return true
+      await prepareBorders(area, place, pano)
+      return (standingStill ? onLandOf : belongsTo)(area, place, pano)
+    }
+    if (!(await inPlace(spot))) return null
     if (!standingStill) {
       // Somewhere to go: not a short, cut-off section of a few photos, though a longer one just across a gap will do.
       spot = await findStretch(spot, lookUp, nearby)
-      if (!spot || !inPlace(spot)) return null
+      if (!spot || !(await inPlace(spot))) return null
     }
     return { panoId: spot.pano, lat: spot.lat, lng: spot.lng, description: spot.description }
   }

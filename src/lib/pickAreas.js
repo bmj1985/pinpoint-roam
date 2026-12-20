@@ -7,6 +7,8 @@ import { NO_MOVE } from './movement'
  * picked with weight area ** WEIGHT_EXPONENT. 1 would be "in proportion to
  * size", 0 "every place equally"; 0.5 gives small countries much better odds
  * than their size alone would, without making them as common as big ones.
+ * A region can set its own weightExponent: the World uses 0, so every
+ * country in play is equally likely there, in normal and No move rounds.
  */
 export const WEIGHT_EXPONENT = 0.5
 
@@ -19,7 +21,7 @@ const RAD = Math.PI / 180
  * Russia in Europe, only counts for that part.
  */
 export const PICK_AREAS = {
-  world: { file: 'countries', names: STREET_VIEW_COUNTRIES },
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: 0 },
   usa: {
     file: 'us-states',
     // All 50 states and DC, Alaska and Hawaii included.
@@ -155,7 +157,7 @@ function ringBox(ring) {
 }
 
 /** A place: its polygons (each with its box and area), total area and pick weight. */
-export function makePlace(name, polygons, clip) {
+export function makePlace(name, polygons, clip, weightExponent = WEIGHT_EXPONENT) {
   const parts = []
   for (let rings of polygons) {
     if (clip) {
@@ -168,7 +170,7 @@ export function makePlace(name, polygons, clip) {
     if (area > 0) parts.push({ rings, box: ringBox(outline), area })
   }
   const area = parts.reduce((sum, p) => sum + p.area, 0)
-  return { name, parts, area, weight: area ** WEIGHT_EXPONENT }
+  return { name, parts, area, weight: area ** weightExponent }
 }
 
 /** Whether a point is inside a place. Outlines across the antimeridian run past 180°. */
@@ -207,7 +209,7 @@ export function loadPickArea(regionKey, movement) {
     const shapes = await loadFile(config.file)
     const places = shapes
       .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
-      .map((s) => makePlace(s.name, s.polygons, config.clip))
+      .map((s) => makePlace(s.name, s.polygons, config.clip, config.weightExponent))
       .filter((p) => p.area > 0)
     const others = shapes.map((s) => makePlace(s.name, s.polygons))
     if (config.file !== 'countries') {

@@ -30,15 +30,34 @@ class Map extends Listens {
     overrideStyle: (feature) => (loads.flashed ??= []).push(feature.getProperty('name')),
   }
   setOptions = nothing
-  setCenter = nothing
+  center = { lat: 20, lng: 0 }
+  /** Jumps without animation: the game should use this, not setZoom or setCenter. */
+  moveCamera({ zoom, center }) {
+    this.jumping = true
+    if (zoom != null) this.setZoom(zoom)
+    if (center) this.setCenter(center)
+    this.jumping = false
+  }
+  getCenter() { return latLng(this.center) }
+  setCenter({ lat, lng }) {
+    // Google takes a LatLng (with lat() and lng()) or a plain { lat, lng }.
+    this.center = typeof lat === 'function' ? { lat: lat(), lng: lng() } : { lat, lng }
+  }
   zoom = 1
   getZoom() { return this.zoom }
-  setZoom(zoom) { this.zoom = loads.zoom = zoom }
+  setZoom(zoom) {
+    this.zoom = loads.zoom = zoom
+    loads.zooms = (loads.zooms ?? 0) + 1
+    // setZoom on a real map animates; counted so tests can tell the game never uses it.
+    if (!this.jumping) loads.animatedZooms = (loads.animatedZooms ?? 0) + 1
+  }
   panBy = nothing
   fitBounds = nothing
   constructor(element) {
     super()
     loads.maps++
+    // For tests that act as the player panning and zooming.
+    window.testMap = this
     element.dataset.testid = 'map'
     element.addEventListener('click', ({ offsetX: x, offsetY: y }) => {
       const { clientWidth: w, clientHeight: h } = element

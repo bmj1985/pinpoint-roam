@@ -66,9 +66,8 @@ test.describe('the desktop guess map can go full screen', () => {
   test('full screen zooms in so the world spans the window once, and the corner zooms back out', async ({ page }) => {
     await button(page, '⛶ Full screen').click()
     const { width } = await page.getByTestId('map').boundingBox()
-    const zoom = await page.evaluate(() => window.testMaps.zoom)
     // At zoom z Google draws the world 256 × 2^z pixels wide.
-    expect(256 * 2 ** zoom).toBeCloseTo(width, -1)
+    await expect.poll(() => page.evaluate(() => 256 * 2 ** window.testMaps.zoom)).toBeCloseTo(width, -1)
     await button(page, 'Exit full screen').click()
     expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
   })
@@ -83,4 +82,72 @@ test.describe('the desktop guess map can go full screen', () => {
     await button(page, '↘ Shrink').click()
     expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
   })
+
+  test('a view you zoomed to stays put when the map shrinks to the corner and grows again', async ({ page }) => {
+    await enlargeAndSettle(page)
+    await page.evaluate(() => { window.testMap.setZoom(5); window.testMap.setCenter({ lat: 48, lng: 2 }) })
+    await button(page, '↘ Shrink').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+    await page.getByTitle('Click to enlarge the map').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+  })
+
+  test('going full screen from the enlarged map keeps where you zoomed, and so does coming back', async ({ page }) => {
+    await enlargeAndSettle(page)
+    await page.evaluate(() => { window.testMap.setZoom(5); window.testMap.setCenter({ lat: 48, lng: 2 }) })
+    await button(page, '⛶ Full screen').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+    await button(page, 'Exit full screen').click()
+    await button(page, '⛶ Full screen').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+  })
+
+  test('with a pin down, the corner map centres on it, at the zoom you chose', async ({ page }) => {
+    await enlargeAndSettle(page)
+    await page.evaluate(() => (window.testMaps.pin = { lat: 48, lng: 2 }))
+    await page.getByTestId('map').click()
+    await page.evaluate(() => { window.testMap.setZoom(5); window.testMap.setCenter({ lat: 30, lng: 40 }) })
+    await button(page, '↘ Shrink').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
+  })
+
+  test('with a pin down and no zooming, the corner map centres on it showing the world', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    await page.evaluate(() => (window.testMaps.pin = { lat: -33, lng: 151 }))
+    await page.getByTestId('map').click()
+    await button(page, 'Exit full screen').click()
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 1, center: { lat: -33, lng: 151 } })
+  })
+
+  test('growing the map zooms once, straight to its final view, instead of zooming as it grows', async ({ page }) => {
+    await page.evaluate(() => (window.testMaps.zooms = 0))
+    await page.getByTitle('Click to enlarge the map').click()
+    await page.waitForTimeout(600)
+    const { width } = await page.getByTestId('map').boundingBox()
+    expect(await page.evaluate(() => window.testMaps.zooms)).toBe(1)
+    expect(await page.evaluate(() => 256 * 2 ** window.testMaps.zoom)).toBeCloseTo(width, -1)
+    await page.evaluate(() => (window.testMaps.zooms = 0))
+    await button(page, '⛶ Full screen').click()
+    await page.waitForTimeout(600)
+    expect(await page.evaluate(() => window.testMaps.zooms)).toBe(1)
+    await button(page, 'Exit full screen').click()
+    // Google animates setZoom, which can be dizzying; the game jumps instead.
+    expect(await page.evaluate(() => window.testMaps.animatedZooms ?? 0)).toBe(0)
+  })
 })
+
+/** Enlarges the corner map and waits for it to finish growing. */
+async function enlargeAndSettle(page) {
+  await page.getByTitle('Click to enlarge the map').click()
+  await expect.poll(async () => (await page.getByTestId('map').boundingBox()).width).toBeGreaterThan(1000)
+  await page.waitForTimeout(500)
+}
+
+/** The guess map's zoom and centre. */
+const view = (page) => page.evaluate(() => ({ zoom: window.testMap.getZoom(), center: window.testMap.center }))

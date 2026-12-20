@@ -5,11 +5,13 @@ const at = (path) => parseRoute(new URL(path, 'https://game.test'))
 
 describe('what each address shows', () => {
   test.each([
-    ['/', { page: 'home', code: '' }],
-    ['/anything-else', { page: 'home', code: '' }],
+    ['/', { page: 'challenges', code: '' }],
+    ['/anything-else', { page: 'challenges', code: '' }],
     ['/challenge', { page: 'challenges', code: '' }],
     ['/challenge/', { page: 'challenges', code: '' }],
-    ['/challenges', { page: 'home', code: '' }],
+    ['/challenges', { page: 'challenges', code: '' }],
+    ['/single', { page: 'single', code: '' }],
+    ['/single/', { page: 'single', code: '' }],
     ['/c/ABCDE', { page: 'challenge', code: 'ABCDE' }],
     ['/c/ABCDE/', { page: 'challenge', code: 'ABCDE' }],
     ['/play/ABCDE/2', { page: 'play', code: 'ABCDE' }],
@@ -29,6 +31,6 @@ describe('what each address shows', () => {
 })
 
 test('"Back to menu" goes to the Challenge tab from a challenge, and to single player from a game', () => {
-  expect(menuOf('challenge')).toBe('/challenge')
-  expect(menuOf('play')).toBe('/')
+  expect(menuOf('challenge')).toBe('/')
+  expect(menuOf('play')).toBe('/single')
 })

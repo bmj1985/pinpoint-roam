@@ -1,17 +1,17 @@
 import { ref } from 'vue'
 
 /**
- * Each screen's address: "/" is single player, "/challenge" the Challenge tab
- * and "/c/CODE" one challenge. "/play/CODE/2" is round 2 of a single player
+ * Each screen's address: "/" is the Challenge tab ("/challenge", its old
+ * address, still opens it), "/single" single player and "/c/CODE" one challenge. "/play/CODE/2" is round 2 of a single player
  * game, which only the browser it's played in can open (see savedGames.js).
  * "/admin" is a separate page (see main.js).
  */
-export const HOME = '/'
-export const CHALLENGES = '/challenge'
+export const CHALLENGES = '/'
+export const SINGLE = '/single'
 export const challengePath = (code) => `/c/${code}`
 export const playPath = (code, round) => `/play/${code}/${round}`
 
-/** The page an address stands for, as { page: 'home' | 'play' | 'challenges' | 'challenge', code }. */
+/** The page an address stands for, as { page: 'challenges' | 'single' | 'play' | 'challenge', code }. */
 export function parseRoute({ pathname, search }) {
   // Links shared before challenges had their own address look like "/?c=CODE".
   const challenge = pathname.match(/^\/c\/([^/]+)\/?$/)?.[1] ?? new URLSearchParams(search).get('c')
@@ -19,10 +19,11 @@ export function parseRoute({ pathname, search }) {
   // The round in the address is for show: a game always opens at the round it has reached.
   const game = pathname.match(/^\/play(?:\/([^/]+))?(?:\/[^/]*)?\/?$/)
   if (game) return { page: 'play', code: (game[1] ?? '').toUpperCase() }
-  return { page: /^\/challenge\/?$/.test(pathname) ? 'challenges' : 'home', code: '' }
+  // Any other address shows the Challenge tab.
+  return { page: /^\/single\/?$/.test(pathname) ? 'single' : 'challenges', code: '' }
 }
 
-export const route = ref(parseRoute(globalThis.location ?? { pathname: HOME }))
+export const route = ref(parseRoute(globalThis.location ?? { pathname: CHALLENGES }))
 
 /** Goes to an address, adding a step for the browser's Back button. */
 export function push(path) {
@@ -38,7 +39,7 @@ export function replace(path) {
 }
 
 /** The menu each page goes back to. */
-export const menuOf = (page) => ({ challenge: CHALLENGES })[page] ?? HOME
+export const menuOf = (page) => ({ play: SINGLE })[page] ?? CHALLENGES
 
 /** Leaves a page ('play' or 'challenge') for its menu: a step back if it was opened from there, or straight there from a shared link. */
 export function leave(page) {

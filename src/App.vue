@@ -7,7 +7,7 @@ import PlayScreen from './components/PlayScreen.vue'
 import RoundResult from './components/RoundResult.vue'
 import GameSummary from './components/GameSummary.vue'
 import ChallengeGame from './components/challenge/ChallengeGame.vue'
-import { HOME, leave, onBackOrForward, playPath, push, replace, route } from './lib/route'
+import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
 import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
 
@@ -16,10 +16,12 @@ const challenge = useChallengeStore()
 
 /** Shows what the address asks for: on loading the page, and with the browser's Back and Forward buttons. */
 function follow({ page, code }) {
+  // The Challenge tab has one address: "/challenge" and unknown addresses are tidied to "/".
+  if (page === 'challenges' && window.location.pathname !== CHALLENGES) replace(CHALLENGES)
   if (page === 'challenge' && challenge.firebaseConfigured) challenge.open(code)
   else challenge.unload()
   if (page === 'play') {
-    if (game.phase === 'menu' && !game.resumeGame(code)) replace(HOME)
+    if (game.phase === 'menu' && !game.resumeGame(code)) replace(SINGLE)
   } else if (game.phase !== 'menu') {
     if (game.phase === 'summary' || window.confirm('Exit this game? Your progress will be lost.')) game.reset()
     else push(gamePath())

@@ -3,7 +3,7 @@ import { clock, database, expect, guess, lookupsSettled, pano, path, placePin, s
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const total = async (page) => (await page.getByText(/total [\d,]+/).innerText()).match(/total ([\d,]+)/)[1]
 const onStartScreen = async (page) => {
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/single')
   await expect(button(page, 'Start game')).toBeVisible()
 }
 const savedGames = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pinpoint-roam:game:')))
@@ -18,7 +18,7 @@ const letTimePass = (page, seconds) =>
   }, seconds * 1000)
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
 })
 
 test('the address follows the round, with one map and one Street View viewer for the whole game', async ({ page }) => {

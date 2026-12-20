@@ -5,7 +5,7 @@ const fast = { minutes: '1', scoring: 'Speed counts' }
 
 test.describe('No move', () => {
   test('stays on the spot, and a perfect game scores full marks', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page, { movement: 'No move' })
     await expect(page.getByTitle('Return to start')).toHaveCount(0)
     for (const round of [1, 2, 3]) {
@@ -19,7 +19,7 @@ test.describe('No move', () => {
     await expect(page.getByRole('row')).toHaveCount(3) // only distance counts, so a plain list with no headings
   })
   test('the wrong continent costs nothing, and earns no latitude bonus', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page, { movement: 'No move' })
     const { lat, lng } = await answer(page)
     // The other side of the world, at the same latitude. Grey countries take
@@ -40,7 +40,7 @@ test.describe('No move', () => {
 })
 
 test('"Start point" goes back to where the round began', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page)
   const start = await answer(page)
   await page.getByTestId('street-view').evaluate((el) => (el.dataset.pano = '1,1')) // walked off
@@ -49,7 +49,7 @@ test('"Start point" goes back to where the round began', async ({ page }) => {
 })
 
 test('without speed or a limit there is no clock, and the sum shows only what counted', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page)
   await expect(page.getByText('⏱')).toHaveCount(0)
   await expect(page.getByText(/^Max /)).toHaveCount(0)
@@ -60,7 +60,7 @@ test('without speed or a limit there is no clock, and the sum shows only what co
 test.describe('the clock', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install()
-    await page.goto('/')
+    await page.goto('/single')
   })
   const max = async (page) => Number((await page.getByText(/^Max /).innerText()).replace(/\D/g, ''))
 
@@ -125,7 +125,7 @@ test.describe('the clock', () => {
 })
 
 test('during a game, "How scoring works" explains just that game', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page, { region: 'Europe' })
   await guess(page, await answer(page))
   await page.getByRole('button', { name: 'How scoring works' }).click()

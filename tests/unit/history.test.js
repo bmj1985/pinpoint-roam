@@ -21,7 +21,7 @@ test('leaving a page opened from its menu is a step back; from a shared link it 
   const back = vi.spyOn(history, 'back').mockImplementation(() => {})
   replace('/c/GAME2')
   leave('challenge')
-  expect(location.pathname).toBe('/challenge')
+  expect(location.pathname).toBe('/')
   expect(back).not.toHaveBeenCalled()
   push('/c/GAME2')
   leave('play') // not the page on screen

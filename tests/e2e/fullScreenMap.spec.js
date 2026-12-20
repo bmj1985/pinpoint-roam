@@ -14,7 +14,7 @@ test.describe('the desktop guess map can go full screen', () => {
   test.use({ viewport: { width: 1600, height: 1000 } })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page, { movement: 'No move' })
   })
 

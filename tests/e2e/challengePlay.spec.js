@@ -101,7 +101,7 @@ test('leaving partway keeps your rounds', async ({ page }) => {
   await expect(page.getByText('Round 2 / 2')).toBeVisible()
   page.once('dialog', (d) => d.accept())
   await page.getByTitle('Leave game').click()
-  await expect(page).toHaveURL('/challenge')
+  await expect(page).toHaveURL('/')
   await button(page, 'Carry on: Race').click()
   await expect(page.getByText('Round 2 / 2')).toBeVisible()
   await expect(page.getByText('Score 5,000')).toBeVisible()
@@ -114,7 +114,7 @@ test('leaving from a round result keeps that round', async ({ page }) => {
   await expect(button(page, 'Next round')).toBeVisible()
   page.once('dialog', (d) => d.accept())
   await page.getByTitle('Leave game').click()
-  await expect(page).toHaveURL('/challenge')
+  await expect(page).toHaveURL('/')
   await button(page, 'Carry on: Race').click()
   await expect(page.getByText('Round 1 / 2 · 5,000 points · total 5,000')).toBeVisible()
   await button(page, 'Next round').click()
@@ -194,7 +194,7 @@ test('a name is shown as plain text', async ({ page }) => {
 })
 
 test('your settings stay put while you look at the other tab', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await field(page, 'Region').selectOption('Asia')
   await tab(page, 'Challenge').click()
   await tab(page, 'Single player').click()

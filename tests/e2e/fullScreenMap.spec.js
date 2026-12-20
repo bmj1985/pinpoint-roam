@@ -62,4 +62,14 @@ test.describe('the desktop guess map can go full screen', () => {
     await expect(button(page, 'Exit full screen')).toHaveCount(0)
     expect((await mapCover(page)).width).toBeLessThan(0.3)
   })
+
+  test('full screen zooms in so the world spans the window once, and the corner zooms back out', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    const { width } = await page.getByTestId('map').boundingBox()
+    const zoom = await page.evaluate(() => window.testMaps.zoom)
+    // At zoom z Google draws the world 256 × 2^z pixels wide.
+    expect(256 * 2 ** zoom).toBeCloseTo(width, -1)
+    await button(page, 'Exit full screen').click()
+    expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
+  })
 })

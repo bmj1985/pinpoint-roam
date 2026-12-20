@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
@@ -57,12 +57,24 @@ onMounted(async () => {
     }
   })
 })
-function goFull() {
+/** The zoom before full screen, put back on the way out. */
+let cornerZoom = null
+
+async function goFull() {
   full.value = true
+  await nextTick()
+  const map = session?.map
+  if (!map || !el.value) return
+  cornerZoom = map.getZoom()
+  // Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it
+  // spans the window once, instead of repeating side by side.
+  map.setZoom(Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256)))
 }
 function exitFull() {
   full.value = false
   expanded.value = false
+  if (cornerZoom != null) session?.map.setZoom(cornerZoom)
+  cornerZoom = null
 }
 function onKey(e) {
   if (e.key === 'Escape' && full.value) exitFull()

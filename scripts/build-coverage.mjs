@@ -48,6 +48,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Thrown when Google keeps saying no: progress is saved, and the run stops with Google's reason. */
 class Stop extends Error {}
 let refusalsInARow = 0
+// Squares Google never gave a proper answer for.
+let unanswered = 0
 
 /** Whether Google has one of its own outdoor photos within reach of a square's centre. */
 async function hasPhotos([s, w, n, e]) {
@@ -56,6 +58,7 @@ async function hasPhotos([s, w, n, e]) {
   const url = `${ENDPOINT}?` +
     new URLSearchParams({ location: `${centre.lat},${centre.lng}`, radius, source: 'outdoor', key })
   let last = ''
+  let status = ''
   for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt) await sleep(Math.min(30_000, 1000 * 2 ** attempt)) // a network blip, or over the rate limit
     let data
@@ -69,9 +72,15 @@ async function hasPhotos([s, w, n, e]) {
       refusalsInARow = 0
       return data.status === 'OK' && /google/i.test(data.copyright ?? '') && metresBetween(centre, data.location) <= radius * 1.2
     }
+    status = data.status
     last = `${data.status} ${data.error_message ?? ''}`.trim()
     if (data.status === 'REQUEST_DENIED' || data.status === 'INVALID_REQUEST') throw new Stop(`Google refused the request: ${last}`)
-    if (++refusalsInARow >= 40) throw new Stop(`Google keeps refusing requests: ${last}`)
+    if (data.status !== 'UNKNOWN_ERROR' && ++refusalsInARow >= 40) throw new Stop(`Google keeps refusing requests: ${last}`)
+  }
+  // Google answers some places with UNKNOWN_ERROR every time: count those as having no photos.
+  if (status === 'UNKNOWN_ERROR') {
+    unanswered++
+    return false
   }
   throw new Stop(`No answer for one square after 6 tries: ${last}`)
 }
@@ -118,6 +127,7 @@ for (const place of places) {
 if (dryRun) {
   console.log(`${places.length} countries, ${total} squares: that many metadata requests.`)
 } else {
+  if (unanswered) console.log(`${unanswered} squares only ever got UNKNOWN_ERROR from Google, so count as having no photos.`)
   writeFileSync(OUT, JSON.stringify({ built: new Date().toISOString().slice(0, 10), countries }))
   console.log(`Wrote ${OUT.pathname ?? OUT}`)
 }

@@ -5,33 +5,51 @@ export function ordinal(n) {
   return `${n}${suffix}`
 }
 
-/** Places for a list already sorted best first: the same value shares a place, and the next is skipped (1, 1, 3). */
-function placed(list, valueOf) {
+/** A round with no guess counts as this far off: half way round the world, the farthest a pin can be. */
+const FARTHEST_KM = Math.PI * 6371
+const roundKm = (round) => (round && !round.timedOut && round.distanceKm != null ? round.distanceKm : FARTHEST_KM)
+/** How far off a player was over the whole challenge, for splitting equal totals. */
+export const totalKm = (player) => (player.rounds ?? []).reduce((sum, r) => sum + roundKm(r), 0)
+
+/** Higher score first, and on the same score the shorter distance: the tiebreaker. */
+const better = (a, b) => b.score - a.score || a.km - b.km
+
+/**
+ * Places for a list already sorted with `better`: only the same score and the
+ * same distance share a place, and the next is skipped (1, 1, 3).
+ */
+function placed(list) {
   let place = 0
   return list.map((item, i) => {
-    if (i === 0 || valueOf(item) !== valueOf(list[i - 1])) place = i + 1
+    if (i === 0 || better(item, list[i - 1]) !== 0) place = i + 1
     return { ...item, place }
   })
 }
 
-/** The challenge's standings (best total first), each with its final place. */
+/** Sorts players by total, then by the shorter total distance. Equal ones keep their order. */
+export const byTotal = (players) =>
+  players.map((p) => ({ p, score: p.total, km: totalKm(p) })).sort(better).map(({ p }) => p)
+
+/** The challenge's standings (best total first, then shortest distance), each with its final place. */
 export function finalRanking(standings) {
-  return placed(standings, (p) => p.total)
+  const ranked = placed(byTotal(standings).map((p) => ({ ...p, score: p.total, km: totalKm(p) })))
+  return ranked.map(({ score, km, ...p }) => p)
 }
 
 /**
  * The standings ranked by one round's score. Each player keeps their final
  * place, and `round` is what they did in it. Anyone who didn't play the round
- * comes last, with no score or place. Equal scores stay in final order.
+ * comes last, with no score or place. Equal scores go to the shorter distance,
+ * and stay in final order if that's the same too.
  */
 export function roundRanking(standings, index) {
   const all = finalRanking(standings).map(({ place, ...p }) => {
     const round = p.rounds?.[index] ?? null
-    return { ...p, round, score: round ? (round.score ?? 0) : null, finalPlace: place }
+    return { ...p, round, score: round ? (round.score ?? 0) : null, km: roundKm(round), finalPlace: place }
   })
-  const played = all.filter((p) => p.round).sort((a, b) => b.score - a.score || a.finalPlace - b.finalPlace)
-  const ranked = placed(played, (p) => p.score).map((p) => ({ ...p, winner: p.place === 1 && p.score > 0 }))
-  const missing = all.filter((p) => !p.round).map((p) => ({ ...p, place: null, winner: false }))
+  const played = all.filter((p) => p.round).sort((a, b) => better(a, b) || a.finalPlace - b.finalPlace)
+  const ranked = placed(played).map(({ km, ...p }) => ({ ...p, winner: p.place === 1 && p.score > 0 }))
+  const missing = all.filter((p) => !p.round).map(({ km, ...p }) => ({ ...p, place: null, winner: false }))
   return [...ranked, ...missing]
 }
 

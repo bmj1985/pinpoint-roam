@@ -108,6 +108,7 @@ test.describe('"How scoring works"', () => {
     await tab(page, 'Challenge').click()
     await open(page)
     await expect(dialog(page).getByText('the leaderboard stays hidden until you finish').locator('visible=true')).toBeVisible()
+    await expect(dialog(page).getByText('A tie goes to whoever was closer in all').locator('visible=true')).toBeVisible()
   })
 })
 

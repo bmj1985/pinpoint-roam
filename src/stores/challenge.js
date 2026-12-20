@@ -10,6 +10,7 @@ import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
+import { byTotal } from '../lib/roundRankings'
 
 export { CODE_LENGTH }
 const HOUR_MS = 3_600_000
@@ -81,13 +82,14 @@ export const useChallengeStore = defineStore('challenge', () => {
   const allResults = computed(() =>
     Object.entries(challenge.value?.results ?? {}).map(([id, r]) => ({ id, ...r, rounds: asList(r.rounds) })),
   )
-  /** Finished players, best total first, each with a pin colour. */
+  /** Finished players, best total first (then the shorter total distance), each with a pin colour. */
   const standings = computed(() =>
-    allResults.value
-      .filter((r) => r.finishedAt)
-      .sort((a, b) => a.finishedAt - b.finishedAt)
-      .map((r, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] }))
-      .sort((a, b) => b.total - a.total),
+    byTotal(
+      allResults.value
+        .filter((r) => r.finishedAt)
+        .sort((a, b) => a.finishedAt - b.finishedAt)
+        .map((r, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] })),
+    ),
   )
   const stillPlaying = computed(() => allResults.value.filter((r) => !r.finishedAt))
   /** Everyone who has started, in the order they started: who's playing, without scores. */

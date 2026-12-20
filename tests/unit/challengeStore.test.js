@@ -101,6 +101,13 @@ describe('the leaderboard', () => {
     expect(new Set(ch.standings.map((p) => p.color)).size).toBe(3)
     expect(ch.stillPlaying.map((p) => p.name)).toEqual(['Cat'])
   })
+  test('equal totals go to the shorter distance', async () => {
+    const near = { ...done('Near', 5000, 30), rounds: [{ score: 5000, distanceKm: 0.05 }] }
+    const far = { ...done('Far', 5000, 10), rounds: [{ score: 5000, distanceKm: 0.15 }] }
+    store({ results: { far, near } })
+    await ch.open('GAME2')
+    expect(ch.standings.map((p) => p.name)).toEqual(['Near', 'Far'])
+  })
   test('before you finish, others show without their scores', async () => {
     store({ results: { ana: done('Ana', 3000, 10) } })
     await ch.open('GAME2')

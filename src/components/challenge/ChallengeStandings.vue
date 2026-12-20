@@ -97,7 +97,7 @@ async function draw() {
         keep(await addGuessLine(m, guess, answer))
       }
     }
-    if (s.active && turn === drawing && points.length) await fitTo(m, points, { padding: padding() })
+    if (s.active && turn === drawing && points.length) await fitTo(m, points, { padding: padding(), fillHeight: phoneMap.value })
     return
   }
   const loc = ch.locations[tab]
@@ -113,14 +113,16 @@ async function draw() {
     keep(await addMarker(m, guess, { color: p.color, label: (p.name || '?').slice(0, 1).toUpperCase(), title: p.name }))
     keep(await addGuessLine(m, guess, answer))
   }
-  if (s.active && turn === drawing) await fitTo(m, points, { padding: padding() })
+  if (s.active && turn === drawing) await fitTo(m, points, { padding: padding(), fillHeight: phoneMap.value })
 }
 
 async function showMap() {
   if (session || !el.value) return
   // Top right, with the Map / Satellite switch to its left.
   // No Street View figure on the phone map: the screen is too small to explore from.
-  session = await takeMap(el.value, phoneMap.value ? {} : explore('RIGHT_TOP'))
+  // The phone map is tall: it never zooms out so far that grey shows above and below the world.
+  const fillZoom = Math.ceil(Math.log2(el.value.clientHeight / 256) * 100) / 100
+  session = await takeMap(el.value, phoneMap.value ? { minZoom: Math.max(1, fillZoom) } : explore('RIGHT_TOP'))
   session.watchStreetView((open) => (exploring.value = open))
   map = session.map
   if (session.active) mapType.value?.apply()

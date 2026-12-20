@@ -271,6 +271,15 @@ test.describe('the leaderboard on a phone', () => {
             rachael: { name: 'Rachael Smith', startedAt: 3 },
           },
         },
+        WLD22: {
+          name: 'Round the world', closesAt: Date.now() + 3_600_000,
+          settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
+          locations: [{ panoId: '52,0', lat: 52, lng: 0 }, { panoId: '-34,151', lat: -34, lng: 151 }],
+          results: {
+            me: { name: 'Test Player', startedAt: 1, finishedAt: 2, total: 3000, rounds: [
+              { lat: 13, lng: 100, distanceKm: 9000, score: 1000 }, { lat: 34, lng: -118, distanceKm: 12000, score: 2000 }] },
+          },
+        },
       },
     },
   })
@@ -358,6 +367,20 @@ test.describe('the leaderboard on a phone', () => {
       await expect(page.getByRole('tab', { name: 'R1', exact: true })).toHaveAttribute('aria-selected', 'true')
     })
   }
+
+  test('the phone map fills its height even with pins round the world, and can\'t be zoomed out past that', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/c/WLD22')
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Map', exact: true }).click()
+    const map = await page.getByTestId('map').boundingBox()
+    const fill = Math.log2(map.height / 256)
+    await expect.poll(() => page.evaluate(() => window.testMap.getZoom())).toBeGreaterThanOrEqual(fill)
+    expect(await page.evaluate(() => window.testMap.minZoom)).toBeGreaterThanOrEqual(fill)
+    expect(await page.evaluate(() => window.testMaps.animated ?? [])).toEqual([])
+    // Back on a wide screen the whole world fits again.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect.poll(() => page.evaluate(() => window.testMap.minZoom)).toBe(1)
+  })
 
   test('a tablet has no Leaderboard / Map switch: the map is always behind', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })

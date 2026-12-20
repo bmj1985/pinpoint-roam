@@ -42,8 +42,12 @@ function lngRange(points) {
  * of `size` ({ width, height } in pixels), as large as fits inside `padding`
  * ({ top, left, right, bottom }: room for the cards drawn over the map). One
  * point sits in the middle of that space at ONE_POINT_ZOOM.
+ *
+ * fillHeight (for a tall phone map): never zoom out so far that the world is
+ * shorter than the map, which leaves grey above and below. Points far apart
+ * then run off the sides, and the map can be dragged sideways to them.
  */
-export function cameraFor(points, size, padding) {
+export function cameraFor(points, size, padding, { fillHeight = false } = {}) {
   const { top, left, right, bottom } = padding
   const { west, span } = lngRange(points)
   const ys = points.map((p) => mercatorY(p.lat))
@@ -59,12 +63,18 @@ export function cameraFor(points, size, padding) {
     // Rounded down a touch, so a point never lands a pixel outside.
     zoom = Math.max(MIN_ZOOM, Math.min(MAX_FIT_ZOOM, Math.floor(fit * 100) / 100))
   }
+  const fill = Math.ceil(Math.log2(size.height / TILE) * 100) / 100
+  const filling = fillHeight && zoom < fill
+  if (filling) zoom = fill
   // The middle of the points goes in the middle of the clear space, not of the map.
   const world = TILE * 2 ** zoom
+  let y = (north + south) / 2 + (bottom - top) / 2 / world
+  // Filling, the view keeps inside the world from top to bottom.
+  if (filling) y = Math.max(size.height / 2 / world, Math.min(1 - size.height / 2 / world, y))
   return {
     zoom,
     center: {
-      lat: latOf((north + south) / 2 + (bottom - top) / 2 / world),
+      lat: latOf(y),
       lng: lngOf(mercatorX(west) + across / 2 + (right - left) / 2 / world),
     },
   }

@@ -60,3 +60,24 @@ describe('one point', () => {
     expect(onScreen(spot, cameraFor([spot], SIZE, { ...PAD, left: 540 })).x).toBeCloseTo(750, 0)
   })
 })
+
+describe('filling a tall phone map', () => {
+  const TALL = { width: 440, height: 830 }
+  const world = [{ lat: 52, lng: 0 }, { lat: -34, lng: 18 }, { lat: 13, lng: 100 }, { lat: 34, lng: -118 }]
+  test('points spread round the world still fill the map top to bottom, with no grey above or below', () => {
+    const camera = cameraFor(world, TALL, PAD, { fillHeight: true })
+    expect(256 * 2 ** camera.zoom).toBeGreaterThanOrEqual(TALL.height)
+    // The view stays inside the world: its top and bottom edges are on the map.
+    const top = onScreen({ lat: 85.0511, lng: camera.center.lng }, camera, TALL).y
+    const bottom = onScreen({ lat: -85.0511, lng: camera.center.lng }, camera, TALL).y
+    expect(top).toBeLessThanOrEqual(0.5)
+    expect(bottom).toBeGreaterThanOrEqual(TALL.height - 0.5)
+  })
+  test('without it, the same points zoom out further, as on a wide screen', () => {
+    expect(cameraFor(world, TALL, PAD).zoom).toBeLessThan(cameraFor(world, TALL, PAD, { fillHeight: true }).zoom)
+  })
+  test('points close together are fitted as usual', () => {
+    const near = [{ lat: 40, lng: -83 }, { lat: 48, lng: 2 }]
+    expect(cameraFor(near, TALL, PAD, { fillHeight: true })).toEqual(cameraFor(near, TALL, PAD))
+  })
+})

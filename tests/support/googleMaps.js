@@ -38,6 +38,7 @@ class Map extends Listens {
     if ('zoom' in options || 'center' in options) animated('setOptions')
     if (options.mapTypeId) this.mapTypeId = options.mapTypeId
     if ('streetViewControl' in options) this.streetViewControl = options.streetViewControl
+    if ('minZoom' in options) this.minZoom = options.minZoom
     if ('streetViewControlOptions' in options) this.streetViewCorner = options.streetViewControlOptions?.position
   }
   /** The map's own Street View, opened by dropping the figure on the map. Tests open it with setVisible(true). */

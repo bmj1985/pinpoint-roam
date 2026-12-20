@@ -187,12 +187,11 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(page.getByText('Final place in brackets.')).toHaveCount(0)
   })
 
-  test("Final shows each player's median miss beside the total", async ({ page }) => {
+  test('Final shows no distance, just the total', async ({ page }) => {
     await page.goto('/c/RND22')
-    // A round with no guess counts as half way round the world, as in the tiebreaker.
-    await expect(page.getByTestId('distance')).toHaveText(['140 km', '140 km', '10,078 km'])
-    await expect(page.getByRole('row')).toHaveText([/Ana.*140 km.*7,312/, /Test.*140 km.*7,000/, /Luke.*10,078 km.*1,000/])
-    await expect(page.getByText("Distance is each player's median miss.")).toBeVisible()
+    await expect(page.getByRole('row')).toHaveCount(3)
+    await expect(page.getByTestId('distance')).toHaveCount(0)
+    await expect(page.getByText(/median miss|total over all rounds/)).toHaveCount(0)
   })
 
   test("a round tab ranks by that round's score, with each final place in brackets", async ({ page }) => {
@@ -484,12 +483,7 @@ test.describe('the leaderboard on a phone', () => {
       await expectFits(page)
       await expect(page.getByRole('row').first()).toContainText('4,999')
       await expect(page.getByRole('row').first()).toBeInViewport({ ratio: 1 })
-      // Final, with its total distance, fits as well.
-      await page.getByRole('tab', { name: 'Final', exact: true }).click()
-      expect((await layout(page)).map((r) => [r.text, r.sameLine, r.lines])).toEqual([
-        ['214 m', true, 1], ['1,020 km', true, 1], ['5,020 km', true, 1], ['15,324 km', true, 1],
-      ])
-      await expectFits(page)
+
     })
   }
 })

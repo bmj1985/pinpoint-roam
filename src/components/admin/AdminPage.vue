@@ -17,6 +17,8 @@ import LimitMeter from './LimitMeter.vue'
 
 const SINGLE = '#0d9488'
 const CHALLENGE = '#d97706'
+const PHONE = '#7c3aed'
+const WIDE = '#0d9488'
 const SPANS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']]
 // The daily cap is set in Google Cloud; the monthly numbers are Google's free allowance.
 const LIMITS = { mapsToday: 300, mapsMonth: 10_000, viewersMonth: 5_000 }
@@ -167,6 +169,57 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
               <td class="py-1">{{ s.scoring }}</td>
               <td class="py-1 text-right tabular-nums">{{ s.rounds.toLocaleString() }}</td>
               <td class="py-1 text-right font-semibold tabular-nums">{{ s.average?.toLocaleString() ?? '–' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Phone or computer</h2>
+        <p :class="[ui.muted, ui.small]">
+          Challenge games started on a phone (the game's phone layout: under 640 pixels wide or 500 tall) or on a desktop
+          or tablet. Counted from the day this section went live.
+        </p>
+      </div>
+      <template v-if="stats.devices.counted">
+        <BarList title="Games started" :rows="stats.devices.rows" :color="PHONE" />
+        <ColumnChart
+          :title="`Games per ${stats.unit} by device`"
+          :buckets="stats.buckets"
+          :series="[{ key: 'phone', name: 'Phone', color: PHONE }, { key: 'wide', name: 'Desktop or tablet', color: WIDE }]"
+        />
+      </template>
+      <p v-else :class="ui.muted">No challenge games counted in this period.</p>
+      <div>
+        <h3 class="font-semibold">Average score per round</h3>
+        <p :class="[ui.muted, ui.small]">
+          The 10 players with the most challenge rounds on each come first, without their names. Player 1 has played the most rounds overall. Speed and accuracy games are mixed together here.
+        </p>
+      </div>
+      <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <table v-for="d in stats.devices.scores" :key="d.label" :aria-label="d.label" class="w-full self-start text-[0.85rem]">
+          <thead>
+            <tr class="text-left">
+              <th class="pb-1 font-semibold">{{ d.label }}</th>
+              <th class="pb-1 text-right font-normal text-[#6b7280]">Rounds</th>
+              <th class="pb-1 text-right font-normal text-[#6b7280]">Average</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="d.rounds" class="border-t border-[#e5e0cf] font-semibold">
+              <td class="py-1">All {{ d.players }} {{ d.players === 1 ? 'player' : 'players' }}</td>
+              <td class="py-1 text-right tabular-nums">{{ d.rounds.toLocaleString() }}</td>
+              <td class="py-1 text-right tabular-nums">{{ d.average.toLocaleString() }}</td>
+            </tr>
+            <tr v-for="p in d.top" :key="p.id" class="border-t border-[#e5e0cf]">
+              <td class="py-1 break-words">{{ p.name }}</td>
+              <td class="py-1 text-right tabular-nums">{{ p.rounds.toLocaleString() }}</td>
+              <td class="py-1 text-right tabular-nums">{{ p.average.toLocaleString() }}</td>
+            </tr>
+            <tr v-if="!d.rounds" class="border-t border-[#e5e0cf]">
+              <td colspan="3" :class="[ui.muted, 'py-1']">No challenge games in this period.</td>
             </tr>
           </tbody>
         </table>

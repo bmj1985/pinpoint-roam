@@ -5,11 +5,12 @@ const rule = JSON.parse(readFileSync(new URL('../../database.rules.json', import
 const allowed = new RegExp(rule.match(/\$key\.matches\(\/(.*?)\/\)/)[1])
 
 /** The counters as the live site runs them, unless told otherwise. */
-async function load({ host = 'game.test', live = true } = {}) {
+async function load({ host = 'game.test', live = true, phone = false } = {}) {
   vi.resetModules()
   vi.stubEnv('PROD', live)
   vi.stubEnv('VITE_FIREBASE_DATABASE_URL', 'https://stats.test/')
-  vi.stubGlobal('window', { location: { hostname: host } })
+  const matchMedia = (query) => ({ matches: phone && query === '(max-width: 639px), (max-height: 500px)' })
+  vi.stubGlobal('window', { location: { hostname: host }, matchMedia })
   vi.stubGlobal('fetch', vi.fn(async () => ({})))
   return import('../../src/lib/usage')
 }
@@ -79,5 +80,17 @@ describe('what is sent', () => {
             usage.countGame({ region, movement, timeLimit, rounds, speed: true })
             expect(Object.keys(sent().counts).filter((k) => !allowed.test(k))).toEqual([])
           }
+  })
+})
+
+describe('the device type', () => {
+  test('a phone, by the same test the game uses for its phone layout', async () => {
+    expect((await load({ phone: true })).deviceOf()).toBe('phone')
+  })
+  test('otherwise a desktop or tablet, also when the browser cannot say', async () => {
+    const usage = await load()
+    expect(usage.deviceOf()).toBe('wide')
+    window.matchMedia = undefined
+    expect(usage.deviceOf()).toBe('wide')
   })
 })

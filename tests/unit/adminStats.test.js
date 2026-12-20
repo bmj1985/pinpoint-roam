@@ -38,8 +38,8 @@ test('all time starts on the first day with anything in it', () => {
 test('charts have a column for every day, and months over a long span', () => {
   const week = stats(7).buckets
   expect(week).toHaveLength(7)
-  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4 })
-  expect(week[0]).toEqual({ key: '2026-12-10', single: 0, challenge: 0, maps: 0, viewers: 0 })
+  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4, phone: 0, wide: 0 })
+  expect(week[0]).toEqual({ key: '2026-12-10', single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0 })
   const long = summarise({}, { '2026-01-15': { games: 3 } }, {}, 0, NOW)
   expect(long.unit).toBe('month')
   expect(long.buckets).toHaveLength(12)
@@ -104,4 +104,52 @@ test('a challenge player who played every round counts as finished, with or with
     ben: { name: 'Ben', startedAt: ago(1), rounds: [round(1)] },
   } } }
   expect(summarise(played, {}, {}, 7, NOW).challenges).toMatchObject({ finished: 1, open: [{ players: 2, finished: 1 }] })
+})
+
+const play = (name, device, scores, days = 0) => ({ name, device, startedAt: ago(days), rounds: scores.map(round) })
+const deviceStats = (results) =>
+  summarise({ GAME2: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results } }, {}, {}, 7, NOW)
+
+test('challenge plays on phones and on desktops or tablets, in total and per day', () => {
+  const { devices, buckets } = deviceStats({
+    ana: play('Ana', 'phone', [3000]), ben: play('Ben', 'phone', [1000], 1), cat: play('Cat', 'wide', [2000]),
+    old: { name: 'Old', startedAt: ago(0), rounds: [round(5000)] }, // from before devices were saved
+  })
+  expect(devices.rows).toEqual([{ label: 'Phone', value: 2 }, { label: 'Desktop or tablet', value: 1 }])
+  expect(devices.counted).toBe(3)
+  expect(buckets.at(-1)).toMatchObject({ key: '2026-12-16', phone: 1, wide: 1 })
+  expect(buckets.at(-2)).toMatchObject({ key: '2026-12-15', phone: 1, wide: 0 })
+  expect(stats(7).devices.counted).toBe(0)
+})
+
+test('average score per player on each device, most rounds first, up to 10 each', () => {
+  const results = {
+    ana: play('Ana', 'phone', [3000, 4000]),
+    ben: play('Ben', 'wide', [1000, 2000, 3000]),
+    cat: play('Cat', 'wide', [4000, 5000]),
+    old: { name: 'Old', startedAt: ago(0), rounds: [round(5000)] },
+  }
+  for (let i = 0; i < 11; i++) results[`p${i}`] = play(`P${i}`, 'phone', [100])
+  const { devices } = deviceStats(results)
+  const phone = devices.scores.find((d) => d.label === 'Phone')
+  const wide = devices.scores.find((d) => d.label === 'Desktop or tablet')
+  expect(phone).toMatchObject({ players: 12, rounds: 13, average: Math.round((7000 + 1100) / 13) })
+  expect(phone.top).toHaveLength(10)
+  expect(phone.top[0]).toEqual({ id: 'ana', name: 'Player 2', rounds: 2, average: 3500 })
+  expect(wide).toMatchObject({ players: 2, rounds: 5, average: 3000 })
+  expect(wide.top.map((p) => [p.name, p.rounds, p.average])).toEqual([['Player 1', 3, 2000], ['Player 2', 2, 4500]].map(([n, r, a], i) => [i ? 'Player 3' : n, r, a]))
+  expect(JSON.stringify(devices.scores)).not.toMatch(/Ana|Ben|Cat/)
+})
+
+test('a player keeps one anonymous name across both devices', () => {
+  const { devices } = deviceStats({
+    ana: { ...play('Ana', 'phone', [3000]) },
+    ben: play('Ben', 'wide', [1000, 2000]),
+  })
+  const both = summarise({
+    A: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results: { ana: play('Ana', 'phone', [3000]) } },
+    B: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results: { ana: play('Ana', 'wide', [1000, 2000]) } },
+  }, {}, {}, 7, NOW).devices.scores
+  expect(both.map((d) => d.top.map((p) => p.name))).toEqual([['Player 1'], ['Player 1']])
+  expect(devices.scores.map((d) => d.top.map((p) => p.name))).toEqual([['Player 2'], ['Player 1']])
 })

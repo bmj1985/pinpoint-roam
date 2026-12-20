@@ -65,6 +65,17 @@ describe('playing a challenge', () => {
     expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
     expect(mine().roundStartedAt).toBeUndefined()
   })
+  test('starting saves the device type with the player', async () => {
+    await ch.open('GAME2')
+    await ch.start()
+    expect(mine().device).toBe('wide')
+  })
+  test('carrying on keeps the device the game started on', async () => {
+    store({ results: { me: { name: 'Test Player', startedAt: 1, total: 4000, device: 'phone', rounds: [{ score: 4000 }] } } })
+    await ch.open('GAME2')
+    await ch.start()
+    expect(mine().device).toBe('phone')
+  })
   test('only one guess counts per round', async () => {
     await ch.open('GAME2')
     await ch.start()

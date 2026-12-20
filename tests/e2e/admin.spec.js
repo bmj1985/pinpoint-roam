@@ -9,6 +9,14 @@ test.use({ data: {
     [day(20)]: { visits: 1000 },
   } },
   singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, region: 'world', movement: 'move', rounds: 3, timeLimit: 0, speed: false, played: 2, points: 5000 } } },
+  challenges: { DEV22: {
+    name: 'Devices', createdAt: Date.now() - 1000, closesAt: Date.now() - 500, settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0 }, locations: [],
+    results: {
+      ana: { name: 'Ana Lee', device: 'phone', startedAt: Date.now() - 1000, total: 5000, rounds: [{ score: 2000 }, { score: 3000 }] },
+      bo: { name: 'Bo Kim', device: 'phone', startedAt: Date.now() - 1000, total: 1000, rounds: [{ score: 1000 }] },
+      cy: { name: 'Cy Ng', device: 'wide', startedAt: Date.now() - 1000, total: 4000, rounds: [{ score: 4000 }] },
+    },
+  } },
 } })
 
 test.describe('anyone else', () => {
@@ -45,6 +53,14 @@ test.describe('the owner', () => {
     await expect(challenges.getByText('SHT22')).toHaveCount(0)
     await expect(section(page, 'Players')).toContainText('Ana Lee')
     await expect(section(page, 'Where games come from')).toContainText('America / Denver')
+    const devices = section(page, 'Phone or computer')
+    await expect(devices.getByRole('listitem', { name: '67% of games' })).toHaveText(/Phone\s*2/)
+    await expect(devices.getByRole('listitem', { name: '33% of games' })).toHaveText(/Desktop or tablet\s*1/)
+    await expect(devices.locator('figure', { hasText: 'Games per day by device' })).toBeVisible()
+    const phoneScores = devices.getByRole('table', { name: 'Phone' })
+    await expect(phoneScores.getByRole('row', { name: /Player 1 / })).toContainText('2,500')
+    await expect(devices.getByRole('table', { name: 'Desktop or tablet' }).getByRole('row', { name: /Player \d/ })).toContainText('4,000')
+    await expect(devices).not.toContainText(/Ana Lee|Bo Kim|Cy Ng/)
     await expect(section(page, 'Settings used')).toContainText('5 minutes')
     await expect(page.getByRole('meter', { name: 'Map loads today (daily cap)' })).toHaveAttribute('aria-valuenow', '240')
     await expect(page.getByText('⚠ Getting close')).toBeVisible()

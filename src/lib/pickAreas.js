@@ -45,7 +45,7 @@ export const PICK_AREAS = {
       'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
       'Ukraine', 'Russia', 'Kosovo', 'Turkey',
       'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
-      'Guernsey', 'Åland',
+      'Åland',
     ]),
   },
   asia: {

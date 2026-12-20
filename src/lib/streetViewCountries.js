@@ -4,8 +4,9 @@
  * Approximate and hand-kept: coverage changes over time. Togo, Mauritania
  * and Mozambique are left out: Google has only a little near their borders,
  * so Move around rounds there mostly missed (No move rounds still use them).
- * Madagascar is left out too (December 2026): Google has almost nothing
- * there, and a 2,000-round test never landed in it.
+ * Madagascar and Guernsey are left out too (December 2026): a 2,000-round
+ * test never landed in either. Google has almost nothing in Madagascar, and
+ * Guernsey's Street View is all community-made drives, not Google's own.
  */
 export const STREET_VIEW_COUNTRIES = new Set([
   // Americas
@@ -29,6 +30,6 @@ export const STREET_VIEW_COUNTRIES = new Set([
   'Australia', 'New Zealand',
   // Small places only in the finer 1:50m outlines the game picks spots from
   'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
-  'Guernsey', 'Åland', 'Singapore', 'Hong Kong', 'Macao', 'U.S. Virgin Is.', 'Guam', 'N. Mariana Is.',
+  'Åland', 'Singapore', 'Hong Kong', 'Macao', 'U.S. Virgin Is.', 'Guam', 'N. Mariana Is.',
   'American Samoa', 'Curaçao', 'Bermuda',
 ])

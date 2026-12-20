@@ -31,3 +31,23 @@ window.round = async (movement) => {
   return { picked, final: null, attempt: MAX_ATTEMPTS }
 }
 window.places = async (movement) => (await loadPickArea('world', movement)).places.map((p) => p.name)
+
+/** One pick of a named place, like a round would try it: up to 16 lookups. */
+window.tryPlace = async (name, movement, tries = 16) => {
+  searches[movement] ??= createSearch('world', movement)
+  const { area, tryIn } = await searches[movement]
+  const place = area.places.find((p) => p.name === name)
+  if (!place) return { missing: true }
+  for (let i = 0; i < tries; i++) { const pano = await tryIn(place); if (pano) return { attempt: i + 1, ...pano } }
+  return { found: null }
+}
+
+/** Raw answer for a point, for debugging. */
+window.raw = async (lat, lng, radius, google = true) => {
+  const maps = await loadGoogleMaps()
+  const { StreetViewService, StreetViewSource, StreetViewPreference } = await maps.importLibrary('streetView')
+  try {
+    const { data } = await new StreetViewService().getPanorama({ location: { lat, lng }, radius, sources: [google ? StreetViewSource.GOOGLE : StreetViewSource.DEFAULT], preference: StreetViewPreference.NEAREST })
+    return { pano: data.location.pano, lat: data.location.latLng.lat(), lng: data.location.latLng.lng(), desc: data.location.description, copyright: data.copyright, links: data.links?.length }
+  } catch (e) { return { error: String(e).slice(0, 80) } }
+}

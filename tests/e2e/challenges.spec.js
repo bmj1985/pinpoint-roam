@@ -187,6 +187,14 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(page.getByText('Final place in brackets.')).toHaveCount(0)
   })
 
+  test('Final shows how far off each player was in all, beside the total', async ({ page }) => {
+    await page.goto('/c/RND22')
+    // A round with no guess counts as half way round the world, as in the tiebreaker.
+    await expect(page.getByTestId('distance')).toHaveText(['280 km', '280 km', '20,155 km'])
+    await expect(page.getByRole('row')).toHaveText([/Ana.*280 km.*7,312/, /Test.*280 km.*7,000/, /Luke.*20,155 km.*1,000/])
+    await expect(page.getByText('Distance is the total over all rounds.')).toBeVisible()
+  })
+
   test("a round tab ranks by that round's score, with each final place in brackets", async ({ page }) => {
     await page.goto('/c/RND22')
     await roundTab(page, 'R2').click()
@@ -431,6 +439,12 @@ test.describe('the leaderboard on a phone', () => {
       await expectFits(page)
       await expect(page.getByRole('row').first()).toContainText('4,999')
       await expect(page.getByRole('row').first()).toBeInViewport({ ratio: 1 })
+      // Final, with its total distance, fits as well.
+      await page.getByRole('tab', { name: 'Final', exact: true }).click()
+      expect((await layout(page)).map((r) => [r.text, r.sameLine, r.lines])).toEqual([
+        ['214 m', true, 1], ['1,020 km', true, 1], ['5,020 km', true, 1], ['15,324 km', true, 1],
+      ])
+      await expectFits(page)
     })
   }
 })

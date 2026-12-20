@@ -28,11 +28,16 @@ onMounted(async () => {
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
 onBeforeUnmount(() => session?.release())
+
+function exitGame() {
+  if (window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+}
 </script>
 
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
+    <button :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <section ref="card" :class="ui.resultPanel">
       <ScoringInfo :settings="game.settings" />
       <template v-if="round.guess">

@@ -31,11 +31,16 @@ onMounted(async () => {
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
 onBeforeUnmount(() => session?.release())
+
+function exitGame() {
+  if (window.confirm('Leave for now? Your rounds so far are saved; open the challenge again to carry on.')) ch.close()
+}
 </script>
 
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
+    <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <section ref="card" :class="ui.resultPanel">
       <ScoringInfo :settings="ch.settings" family />
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>

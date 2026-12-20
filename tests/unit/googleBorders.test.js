@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { greyPlaceIds } from '../../src/lib/googleBorders'
-import { flashCountry, shadeUnplayableCountries } from '../../src/lib/countryShading'
+import { flashCountry, greyAtClick, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { serveOutlines } from '../support/outlines'
 
 const TABLE = {
@@ -71,5 +71,23 @@ describe('flashing a grey country', () => {
     shading.setMap(null)
     expect(layer.style).toBeNull()
     vi.useRealTimers()
+  })
+})
+
+describe("a click on Google's grey", () => {
+  const click = (placeId, lat, lng) => ({ features: [{ placeId }], latLng: { lat: () => lat, lng: () => lng } })
+  const shade = async (region = 'world') => {
+    serveOutlines()
+    const layer = { isAvailable: true }
+    return shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region, movement: 'move', placeIds: TABLE })
+  }
+  test("names the country, by Google's name", async () => {
+    expect(await greyAtClick(await shade(), click('cn', 35, 105))).toBe('China')
+  })
+  test('is allowed within a few km of an in-play country, as the answer may be just there', async () => {
+    expect(await greyAtClick(await shade(), click('cn', 22.6, 103.9))).toBeNull() // by the Vietnam border
+  })
+  test('is allowed on a country Google shows but we never grey', async () => {
+    expect(await greyAtClick(await shade(), click('vn', 21, 105.8))).toBeNull()
   })
 })

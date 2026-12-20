@@ -98,6 +98,9 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
     const shading = {
       layer,
       table,
+      grey,
+      region,
+      movement,
       flashing: null,
       // A new function each time, so Google styles every country again.
       restyle: () =>
@@ -120,7 +123,7 @@ const FLASH_MS = 700
 /** Briefly highlights a grey country, on the shading shadeUnplayableCountries made. */
 export function flashCountry(map, shading, name) {
   if (shading?.layer) {
-    const id = shading.table[name]?.id
+    const id = [...shading.grey].find(([, n]) => n === name)?.[0] ?? shading.table[name]?.id
     if (!id) return
     shading.flashing = id
     shading.restyle()
@@ -164,3 +167,18 @@ export async function greyCountryAt(point, { region = 'world', movement } = {}) 
   if (!country || nearInPlay(inPlay, point)) return null
   return country.name
 }
+
+/**
+ * The grey country a click on Google's grey borders hit, by Google's name, or
+ * null if a pin may go there after all: within a few km of an in-play country,
+ * since the answer is picked from our own outlines, which can sit a little
+ * over Google's line. Clicks off the grey never reach the country layer.
+ */
+export async function greyAtClick(shading, event) {
+  const id = event.features?.map((f) => f.placeId).find((placeId) => shading.grey.has(placeId))
+  if (!id) return null
+  const point = { lat: event.latLng.lat(), lng: event.latLng.lng() }
+  const { inPlay } = await loadGreyAreas(shading.region, shading.movement)
+  return nearInPlay(inPlay, point) ? null : shading.grey.get(id)
+}
+

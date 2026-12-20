@@ -2,6 +2,7 @@ import { loadGoogleMaps } from './googleMaps'
 import { randomPointIn } from './regions'
 import { belongsTo, loadPickArea, onLandOf, pickPlace, randomPointInPlace, searchRadiusM } from './pickAreas'
 import { NO_MOVE } from './movement'
+import { findStretch } from './stretch'
 
 const MAX_ATTEMPTS = 40
 // Points tried in one country (or US state) before picking another.
@@ -58,6 +59,25 @@ export async function createSearch(regionKey, movement) {
   const area = await loadPickArea(regionKey, movement).catch(() => null)
   const standingStill = movement === NO_MOVE
 
+  /** A pano by its id, as findStretch wants it: { pano, lat, lng, links, description }. */
+  async function lookUp(panoId) {
+    const { data } = await service.getPanorama({ pano: panoId })
+    return asStep(data)
+  }
+  /** The nearest of Google's own panos to a point, as findStretch wants it. */
+  async function nearby(location, radius) {
+    const { data } = await service.getPanorama({
+      location, radius, sources: [StreetViewSource.GOOGLE], preference: StreetViewPreference.NEAREST,
+    })
+    return asStep(data)
+  }
+  const asStep = (data) => {
+    const latLng = data.location?.latLng
+    if (!latLng) return null
+    const links = (data.links ?? []).map((link) => link?.pano).filter(Boolean)
+    return { pano: data.location.pano, lat: latLng.lat(), lng: latLng.lng(), links, description: data.location.description ?? '' }
+  }
+
   async function tryIn(place) {
     const location = place ? randomPointInPlace(place) : randomPointIn(regionKey)
     const radius = place ? searchRadiusM(place) : FALLBACK_RADIUS_M
@@ -84,9 +104,15 @@ export async function createSearch(regionKey, movement) {
     // Google occasionally answers with a pano far from the point asked for
     // (one landed in the Indian Ocean for an Africa game), so skip those.
     if (spherical.computeDistanceBetween(location, latLng) > radius * 1.2) return null
-    const position = { lat: latLng.lat(), lng: latLng.lng() }
-    if (place && !(standingStill ? onLandOf : belongsTo)(area, place, position)) return null
-    return { panoId: data.location.pano, ...position, description: data.location.description ?? '' }
+    let spot = asStep(data)
+    const inPlace = (pano) => !place || (standingStill ? onLandOf : belongsTo)(area, place, pano)
+    if (!inPlace(spot)) return null
+    if (!standingStill) {
+      // Somewhere to go: not a short, cut-off section of a few photos, though a longer one just across a gap will do.
+      spot = await findStretch(spot, lookUp, nearby)
+      if (!spot || !inPlace(spot)) return null
+    }
+    return { panoId: spot.pano, lat: spot.lat, lng: spot.lng, description: spot.description }
   }
   return { area, tryIn }
 }
@@ -98,7 +124,8 @@ export async function createSearch(regionKey, movement) {
  * a random point inside it, and asks StreetViewService for the nearest pano
  * within a radius that grows with the country's size. The pano has to be
  * inside that country. Normal rounds use only Google's own imagery; No move
- * rounds also take people's 360° photos, so they reach more countries.
+ * rounds also take people's 360° photos, so they reach more countries. Move
+ * around rounds keep off short, cut-off sections: see findStretch.
  * Resolves with { panoId, lat, lng, description }.
  */
 export async function findRandomPanorama(regionKey = 'world', movement) {

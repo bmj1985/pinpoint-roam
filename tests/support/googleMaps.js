@@ -72,11 +72,14 @@ class StreetViewPanorama extends Listens {
 }
 
 class StreetViewService {
-  async getPanorama({ location: { lat, lng } }) {
+  // Every photo is named after where it is, and links to one about 1 km north,
+  // so a round always has somewhere to walk to.
+  async getPanorama({ location, pano }) {
     if (loads.noPhotos) throw new Error('ZERO_RESULTS')
+    const { lat, lng } = location ?? (([lat, lng]) => ({ lat, lng }))(pano.split(',').map(Number))
     return { data: {
       location: { pano: `${lat},${lng}`, latLng: latLng({ lat, lng }), description: '' },
-      links: [{}], copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },
+      links: [{ pano: `${lat + 0.01},${lng}` }], copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },
     } }
   }
 }

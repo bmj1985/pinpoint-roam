@@ -5,7 +5,7 @@
       "daily": {
         "$date": {
           "$key": {
-            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-(0|60|120|180|300|1800|3600)|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
+            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
           }
         }
       }
@@ -24,7 +24,7 @@
           "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa)$/)" },
           "movement": { ".validate": "newData.isString() && newData.val().matches(/^(move|none)$/)" },
           "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
-          "timeLimit": { ".validate": "newData.val() === 0 || newData.val() === 60 || newData.val() === 120 || newData.val() === 180 || newData.val() === 300 || newData.val() === 1800 || newData.val() === 3600" },
+          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },
           "speed": { ".validate": "newData.isBoolean() && (newData.val() === false || newData.parent().child('timeLimit').val() > 0)" },
           "played": {
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= newData.parent().child('rounds').val()"

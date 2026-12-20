@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { TIME_LIMITS } from '../../src/lib/movement'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
@@ -18,11 +17,15 @@ describe('hosting', () => {
 })
 
 describe('database rules', () => {
-  test.each(TIME_LIMITS.map((t) => [t.label, t.seconds]))('accept the "%s" time limit', (_, seconds) => {
-    const counter = rules.stats.daily.$date.$key['.write'].match(/\$key\.matches\(\/(.*?)\/\) &&/)[1]
-    expect(`limit-${seconds}`).toMatch(new RegExp(counter))
-    expect(rules.singlePlayer.$uid.$game.timeLimit['.validate']).toContain(`newData.val() === ${seconds}`)
+  const counter = new RegExp(rules.stats.daily.$date.$key['.write'].match(/\$key\.matches\(\/(.*?)\/\) &&/)[1])
+  /** The saved game rule for a time limit, run on a value the way the database would. */
+  const acceptsLimit = (val) => new Function('newData', `return ${rules.singlePlayer.$uid.$game.timeLimit['.validate']}`)(
+    { val: () => val, isNumber: () => typeof val === 'number' })
+  test.each([0, 60, 120, 300, 5400, 10800])('accept a %d second time limit', (seconds) => {
+    expect(`limit-${seconds}`).toMatch(counter)
+    expect(acceptsLimit(seconds)).toBe(true)
   })
+  test.each([-60, 30, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))
 })

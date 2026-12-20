@@ -40,7 +40,7 @@ test('the address follows the round, with one map and one Street View viewer for
 })
 
 test('a reload in round 2 carries on: same place, earlier score kept, clock still running', async ({ page }) => {
-  await startGame(page, { time: '5 minutes' })
+  await startGame(page, { minutes: '5' })
   await guess(page)
   const scored = await total(page)
   await button(page, 'Next round').click()
@@ -59,7 +59,7 @@ test('a reload in round 2 carries on: same place, earlier score kept, clock stil
 })
 
 test('a round whose time ran out while the page was closed scores 0', async ({ page }) => {
-  await startGame(page, { time: '1 minute' })
+  await startGame(page, { minutes: '1' })
   await letTimePass(page, 61)
   await page.reload()
   await expect(page.getByText('Time ran out')).toBeVisible()

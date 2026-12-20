@@ -1,4 +1,4 @@
-import { answer, database, expect, field, guess, placePin, tab, test } from '../support/game.js'
+import { answer, database, expect, field, guess, setMinutes, placePin, tab, test } from '../support/game.js'
 
 const HOUR = 3_600_000
 const settings = { rounds: 2, region: 'world', movement: 'none', timeLimit: 60, speed: true, scoring: 5 }
@@ -118,7 +118,7 @@ test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async
   await field(page, 'Region').selectOption('Europe')
   await field(page, 'Movement').selectOption('No move')
   await field(page, 'Rounds').selectOption('3')
-  await field(page, 'Time per round').selectOption('5 minutes')
+  await setMinutes(page, 5)
   await field(page, 'Scoring').selectOption('Speed counts')
   await field(page, 'Open for').selectOption('Custom…')
   await field(page, 'Days').selectOption('3 days')

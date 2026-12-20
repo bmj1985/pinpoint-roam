@@ -4,7 +4,7 @@ import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
   hasPenalties, hasSum, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, TIME_LIMITS } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, GUIDE_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
@@ -38,7 +38,7 @@ const speeds = computed(() => [
   { when: 'At the buzzer', at: FREE_LOOK_SECONDS + limit.value },
 ])
 /** Before a game, every time limit side by side: [seconds into the round, a multiplier per limit]. */
-const limits = TIME_LIMITS.filter((l) => l.seconds)
+const limits = GUIDE_LIMITS.map((seconds) => ({ seconds }))
 const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
   const at = FREE_LOOK_SECONDS + used
   return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds).toFixed(2) : '–')) }
@@ -88,7 +88,7 @@ const example = computed(() =>
       </ul>
     </section>
 
-    <section v-if="fast" class="min-w-0">
+    <section v-if="fast">
       <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
       <p :class="ui.small">
         Your points are multiplied by how fast you guess. The first {{ FREE_LOOK_SECONDS }} seconds are free, then
@@ -96,27 +96,20 @@ const example = computed(() =>
         <template v-else>it drops evenly until the {{ formatClock(limit) }} clock runs out.</template>
         The "Max" number during a round shows the most a perfect guess could still earn.
       </p>
-      <!-- Seven columns: on the narrowest phones this table scrolls sideways on its own. -->
-      <div v-if="choose" class="mt-1 overflow-x-auto">
-        <table class="w-full text-[0.8rem] tabular-nums sm:text-[0.9rem]">
-          <thead>
-            <tr :class="[ui.muted, ui.small]">
-              <th></th>
-              <th :colspan="limits.length" class="text-right font-normal">Time per round (minutes)</th>
-            </tr>
-            <tr :class="[ui.muted, ui.small]">
-              <th class="text-left font-normal">Guessed at</th>
-              <th v-for="l in limits" :key="l.seconds" class="pl-1.5 text-right font-normal">{{ l.seconds / 60 }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in speedRows" :key="row.at">
-              <td :class="ui.td">{{ formatClock(row.at) }}{{ row.at === FREE_LOOK_SECONDS ? ' or sooner' : '' }}</td>
-              <td v-for="(cell, i) in row.cells" :key="i" :class="[ui.tdNum, 'pl-1.5']">{{ cell }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <table v-if="choose" class="mt-1 w-full text-[0.9rem]">
+        <thead>
+          <tr :class="[ui.muted, ui.small]">
+            <th class="text-left font-normal">Guessed at</th>
+            <th v-for="l in limits" :key="l.seconds" class="text-right font-normal">{{ l.seconds / 60 }} min</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in speedRows" :key="row.at">
+            <td :class="ui.td">{{ formatClock(row.at) }}{{ row.at === FREE_LOOK_SECONDS ? ' or sooner' : '' }}</td>
+            <td v-for="(cell, i) in row.cells" :key="i" :class="ui.tdNum">{{ cell }}</td>
+          </tr>
+        </tbody>
+      </table>
       <table v-else class="mt-1 w-full text-[0.9rem]">
         <tbody>
           <tr v-for="s in speeds" :key="s.when">

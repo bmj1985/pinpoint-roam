@@ -17,7 +17,7 @@ const challenges = {
   OLDER: { createdAt: ago(40), closesAt: ago(39), settings: { region: 'usa', rounds: 5, timeLimit: 0 }, results: { ana: { name: 'Ana', startedAt: ago(40), rounds: [round(2000)] } } },
 }
 const daily = {
-  '2026-12-16': { visits: 10, games: 2, finished: 1, maps: 5, viewers: 4, 'region-world': 2, 'limit-0': 1, 'limit-300': 1, 'length-5': 2, 'movement-move-accuracy': 1, 'movement-none': 1, 'rounds-move-accuracy': 4, 'points-move-accuracy': 8000, 'rounds-none': 2, 'points-none': 6000, 'tz-America|New_York': 2 },
+  '2026-12-16': { visits: 10, games: 2, finished: 1, maps: 5, viewers: 4, 'region-world': 2, 'limit-0': 1, 'limit-300': 1, 'limit-5400': 1, 'length-5': 2, 'movement-move-accuracy': 1, 'movement-none': 1, 'rounds-move-accuracy': 4, 'points-move-accuracy': 8000, 'rounds-none': 2, 'points-none': 6000, 'tz-America|New_York': 2 },
   '2026-12-01': { visits: 1, maps: 7, viewers: 3 },
   '2026-11-06': { visits: 3, games: 1, maps: 9 },
   '2026-12-17': { visits: 99 }, // a clock running ahead
@@ -56,7 +56,7 @@ test('each way of playing has its own average, older No move counters being spee
 test('settings used', () => {
   const rows = (title) => Object.fromEntries(stats(7).settings.find((s) => s.title === title).rows.map((r) => [r.label, r.value]))
   expect(rows('Region')).toEqual({ World: 4, 'United States': 0, Europe: 0, Asia: 0, Africa: 0 })
-  expect(rows('Time per round')).toEqual({ 'No limit': 1, '1 minute': 0, '2 minutes': 2, '3 minutes': 0, '5 minutes': 1, '30 minutes': 0, '60 minutes': 0 })
+  expect(rows('Time per round')).toEqual({ 'No limit': 1, '2 minutes': 2, '5 minutes': 1, '90 minutes': 1 })
   expect(rows('Rounds')).toEqual({ '3 rounds': 2, '5 rounds': 2, '10 rounds': 0 })
   expect(rows('Movement')).toEqual({ 'Move around': 1, 'No move': 3 })
 })

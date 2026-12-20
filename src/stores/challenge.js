@@ -193,7 +193,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     return withBusy('Finding locations…', async () => {
       const user = await signIn()
       watchServerTime()
-      const hours = Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24))
+      // Never closing before one person could play every round at the full time limit.
+      const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       let found = 0
       busy.value = `Finding locations… 0 / ${rounds}`
       const picked = await Promise.all(

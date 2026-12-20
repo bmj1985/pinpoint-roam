@@ -17,9 +17,13 @@ const props = defineProps({
   inline: { type: Boolean, default: false },
 })
 const now = ref(props.clock())
-const points = computed(() =>
-  Math.round(maxRoundScore(props.settings) * speedShare((now.value - props.startedAt) / 1000, props.settings.timeLimit)),
-)
+/** Shown in steps of 10, rounded down so it never promises more than a guess could earn. */
+const STEP = 10
+const points = computed(() => {
+  const { settings } = props
+  const share = speedShare((now.value - props.startedAt) / 1000, settings.timeLimit, settings.scoring)
+  return Math.floor(Math.round(maxRoundScore(settings) * share) / STEP) * STEP
+})
 
 // Four times a second is as live as a number needs to look; every frame was 60 redraws a second for nothing.
 const UPDATE_MS = 250

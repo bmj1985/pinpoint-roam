@@ -85,8 +85,9 @@ test.describe('"How scoring works"', () => {
     await expect(dialog(page).getByText("Time doesn't affect your points.")).toBeHidden()
     await expect(dialog(page).getByText('= round(Distance × Speed)', { exact: true })).toBeVisible()
     // 10 s free + 60 s used, with 1, 2, 3 and 5 minutes.
-    await expect(dialog(page).getByRole('row', { name: /^1:10 / })).toHaveText(/1:10\s*0\.50\s*0\.75\s*0\.83\s*0\.90/)
-    await expect(dialog(page).getByRole('row', { name: /^5:10 / })).toHaveText(/5:10\s*–\s*–\s*–\s*0\.50/)
+    await expect(dialog(page).getByText('it drops evenly to 70% when time runs out')).toBeVisible()
+    await expect(dialog(page).getByRole('row', { name: /^1:10 / })).toHaveText(/1:10\s*0\.70\s*0\.85\s*0\.90\s*0\.94/)
+    await expect(dialog(page).getByRole('row', { name: /^5:10 / })).toHaveText(/5:10\s*–\s*–\s*–\s*0\.70/)
   })
   test('closes with the ✕, the Escape key, or a click outside it', async ({ page }) => {
     for (const close of [

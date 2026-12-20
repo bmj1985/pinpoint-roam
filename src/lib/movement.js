@@ -75,18 +75,23 @@ export const challengeWindows = (rounds, timeLimit) =>
 /** Rounds where speed counts open with this many seconds that cost nothing, before the clock starts. */
 export const FREE_LOOK_SECONDS = 10
 
-/** The share of the points that's gone by the time limit, when speed counts. */
-export const MAX_SPEED_LOSS = 0.5
+/**
+ * The share of the points that's gone by the time limit, when speed counts.
+ * Scoring 7 made speed weigh less: the lowest share kept went from 50% to
+ * SPEED_FLOOR. Older challenges keep half, so their scores stay comparable.
+ */
+export const SPEED_FLOOR = 0.7
+export const OLD_SPEED_LOSS = 0.5
+export const speedLoss = (scoring) => (scoring >= 7 ? Math.round((1 - SPEED_FLOOR) * 100) / 100 : OLD_SPEED_LOSS)
 
 /**
  * The share of its points a guess keeps when speed counts: all of it during the free
- * look, then falling evenly to half at the time limit.
+ * look, then falling evenly to the floor (`1 − speedLoss`) at the time limit.
  */
-export const speedShare = (seconds, limit) =>
-  1 - MAX_SPEED_LOSS * Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
+export const speedShare = (seconds, limit, scoring) =>
+  1 - speedLoss(scoring) * Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
 
-/** The share used for scores: rounded to two decimals, so the sum shown to players adds up. */
-export const speedMultiplier = (seconds, limit) => Math.round(speedShare(seconds, limit) * 100) / 100
+export const speedMultiplier = (seconds, limit, scoring) => Math.round(speedShare(seconds, limit, scoring) * 100) / 100
 
 /**
  * What the round's clock shows after `elapsed` seconds: the free look counting

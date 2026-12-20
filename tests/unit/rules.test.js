@@ -99,11 +99,11 @@ test('a time limit in words', () => {
 test('the scoring guide compares the usual limits', () =>
   expect(GUIDE_LIMITS).toEqual([60, 120, 180, 300]))
 
-test('speed in long rounds still drops evenly to half at the buzzer', () => {
-  expect(speedMultiplier(10 + 300, 3600)).toBe(0.96) // 5 minutes into an hour
-  expect(speedMultiplier(10 + 1800, 3600)).toBe(0.75)
-  expect(speedMultiplier(10 + 3600, 3600)).toBe(0.5)
-  expect(speedMultiplier(10 + 900, 1800)).toBe(0.75)
+test('speed in long rounds still drops evenly to 70% at the buzzer', () => {
+  expect(speedMultiplier(10 + 300, 3600, 7)).toBe(0.98) // 5 minutes into an hour
+  expect(speedMultiplier(10 + 1800, 3600, 7)).toBe(0.85)
+  expect(speedMultiplier(10 + 3600, 3600, 7)).toBe(0.7)
+  expect(speedMultiplier(10 + 900, 1800, 7)).toBe(0.85)
 })
 
 test('a challenge is open at least as long as one person takes to play it', () => {

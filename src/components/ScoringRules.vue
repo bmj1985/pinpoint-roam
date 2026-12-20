@@ -4,7 +4,7 @@ import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
   hasPenalties, hasSum, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, MAX_SPEED_LOSS, NO_MOVE_TIME_LIMIT, speedCounts, speedMultiplier, GUIDE_LIMITS } from '../lib/movement'
+import { formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, speedLoss, speedCounts, speedMultiplier, GUIDE_LIMITS } from '../lib/movement'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
@@ -41,7 +41,7 @@ const speeds = computed(() => [
 const limits = GUIDE_LIMITS.map((seconds) => ({ seconds }))
 const speedRows = [0, 30, ...limits.map((l) => l.seconds)].map((used) => {
   const at = FREE_LOOK_SECONDS + used
-  return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds).toFixed(2) : '–')) }
+  return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds, SCORING_VERSION).toFixed(2) : '–')) }
 })
 /** The whole sum as scoreGuess works it out, e.g. "max(0, round(Distance × Speed) − Penalties)". */
 const formula = computed(() => {
@@ -92,7 +92,7 @@ const example = computed(() =>
       <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
       <p :class="ui.small">
         Your points are multiplied by how fast you guess. The first {{ FREE_LOOK_SECONDS }} seconds are free, then
-        <template v-if="choose">it drops evenly to half when time runs out, so a shorter limit drops faster.</template>
+        <template v-if="choose">it drops evenly to {{ Math.round((1 - speedLoss(SCORING_VERSION)) * 100) }}% when time runs out, so a shorter limit drops faster.</template>
         <template v-else>it drops evenly until the {{ formatClock(limit) }} clock runs out.</template>
         The "Max" number during a round shows the most a perfect guess could still earn.
       </p>
@@ -114,7 +114,7 @@ const example = computed(() =>
         <tbody>
           <tr v-for="s in speeds" :key="s.when">
             <td :class="ui.td">{{ s.when }}</td>
-            <td :class="ui.tdNum">× {{ speedMultiplier(s.at, limit).toFixed(2) }}</td>
+            <td :class="ui.tdNum">× {{ speedMultiplier(s.at, limit, rules.scoring).toFixed(2) }}</td>
           </tr>
         </tbody>
       </table>
@@ -171,7 +171,7 @@ const example = computed(() =>
         <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−km ÷ {{ DISTANCE_SCALE_KM.toLocaleString() }}</sup>)</dd>
         <template v-if="fast">
           <dt class="font-bold">Speed</dt>
-          <dd>= 1 − {{ MAX_SPEED_LOSS }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+          <dd>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
         </template>
         <template v-if="penalties">
           <dt class="font-bold">Penalties</dt>

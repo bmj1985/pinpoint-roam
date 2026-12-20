@@ -44,9 +44,10 @@ export const CONTINENT_SHARE = 0.1
  * continent, and 3 has penalties for the wrong ones. 4 has the penalties in
  * every game, and speed as a setting. 5 adds the latitude bonus to No move
  * World games. 6 drops the penalties and the latitude bonus again, so only
- * distance and speed count. The first challenges have none of these.
+ * distance and speed count. 7 makes speed weigh less: a guess at the buzzer
+ * keeps 70% instead of half. The first challenges have none of these.
  */
-export const SCORING_VERSION = 6
+export const SCORING_VERSION = 7
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>
   scoring === 4 || scoring === 5 || (movement === NO_MOVE && scoring === 3)
@@ -108,7 +109,7 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
   const speed = {}
   if (speedCounts(settings)) {
     speed.seconds = Math.min(FREE_LOOK_SECONDS + settings.timeLimit, Math.max(0, Math.round(seconds)))
-    speed.multiplier = speedMultiplier(speed.seconds, settings.timeLimit)
+    speed.multiplier = speedMultiplier(speed.seconds, settings.timeLimit, settings.scoring)
   }
   const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)
   const penalties = {}

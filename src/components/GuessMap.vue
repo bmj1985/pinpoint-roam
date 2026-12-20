@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
@@ -13,6 +13,8 @@ const emit = defineEmits(['guess', 'pin'])
 const el = ref(null)
 /** Desktop: the corner map is enlarged. Phones: the full-screen map sheet is open. */
 const expanded = ref(false)
+/** Desktop: the map fills the whole window, like the phone sheet. */
+const full = ref(false)
 const guess = ref(null)
 /** The grey country last clicked, named for a moment: pins can't go there. */
 const blocked = ref('')
@@ -28,6 +30,8 @@ function sayBlocked(name) {
 }
 
 onMounted(async () => {
+  resizeWatch = new ResizeObserver(fitWorld)
+  resizeWatch.observe(el.value)
   session = await takeMap(el.value)
   const { map } = session
   shadeUnplayableCountries(map, props, () => session.active)
@@ -55,7 +59,55 @@ onMounted(async () => {
     }
   })
 })
+/** Desktop sizes: the corner map, enlarged, or full screen. */
+const size = computed(() => (compact.value ? 'phone' : full.value ? 'full' : expanded.value ? 'large' : 'corner'))
+/** The corner map's zoom, put back when the map shrinks to the corner again. */
+let cornerZoom = null
+/** True for a moment after the size changes, while the map grows to its new width. */
+let fitting = false
+let fittingTimer
+let resizeWatch
+
+/** Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it spans the map once, instead of repeating side by side. */
+function fitWorld() {
+  const map = session?.map
+  if (!fitting || !map || !el.value?.clientWidth) return
+  map.setZoom(Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256)))
+}
+
+watch(size, (now, before) => {
+  const map = session?.map
+  if (!map) return
+  if (before === 'corner') cornerZoom = map.getZoom()
+  if (now === 'large' || now === 'full') {
+    // The enlarged map grows over a short animation; keep fitting until it settles.
+    fitting = true
+    clearTimeout(fittingTimer)
+    fittingTimer = setTimeout(() => (fitting = false), 400)
+    fitWorld()
+  } else {
+    fitting = false
+    if (cornerZoom != null) map.setZoom(cornerZoom)
+    cornerZoom = null
+  }
+})
+
+function goFull() {
+  full.value = true
+}
+function exitFull() {
+  full.value = false
+  expanded.value = false
+}
+function onKey(e) {
+  if (e.key === 'Escape' && full.value) exitFull()
+}
+window.addEventListener('keydown', onKey)
+
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  resizeWatch?.disconnect()
+  clearTimeout(fittingTimer)
   clearTimeout(blockedTimer)
   session?.release()
 })
@@ -63,6 +115,7 @@ onBeforeUnmount(() => {
 // Turning a phone round can switch layouts; start the new one closed.
 watch(compact, () => {
   expanded.value = false
+  full.value = false
 })
 </script>
 
@@ -81,7 +134,7 @@ watch(compact, () => {
   <div
     v-show="!compact || expanded"
     :class="
-      compact
+      compact || full
         ? 'fixed inset-0 z-20 flex flex-col gap-2 bg-ink p-2'
         : [
             'absolute right-4 bottom-4 z-2 flex flex-col gap-2 transition-[width,height] duration-200',
@@ -101,14 +154,20 @@ watch(compact, () => {
         : null
     "
   >
-    <div v-if="!compact" class="flex justify-end">
-      <button
-        class="rounded-md bg-white px-2 py-0.5 text-[0.8333rem]"
-        :title="expanded ? 'Shrink map' : 'Enlarge map'"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? '↘ Shrink' : '↖ Enlarge' }}
+    <div v-if="!compact" class="flex justify-end gap-2">
+      <button v-if="full" class="rounded-md bg-white px-2 py-0.5 text-[0.8333rem]" title="Back to the corner map (Esc)" @click="exitFull">
+        Exit full screen
       </button>
+      <template v-else>
+        <button
+          class="rounded-md bg-white px-2 py-0.5 text-[0.8333rem]"
+          :title="expanded ? 'Shrink map' : 'Enlarge map'"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? '↘ Shrink' : '↖ Enlarge' }}
+        </button>
+        <button class="rounded-md bg-white px-2 py-0.5 text-[0.8333rem]" title="Fill the window with the map" @click="goFull">⛶ Full screen</button>
+      </template>
     </div>
     <div class="relative flex min-h-0 flex-1">
       <div ref="el" class="relative flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
@@ -126,7 +185,7 @@ watch(compact, () => {
         {{ blocked }} isn't in play this game
       </div>
       <button
-        v-if="!compact && !expanded"
+        v-if="!compact && !expanded && !full"
         class="absolute inset-0 cursor-zoom-in rounded-xl"
         title="Click to enlarge the map"
         @click="expanded = true"

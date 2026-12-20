@@ -1,0 +1,86 @@
+import { answer, expect, startGame, test } from '../support/game.js'
+
+const CHAD = { lat: 15, lng: 19 }
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+
+/** How much of the window the guess map's panel covers. */
+async function mapCover(page) {
+  const box = await page.getByTestId('map').boundingBox()
+  const { width, height } = page.viewportSize()
+  return { width: box.width / width, height: box.height / height }
+}
+
+test.describe('the desktop guess map can go full screen', () => {
+  test.use({ viewport: { width: 1600, height: 1000 } })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await startGame(page, { movement: 'No move' })
+  })
+
+  test('from the corner, it fills the window and shrinks back', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    const cover = await mapCover(page)
+    expect(cover.width).toBeGreaterThan(0.95)
+    expect(cover.height).toBeGreaterThan(0.85)
+    await button(page, 'Exit full screen').click()
+    expect((await mapCover(page)).width).toBeLessThan(0.3)
+  })
+
+  test('from the enlarged map too, and Esc closes it', async ({ page }) => {
+    await page.getByTitle('Click to enlarge the map').click()
+    await button(page, '⛶ Full screen').click()
+    expect((await mapCover(page)).width).toBeGreaterThan(0.95)
+    await page.keyboard.press('Escape')
+    await expect(button(page, 'Exit full screen')).toHaveCount(0)
+    expect((await mapCover(page)).width).toBeLessThan(0.3)
+  })
+
+  test('a pin placed full screen can be guessed', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    await page.evaluate((p) => (window.testMaps.pin = p), await answer(page))
+    await page.getByTestId('map').click()
+    await button(page, 'Guess').click()
+    await expect(page.getByText('5,000 points · total 5,000')).toBeVisible()
+  })
+
+  test('grey countries still show in the legend and still take no pin', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    await expect(page.getByText('Not in play')).toBeVisible()
+    await page.evaluate((p) => (window.testMaps.pin = p), CHAD)
+    await page.getByTestId('map').click()
+    await expect(page.getByRole('status')).toHaveText("Chad isn't in play this game")
+    await expect(button(page, 'Click the map to place a pin')).toBeDisabled()
+  })
+
+  test('the next round starts back in the corner', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    await page.evaluate((p) => (window.testMaps.pin = p), await answer(page))
+    await page.getByTestId('map').click()
+    await button(page, 'Guess').click()
+    await button(page, 'Next round').click()
+    await expect(button(page, 'Exit full screen')).toHaveCount(0)
+    expect((await mapCover(page)).width).toBeLessThan(0.3)
+  })
+
+  test('full screen zooms in so the world spans the window once, and the corner zooms back out', async ({ page }) => {
+    await button(page, '⛶ Full screen').click()
+    const { width } = await page.getByTestId('map').boundingBox()
+    const zoom = await page.evaluate(() => window.testMaps.zoom)
+    // At zoom z Google draws the world 256 × 2^z pixels wide.
+    expect(256 * 2 ** zoom).toBeCloseTo(width, -1)
+    await button(page, 'Exit full screen').click()
+    expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
+  })
+
+  test('the enlarged map zooms the same way, and shrinking zooms back out', async ({ page }) => {
+    await page.getByTitle('Click to enlarge the map').click()
+    // Wait for the map to finish growing.
+    await expect.poll(async () => (await page.getByTestId('map').boundingBox()).width).toBeGreaterThan(1000)
+    await page.waitForTimeout(400)
+    const { width } = await page.getByTestId('map').boundingBox()
+    await expect.poll(() => page.evaluate(() => 256 * 2 ** window.testMaps.zoom)).toBeCloseTo(width, -1)
+    await button(page, '↘ Shrink').click()
+    expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
+  })
+})

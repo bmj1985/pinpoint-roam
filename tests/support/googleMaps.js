@@ -31,7 +31,9 @@ class Map extends Listens {
   }
   setOptions = nothing
   setCenter = nothing
-  setZoom = nothing
+  zoom = 1
+  getZoom() { return this.zoom }
+  setZoom(zoom) { this.zoom = loads.zoom = zoom }
   panBy = nothing
   fitBounds = nothing
   constructor(element) {

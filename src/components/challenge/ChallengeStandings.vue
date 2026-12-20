@@ -231,7 +231,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 
       <div v-if="ch.stillPlaying.length && !ch.closed" class="mb-[0.8rem]">
         <p :class="[ui.muted, ui.small]">Still playing:</p>
-        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.9rem]">
+        <div data-testid="still-playing" class="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[0.9rem]">
           <PlayerBadge v-for="p in ch.stillPlaying" :key="p.id" :name="p.name" :photo-u-r-l="p.photoURL" />
         </div>
       </div>

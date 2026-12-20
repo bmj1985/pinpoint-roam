@@ -7,7 +7,7 @@ import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
 import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
-import { count, zoneKey } from '../lib/usage'
+import { count, deviceKey, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 
@@ -265,9 +265,10 @@ export const useChallengeStore = defineStore('challenge', () => {
         ...who,
         startedAt: serverTimestamp(),
         total: 0,
+        device: deviceOf(), // where the game started, for the admin page
         roundStartedAt: Math.round(serverNow()),
       })
-      count({ [zoneKey()]: 1 }) // a daily total, not saved with the player
+      count({ [zoneKey()]: 1, [deviceKey()]: 1 }) // daily totals
     })
   }
 

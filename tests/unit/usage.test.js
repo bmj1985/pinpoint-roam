@@ -5,11 +5,12 @@ const rule = JSON.parse(readFileSync(new URL('../../database.rules.json', import
 const allowed = new RegExp(rule.match(/\$key\.matches\(\/(.*?)\/\)/)[1])
 
 /** The counters as the live site runs them, unless told otherwise. */
-async function load({ host = 'game.test', live = true } = {}) {
+async function load({ host = 'game.test', live = true, phone = false } = {}) {
   vi.resetModules()
   vi.stubEnv('PROD', live)
   vi.stubEnv('VITE_FIREBASE_DATABASE_URL', 'https://stats.test/')
-  vi.stubGlobal('window', { location: { hostname: host } })
+  const matchMedia = vi.fn((query) => ({ matches: phone && query === '(max-width: 639px), (max-height: 500px)' }))
+  vi.stubGlobal('window', { location: { hostname: host }, matchMedia })
   vi.stubGlobal('fetch', vi.fn(async () => ({})))
   return import('../../src/lib/usage')
 }
@@ -59,7 +60,18 @@ describe('what is sent', () => {
   test('a game and its settings', () => {
     vi.spyOn(Intl, 'DateTimeFormat').mockReturnValue({ resolvedOptions: () => ({ timeZone: 'America/Denver' }), format: () => '2026-12-15' })
     usage.countGame({ region: 'usa', movement: 'none', timeLimit: 300, rounds: 3, speed: true })
-    expect(sent().counts).toEqual({ games: 1, 'region-usa': 1, 'movement-none-speed': 1, 'limit-300': 1, 'length-3': 1, 'tz-America|Denver': 1 })
+    expect(sent().counts).toEqual({ games: 1, 'region-usa': 1, 'movement-none-speed': 1, 'limit-300': 1, 'length-3': 1, 'tz-America|Denver': 1, 'device-wide': 1 })
+  })
+  test('a game on a phone counts as one, with the same test the game uses for its phone layout', async () => {
+    usage = await load({ phone: true })
+    usage.countGame({ region: 'usa', movement: 'none', timeLimit: 300, rounds: 3, speed: true })
+    expect(sent().counts).toMatchObject({ games: 1, 'device-phone': 1 })
+    expect(sent().counts['device-wide']).toBeUndefined()
+  })
+  test('a browser that cannot say counts as desktop or tablet', async () => {
+    usage = await load()
+    window.matchMedia = undefined
+    expect(usage.deviceKey()).toBe('device-wide')
   })
   test('a round and its points', () => {
     usage.countRound({ movement: 'move', timeLimit: 0 }, 1234)
@@ -72,6 +84,7 @@ describe('what is sent', () => {
     expect(zones.filter((z) => !allowed.test(z) || z.length > 43)).toEqual([])
     expect(usage.zoneKey('Not a zone!')).toBe('tz-Unknown')
     expect(usage.zoneKey(null)).toBe('tz-Unknown')
+    expect(['device-phone', 'device-wide'].filter((k) => !allowed.test(k))).toEqual([])
     for (const region of ['world', 'usa', 'europe', 'asia', 'africa'])
       for (const movement of ['move', 'none'])
         for (const timeLimit of [0, 60, 300, 5400, 10800])

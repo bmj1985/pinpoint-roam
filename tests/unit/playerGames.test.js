@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { update } from 'firebase/database'
 import { authReady, currentUser } from '../../src/lib/firebase'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
-import { isLiveSite } from '../../src/lib/usage'
+import { deviceOf, isLiveSite } from '../../src/lib/usage'
 
 vi.mock('firebase/database', () => ({ push: () => ({ key: 'g1' }), ref: (_, path) => path, serverTimestamp: () => 'now', update: vi.fn() }))
 vi.mock('../../src/lib/firebase', async () => {
@@ -17,6 +17,7 @@ const settled = () => new Promise((r) => setTimeout(r))
 beforeEach(() => {
   update.mockReset().mockResolvedValue()
   isLiveSite.mockReturnValue(true)
+  deviceOf.mockReturnValue('phone')
   authReady.value = true
   currentUser.value = { uid: 'me', name: 'Test Player' }
 })
@@ -27,7 +28,7 @@ test("a signed-in player's game is one record, without places or guesses", async
   recordFinish()
   await settled()
   expect(update.mock.calls).toEqual([
-    ['singlePlayer/me/g1', { name: 'Test Player', startedAt: 'now', region: 'world', movement: 'move', rounds: 3, timeLimit: 60, speed: true, played: 0, points: 0 }],
+    ['singlePlayer/me/g1', { name: 'Test Player', startedAt: 'now', region: 'world', movement: 'move', rounds: 3, timeLimit: 60, speed: true, device: 'phone', played: 0, points: 0 }],
     ['singlePlayer/me/g1', { played: 1, points: 4000 }],
     ['singlePlayer/me/g1', { finishedAt: 'now' }],
   ])

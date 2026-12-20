@@ -5,10 +5,10 @@ const section = (page, name) => page.locator('section', { has: page.getByRole('h
 
 test.use({ data: {
   stats: { daily: {
-    [day(0)]: { visits: 12, games: 3, finished: 2, maps: 240, viewers: 5, 'region-world': 3, 'limit-300': 3, 'length-3': 3, 'movement-move-speed': 3, 'rounds-move-speed': 4, 'points-move-speed': 8000, 'tz-America|Denver': 3 },
+    [day(0)]: { visits: 12, games: 3, finished: 2, maps: 240, viewers: 5, 'region-world': 3, 'limit-300': 3, 'length-3': 3, 'movement-move-speed': 3, 'rounds-move-speed': 4, 'points-move-speed': 8000, 'tz-America|Denver': 3, 'device-phone': 2, 'device-wide': 1 },
     [day(20)]: { visits: 1000 },
   } },
-  singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, region: 'world', movement: 'move', rounds: 3, timeLimit: 0, speed: false, played: 2, points: 5000 } } },
+  singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, region: 'world', movement: 'move', rounds: 3, timeLimit: 0, speed: false, device: 'phone', played: 2, points: 5000 } } },
 } })
 
 test.describe('anyone else', () => {
@@ -45,6 +45,13 @@ test.describe('the owner', () => {
     await expect(challenges.getByText('SHT22')).toHaveCount(0)
     await expect(section(page, 'Players')).toContainText('Ana Lee')
     await expect(section(page, 'Where games come from')).toContainText('America / Denver')
+    const devices = section(page, 'Phone or computer')
+    await expect(devices.getByRole('listitem', { name: '67% of games' })).toHaveText(/Phone\s*2/)
+    await expect(devices.getByRole('listitem', { name: '33% of games' })).toHaveText(/Desktop or tablet\s*1/)
+    await expect(devices.locator('figure', { hasText: 'Games per day by device' })).toBeVisible()
+    const phoneScores = devices.getByRole('table', { name: 'Phone' })
+    await expect(phoneScores.getByRole('row', { name: /Ana Lee/ })).toContainText('2,500')
+    await expect(devices.getByRole('table', { name: 'Desktop or tablet' })).toContainText('No signed-in games')
     await expect(section(page, 'Settings used')).toContainText('5 minutes')
     await expect(page.getByRole('meter', { name: 'Map loads today (daily cap)' })).toHaveAttribute('aria-valuenow', '240')
     await expect(page.getByText('⚠ Getting close')).toBeVisible()

@@ -5,7 +5,7 @@
       "daily": {
         "$date": {
           "$key": {
-            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
+            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|device-(phone|wide)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
           }
         }
       }
@@ -26,6 +26,7 @@
           "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
           "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },
           "speed": { ".validate": "newData.isBoolean() && (newData.val() === false || newData.parent().child('timeLimit').val() > 0)" },
+          "device": { ".validate": "newData.isString() && (newData.val() === 'phone' || newData.val() === 'wide')" },
           "played": {
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= newData.parent().child('rounds').val()"
           },
@@ -58,6 +59,7 @@
               ".validate": "newData.isString() && newData.val() === auth.token.picture"
             },
             "total": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "device": { ".validate": "newData.isString() && (newData.val() === 'phone' || newData.val() === 'wide')" },
             "rounds": {
               "$round": {
                 ".validate": "!data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5200"

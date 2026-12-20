@@ -13,6 +13,9 @@ const DAY_MS = 86_400_000
 /** Longer spans than this are shown by month. */
 const MAX_DAILY = 92
 const MAX_ZONES = 10
+/** Players listed per device type. */
+const MAX_DEVICE_PLAYERS = 10
+const DEVICES = [['phone', 'Phone'], ['wide', 'Desktop or tablet']]
 
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : Object.values(v ?? {}))
 const sum = (items, value) => items.reduce((s, x) => s + (value(x) ?? 0), 0)
@@ -40,6 +43,35 @@ function zoneRows(counts) {
   if (rows.length <= MAX_ZONES) return rows
   const rest = rows.slice(MAX_ZONES - 1)
   return [...rows.slice(0, MAX_ZONES - 1), { label: `${rest.length} other time zones`, value: sum(rest, (r) => r.value) }]
+}
+
+/**
+ * Average score per round on each device type, overall and for the players
+ * with the most rounds on it. Only games that saved their device count.
+ */
+function deviceScores(games) {
+  return DEVICES.map(([device, label]) => {
+    const on = games.filter((g) => g.device === device && g.played)
+    const byPlayer = new Map()
+    for (const g of on) {
+      const p = byPlayer.get(g.id) ?? { id: g.id, name: g.name, at: 0, rounds: 0, points: 0 }
+      if (g.at >= p.at) Object.assign(p, { name: g.name, at: g.at })
+      p.rounds += g.played
+      p.points += g.points
+      byPlayer.set(g.id, p)
+    }
+    const rounds = sum(on, (g) => g.played)
+    return {
+      label,
+      players: byPlayer.size,
+      rounds,
+      average: rounds ? Math.round(sum(on, (g) => g.points) / rounds) : null,
+      top: [...byPlayer.values()]
+        .sort((a, b) => b.rounds - a.rounds || b.points / b.rounds - a.points / a.rounds)
+        .slice(0, MAX_DEVICE_PLAYERS)
+        .map(({ id, name, rounds, points }) => ({ id, name, rounds, average: Math.round(points / rounds) })),
+    }
+  })
 }
 
 /** One way of playing, for one player. */
@@ -88,12 +120,13 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       rounds: list(r.rounds),
       settings: { movement: 'move', ...c.settings },
       speed: speedCounts({ movement: 'move', ...c.settings }),
+      device: r.device,
     })),
   }))
 
   const signedIn = Object.entries(singleData ?? {}).flatMap(([id, games]) =>
     Object.values(games).map((g) => ({
-      id, name: g.name, speed: speedCounts(g), at: g.startedAt, day: dayOf(g.startedAt), played: g.played, points: g.points,
+      id, name: g.name, speed: speedCounts(g), at: g.startedAt, day: dayOf(g.startedAt), played: g.played, points: g.points, device: g.device,
     })),
   )
 
@@ -112,13 +145,15 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
   const buckets = new Map()
   for (let i = 0; i < length; i++) {
     const key = bucketOf(addDays(first, i))
-    if (!buckets.has(key)) buckets.set(key, { key, single: 0, challenge: 0, maps: 0, viewers: 0 })
+    if (!buckets.has(key)) buckets.set(key, { key, single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0 })
   }
   for (const d of counts) {
     const b = buckets.get(bucketOf(d.day))
     b.single += d.games ?? 0
     b.maps += d.maps ?? 0
     b.viewers += d.viewers ?? 0
+    b.phone += d['device-phone'] ?? 0
+    b.wide += d['device-wide'] ?? 0
   }
   for (const p of plays) buckets.get(bucketOf(p.day)).challenge++
 
@@ -205,6 +240,12 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     },
     players,
     zones: zoneRows(counts),
+    devices: {
+      // Every game started counts here, single player and challenge, signed in or not.
+      rows: DEVICES.map(([device, label]) => ({ label, value: sum(counts, (d) => d[`device-${device}`]) })),
+      counted: sum(counts, (d) => (d['device-phone'] ?? 0) + (d['device-wide'] ?? 0)),
+      scores: deviceScores([...single, ...challenge]),
+    },
     google: {
       mapsToday: sum(daily.filter((d) => d.day === today), (d) => d.maps),
       mapsMonth: sum(month, (d) => d.maps),

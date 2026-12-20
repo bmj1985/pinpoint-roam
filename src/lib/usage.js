@@ -1,4 +1,5 @@
 import { speedCounts } from './movement'
+import { PHONE_QUERY } from './screens'
 
 /**
  * Anonymous daily totals for the admin page: plain counters such as "games
@@ -48,6 +49,15 @@ export function zoneKey(zone = Intl.DateTimeFormat().resolvedOptions().timeZone)
 }
 
 /**
+ * "phone", or "wide" for a desktop or tablet, by the same test the game uses
+ * for its phone layout, at the moment a game starts.
+ */
+export const deviceOf = () => (window.matchMedia?.(PHONE_QUERY)?.matches ? 'phone' : 'wide')
+
+/** The daily counter for this device's type, "device-phone" or "device-wide". */
+export const deviceKey = () => `device-${deviceOf()}`
+
+/**
  * How a game is played, for counter names: "none-speed" is No move where speed
  * counts. Counters from before the Scoring setting have only the movement.
  */
@@ -63,6 +73,7 @@ export const countGame = (settings) => {
     [`limit-${timeLimit}`]: 1,
     [`length-${rounds}`]: 1,
     [zoneKey()]: 1,
+    [deviceKey()]: 1,
   })
 }
 

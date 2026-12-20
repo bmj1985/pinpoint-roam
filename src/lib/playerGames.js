@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { authReady, currentUser, database, getDb } from './firebase'
 import { speedCounts } from './movement'
-import { isLiveSite } from './usage'
+import { deviceOf, isLiveSite } from './usage'
 
 /**
  * Single player games of people who are already signed in with Google, for the
@@ -40,7 +40,7 @@ export function recordGame(settings) {
   game = { uid: user.uid, id: push(dbRef(getDb(), `singlePlayer/${user.uid}`)).key }
   quietly(save({
     name: user.name, startedAt: serverTimestamp(),
-    region, movement, rounds, timeLimit, speed: speedCounts(settings),
+    region, movement, rounds, timeLimit, speed: speedCounts(settings), device: deviceOf(),
     played: 0, points: 0,
   }))
   return game

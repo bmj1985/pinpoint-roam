@@ -241,3 +241,61 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(roundTab(page, 'Final')).toBeInViewport()
   })
 })
+
+test.describe('the leaderboard on a phone', () => {
+  const place = { panoId: '40,-83', lat: 40, lng: -83 }
+  const played = (name, distanceKm, score) => ({
+    name, startedAt: 1, finishedAt: 2, total: score,
+    rounds: [{ lat: 41, lng: -84, distanceKm, score }],
+  })
+  test.use({
+    data: {
+      challenges: {
+        LNG22: {
+          name: 'Sunday Smackdown', closesAt: Date.now() + 3_600_000,
+          settings: { rounds: 1, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
+          locations: [place],
+          results: {
+            luke: played('lukedjohnson7', 0.214, 4999),
+            seth: played('Seth', 5020, 406),
+            me: played('Test Player', 1020, 3003),
+            chris: played('Chris', 15324, 2),
+          },
+        },
+      },
+    },
+  })
+
+  /** For each row: whether its dot sits beside the name, and how many lines its distance takes. */
+  const layout = (page) => page.getByRole('row').evaluateAll((rows) => rows.map((row) => {
+    const dot = row.querySelector('[data-testid=dot]').getBoundingClientRect()
+    const name = row.querySelector('[data-testid=dot] ~ * .truncate, [data-testid=dot] + * .truncate').getBoundingClientRect()
+    const cell = row.querySelector('[data-testid=distance]')
+    const range = document.createRange()
+    range.selectNodeContents(cell)
+    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size
+    return { text: cell.textContent.trim(), sameLine: Math.abs((dot.top + dot.bottom) / 2 - (name.top + name.bottom) / 2) < 6, lines }
+  }))
+
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['small', { width: 320, height: 568 }]]) {
+    test(`${size}: long names keep their dot beside them, and distances stay on one line`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      await page.getByRole('tab', { name: 'R1', exact: true }).click()
+      await expect(page.getByRole('row')).toHaveCount(4)
+      expect(await layout(page)).toEqual([
+        { text: '214 m', sameLine: true, lines: 1 },
+        { text: '1,020 km', sameLine: true, lines: 1 },
+        { text: '5,020 km', sameLine: true, lines: 1 },
+        { text: '15,324 km', sameLine: true, lines: 1 },
+      ])
+      // Short names show whole; a long one shortens but keeps a few letters.
+      const shown = await page.getByRole('row').locator('.truncate').evaluateAll((els) => els.map((e) => e.clientWidth >= e.scrollWidth))
+      expect(shown.slice(2)).toEqual([true, true]) // Seth, Chris
+      expect(await page.getByRole('row').first().locator('.truncate').evaluate((e) => e.clientWidth)).toBeGreaterThan(40)
+      await expectFits(page)
+      await expect(page.getByRole('row').first()).toContainText('4,999')
+      await expect(page.getByRole('row').first()).toBeInViewport({ ratio: 1 })
+    })
+  }
+})

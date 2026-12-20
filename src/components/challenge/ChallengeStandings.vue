@@ -152,13 +152,19 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           :key="p.id"
           :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner }"
         >
-          <td :class="[ui.td, 'w-9 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
-          <td :class="ui.td"><span :class="ui.dot" :style="{ background: p.color }"></span> <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" /></td>
+          <td :class="[ui.td, 'w-7 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+          <!-- Takes the room the numbers leave: a long name shortens, beside its dot. -->
+          <td :class="[ui.td, 'w-full max-w-0']">
+            <span class="flex min-w-0 items-center gap-1">
+              <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
+              <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+            </span>
+          </td>
           <template v-if="showsFinal">
             <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
           </template>
           <template v-else>
-            <td :class="[ui.muted, ui.small, 'py-1 pr-[0.8rem] text-right']">
+            <td data-testid="distance" :class="[ui.muted, ui.small, 'py-1 pr-2 pl-1 text-right whitespace-nowrap']">
               <template v-if="!p.round">didn't play</template>
               <template v-else-if="p.round.timedOut">timed out</template>
               <template v-else>{{ formatDistance(p.round.distanceKm ?? 0) }}</template>
@@ -166,7 +172,8 @@ watch(() => [shownRound.value, ch.standings.length], draw)
             </td>
             <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
               {{ p.score == null ? '—' : p.score.toLocaleString() }}
-              <span :class="[ui.muted, ui.small, 'font-normal']">({{ ordinal(p.finalPlace) }})</span>
+              <!-- On a small phone the final place goes under the score, to leave names room. -->
+              <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block']">({{ ordinal(p.finalPlace) }})</span>
             </td>
           </template>
         </tr>

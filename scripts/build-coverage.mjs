@@ -1,0 +1,97 @@
+// Builds the coverage map Move around rounds draw their random points from:
+// public/geo/coverage.json, which squares of each Street View country have
+// Google's own photos (see src/lib/coverage.js). Run it again now and then,
+// as Google adds coverage.
+//
+// It asks Google's Street View metadata service once a square, about 25,000
+// times for the World. Google doesn't charge for metadata requests or count
+// them against a quota. It needs a key that allows the Street View Static
+// API, kept out of the app and out of git:
+//   node scripts/build-coverage.mjs --dry-run        # just counts the squares
+//   STREET_VIEW_KEY=... node scripts/build-coverage.mjs
+// Progress is kept in .coverage-cache.json, so a stopped run carries on
+// where it left off.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { cellBox, cellsTouching, encodeCells, gridFor } from '../src/lib/coverage.js'
+import { contains, decodeRing, makePlace } from '../src/lib/pickAreas.js'
+import { STREET_VIEW_COUNTRIES } from '../src/lib/streetViewCountries.js'
+
+const root = new URL('../', import.meta.url)
+const OUT = new URL('public/geo/coverage.json', root)
+const CACHE = new URL('.coverage-cache.json', root)
+const AT_ONCE = 8
+const dryRun = process.argv.includes('--dry-run')
+const key = process.env.STREET_VIEW_KEY
+if (!dryRun && !key) {
+  console.error('Set STREET_VIEW_KEY to a key that allows the Street View Static API, or pass --dry-run.')
+  process.exit(1)
+}
+
+const shapes = JSON.parse(readFileSync(new URL('public/geo/countries.json', root), 'utf8'))
+const places = shapes
+  .filter((s) => STREET_VIEW_COUNTRIES.has(s.name))
+  .map((s) => makePlace(s.name, s.polygons.map((p) => p.map(decodeRing))))
+const cache = existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {}
+
+const RAD = Math.PI / 180
+const metresBetween = (a, b) => {
+  const h = Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 +
+    Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lng - a.lng) * RAD) / 2) ** 2
+  return 2 * 6371e3 * Math.asin(Math.sqrt(h))
+}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Whether Google has one of its own outdoor photos within reach of a square's centre. */
+async function hasPhotos([s, w, n, e]) {
+  const centre = { lat: (s + n) / 2, lng: (w + e) / 2 > 180 ? (w + e) / 2 - 360 : (w + e) / 2 }
+  const radius = Math.ceil(metresBetween({ lat: s, lng: w }, { lat: n, lng: e }) / 2)
+  const url = 'https://maps.googleapis.com/maps/api/streetview/metadata?' +
+    new URLSearchParams({ location: `${centre.lat},${centre.lng}`, radius, source: 'outdoor', key })
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const data = await (await fetch(url)).json()
+      if (data.status === 'OK') {
+        return /google/i.test(data.copyright ?? '') && metresBetween(centre, data.location) <= radius * 1.2
+      }
+      if (data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') return false
+      if (data.status === 'REQUEST_DENIED' || data.status === 'INVALID_REQUEST') {
+        throw Object.assign(new Error(`Google refused the request: ${data.status} ${data.error_message ?? ''}`), { fatal: true })
+      }
+    } catch (error) {
+      if (error.fatal || attempt >= 5) throw error
+    }
+    await sleep(1000 * 2 ** attempt) // over the rate limit, or a network blip
+  }
+}
+
+const countries = {}
+let total = 0
+for (const place of places) {
+  const grid = gridFor(place)
+  const squares = cellsTouching(place, grid, contains)
+  total += squares.length
+  if (dryRun) {
+    console.log(`${place.name}: ${squares.length} squares of ${(grid.dLat * 111.195).toFixed(1)} km`)
+    continue
+  }
+  const gridKey = JSON.stringify(grid)
+  const done = cache[place.name]?.grid === gridKey ? cache[place.name] : { grid: gridKey, found: {} }
+  const todo = squares.filter((i) => !(i in done.found))
+  for (let i = 0; i < todo.length; i += AT_ONCE) {
+    const batch = todo.slice(i, i + AT_ONCE)
+    const results = await Promise.all(batch.map((cell) => hasPhotos(cellBox(grid, Math.floor(cell / grid.cols), cell % grid.cols))))
+    batch.forEach((cell, j) => (done.found[cell] = results[j] ? 1 : 0))
+  }
+  cache[place.name] = done
+  writeFileSync(CACHE, JSON.stringify(cache))
+  const withPhotos = squares.filter((i) => done.found[i])
+  countries[place.name] = encodeCells(grid, withPhotos)
+  console.log(`${place.name}: photos in ${withPhotos.length} of ${squares.length} squares`)
+}
+
+if (dryRun) {
+  console.log(`${places.length} countries, ${total} squares: that many metadata requests.`)
+} else {
+  writeFileSync(OUT, JSON.stringify({ built: new Date().toISOString().slice(0, 10), countries }))
+  console.log(`Wrote ${OUT.pathname}`)
+}

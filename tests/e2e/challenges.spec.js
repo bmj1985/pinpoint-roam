@@ -373,6 +373,16 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['a wide screen', { width: 1440, height: 900 }]]) {
+    test(`${size}: Back to menu has room above it, clear of Share this challenge`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      const share = await page.getByText('Share this challenge').boundingBox()
+      const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+      expect(back.y - (share.y + share.height)).toBeGreaterThanOrEqual(12)
+    })
+  }
+
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')

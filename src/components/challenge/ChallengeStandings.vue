@@ -245,7 +245,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <div :class="ui.row">
+      <div :class="[ui.row, 'mt-4']">
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { finalRanking, ordinal, roundRanking } from '../../src/lib/roundRankings'
+import { finalRanking, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
 
 // Standings come from the challenge store: finished players, best total first.
 const player = (id, total, rounds) => ({ id, name: id, total, rounds })
@@ -15,9 +15,20 @@ describe('final ranking', () => {
   test('keeps the order and numbers the places', () => {
     expect(finalRanking(standings).map((p) => [p.id, p.place])).toEqual([['Ana', 1], ['Me', 2], ['Luke', 3]])
   })
-  test('the same total shares a place, and the next place is skipped', () => {
+  test('the same total and the same distance share a place, and the next place is skipped', () => {
     const tied = [player('A', 900, []), player('B', 900, []), player('C', 100, [])]
     expect(finalRanking(tied).map((p) => p.place)).toEqual([1, 1, 3])
+  })
+  test('the same total is split by the shorter distance over all rounds', () => {
+    const far = player('Far', 10000, [{ score: 5000, distanceKm: 0.19 }, { score: 5000, distanceKm: 0.15 }])
+    const near = player('Near', 10000, [{ score: 5000, distanceKm: 0.02 }, { score: 5000, distanceKm: 0.1 }])
+    expect(finalRanking([far, near, luke]).map((p) => [p.id, p.place])).toEqual([['Near', 1], ['Far', 2], ['Luke', 3]])
+  })
+  test('a round without a guess counts as the farthest you can be, half way round the world', () => {
+    expect(totalKm(player('Sam', 0, [{ timedOut: true, score: 0 }, { score: 0, distanceKm: 19000 }]))).toBeCloseTo(20015 + 19000, 0)
+    const missed = player('Missed', 4000, [{ timedOut: true, score: 0 }, { score: 4000, distanceKm: 100 }])
+    const far = player('Far', 4000, [{ score: 1, distanceKm: 19999 }, { score: 3999, distanceKm: 101 }])
+    expect(finalRanking([missed, far]).map((p) => [p.id, p.place])).toEqual([['Far', 1], ['Missed', 2]])
   })
 })
 
@@ -35,6 +46,12 @@ describe('round ranking', () => {
       ['Luke', 1, 3],
       ['Me', 3, 2],
     ])
+  })
+  test('the same round score is split by the shorter distance in that round', () => {
+    const far = player('Far', 9000, [{ score: 5000, distanceKm: 0.19 }])
+    const near = player('Near', 5000, [{ score: 5000, distanceKm: 0.02 }])
+    const ranked = roundRanking([far, near], 0)
+    expect(ranked.map((p) => [p.id, p.place, p.finalPlace, p.winner])).toEqual([['Near', 1, 2, true], ['Far', 2, 1, false]])
   })
   test('marks the round winners', () => {
     expect(roundRanking(standings, 0).map((p) => p.winner)).toEqual([true, true, false])

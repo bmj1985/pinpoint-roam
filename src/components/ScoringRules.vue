@@ -208,6 +208,8 @@ const example = computed(() =>
     </p>
     <p v-if="family" :class="ui.small">
       <b>Challenges:</b> everyone gets the same places, and the leaderboard stays hidden until you finish.
+      A tie goes to whoever was closer in all (a round with no guess counts as the far side of the world),
+      and in a round to whoever was closer in it.
     </p>
     <p :class="[ui.muted, ui.small]">
       If time runs out, a pin you've placed still counts. No pin scores 0.

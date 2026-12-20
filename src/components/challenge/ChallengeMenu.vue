@@ -1,33 +1,73 @@
 <script setup>
-import { computed, reactive, watch } from 'vue'
-import { useChallengeStore, CODE_LENGTH, MAX_WINDOW_HOURS, normaliseCode } from '../../stores/challenge'
-import { REGIONS } from '../../lib/regions'
-import { gameHint, SCORING_VERSION } from '../../lib/geo'
-import { challengeWindows, formatHours, formLimit, MOVE, MOVEMENTS, speedCounts, useUsualTimeLimit } from '../../lib/movement'
-import TimeLimitField from '../TimeLimitField.vue'
-import { ui } from '../../lib/ui'
-import { NAME_LENGTH } from '../../lib/openChallenges'
-import { currentUser } from '../../lib/firebase'
-import AccountBar from '../account/AccountBar.vue'
-import ScoringField from '../ScoringField.vue'
-import OpenChallenges from './OpenChallenges.vue'
+import { computed, reactive, watch } from "vue";
+import {
+  useChallengeStore,
+  CODE_LENGTH,
+  MAX_WINDOW_HOURS,
+  normaliseCode,
+} from "../../stores/challenge";
+import { REGIONS } from "../../lib/regions";
+import { gameHint, SCORING_VERSION } from "../../lib/geo";
+import {
+  challengeWindows,
+  formatHours,
+  formLimit,
+  MOVE,
+  MOVEMENTS,
+  speedCounts,
+  useUsualTimeLimit,
+} from "../../lib/movement";
+import TimeLimitField from "../TimeLimitField.vue";
+import { ui } from "../../lib/ui";
+import { NAME_LENGTH } from "../../lib/openChallenges";
+import { currentUser } from "../../lib/firebase";
+import AccountBar from "../account/AccountBar.vue";
+import ScoringField from "../ScoringField.vue";
+import OpenChallenges from "./OpenChallenges.vue";
 
-const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, noLimit: false, minutes: 5, speed: false, window: 24, customDays: 2 })
+const ch = useChallengeStore();
+const form = reactive({
+  code: ch.pendingCode,
+  name: "",
+  region: "world",
+  movement: MOVE,
+  rounds: 5,
+  noLimit: false,
+  minutes: 5,
+  speed: false,
+  window: 24,
+  customDays: 2,
+});
 /** Custom lengths, in days. One day is already the 24 hours choice. */
-const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
-useUsualTimeLimit(form)
+const CUSTOM_DAYS = Array.from(
+  { length: MAX_WINDOW_HOURS / 24 - 1 },
+  (_, i) => i + 2,
+);
+useUsualTimeLimit(form);
 /** The form as challenge settings, with the time limit in seconds. */
-const settings = computed(() => ({ region: form.region, movement: form.movement, rounds: Number(form.rounds), timeLimit: formLimit(form), speed: form.speed }))
+const settings = computed(() => ({
+  region: form.region,
+  movement: form.movement,
+  rounds: Number(form.rounds),
+  timeLimit: formLimit(form),
+  speed: form.speed,
+}));
 /** Only the "Open for" times long enough to play every round; a choice that becomes too short moves up to the shortest that fits. */
-const windows = computed(() => challengeWindows(settings.value.rounds, settings.value.timeLimit))
+const windows = computed(() =>
+  challengeWindows(settings.value.rounds, settings.value.timeLimit),
+);
 watch(windows, (fits) => {
-  if (form.window !== 'custom' && !fits.includes(Number(form.window))) form.window = fits[0] ?? 'custom'
-})
-defineExpose({ settings }) // the start card's scoring info follows these settings
+  if (form.window !== "custom" && !fits.includes(Number(form.window)))
+    form.window = fits[0] ?? "custom";
+});
+defineExpose({ settings }); // the start card's scoring info follows these settings
 /** The shortest a challenge can be open, in minutes: one person playing every round at the full limit. */
-const minimumOpen = computed(() => (settings.value.rounds * settings.value.timeLimit) / 60)
-const codeReady = computed(() => normaliseCode(form.code).length === CODE_LENGTH)
+const minimumOpen = computed(
+  () => (settings.value.rounds * settings.value.timeLimit) / 60,
+);
+const codeReady = computed(
+  () => normaliseCode(form.code).length === CODE_LENGTH,
+);
 
 function create() {
   ch.create({
@@ -37,19 +77,24 @@ function create() {
     rounds: settings.value.rounds,
     timeLimit: settings.value.timeLimit,
     speed: speedCounts(settings.value),
-    windowHours: form.window === 'custom' ? Number(form.customDays) * 24 : Number(form.window),
-  })
+    windowHours:
+      form.window === "custom"
+        ? Number(form.customDays) * 24
+        : Number(form.window),
+  });
 }
 </script>
 
 <template>
   <p v-if="!ch.firebaseConfigured" :class="ui.note">
-    Challenges aren't set up yet. They need the Firebase settings in <code>.env.local</code>
-    (see <code>.env.example</code>) and a restart of the dev server. Single player still works.
+    Challenges aren't set up yet. They need the Firebase settings in
+    <code>.env.local</code> (see <code>.env.example</code>) and a restart of the
+    dev server. Single player still works.
   </p>
   <template v-else>
     <p :class="[ui.muted, ui.small, 'text-center']">
-      Everyone plays the same places on their own time. Scores stay hidden until you finish.
+      Everyone plays the same places on their own time. Scores stay hidden until
+      you finish.
     </p>
     <AccountBar />
   </template>
@@ -58,7 +103,9 @@ function create() {
 
     <details :class="ui.small">
       <summary class="cursor-pointer underline">Have a code?</summary>
-      <p :class="[ui.muted, 'mt-2']">Opens any challenge, including one that has closed.</p>
+      <p :class="[ui.muted, 'mt-2']">
+        Opens any challenge, including one that has closed.
+      </p>
       <div :class="[ui.joinRow, 'mt-2 text-[1rem]']">
         <input
           v-model="form.code"
@@ -69,7 +116,11 @@ function create() {
           autocapitalize="characters"
           @keyup.enter="codeReady && ch.open(form.code)"
         />
-        <button :class="[ui.btnPrimary, 'flex-none']" :disabled="!!ch.busy || !codeReady" @click="ch.open(form.code)">
+        <button
+          :class="[ui.btnPrimary, 'flex-none']"
+          :disabled="!!ch.busy || !codeReady"
+          @click="ch.open(form.code)"
+        >
           Open
         </button>
       </div>
@@ -78,19 +129,31 @@ function create() {
     <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
       <label :class="[ui.label, 'sm:col-span-2']">
-        <span>Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span>
-        <input v-model="form.name" :class="ui.input" placeholder="e.g. Friday Night Showdown" :maxlength="NAME_LENGTH" autocomplete="off" />
+        <span
+          >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span
+        >
+        <input
+          v-model="form.name"
+          :class="ui.input"
+          placeholder="e.g. Luke is the n00b of all nubs"
+          :maxlength="NAME_LENGTH"
+          autocomplete="off"
+        />
       </label>
       <label :class="ui.label">
         Region
         <select v-model="form.region" :class="ui.input">
-          <option v-for="(r, key) in REGIONS" :key="key" :value="key">{{ r.label }}</option>
+          <option v-for="(r, key) in REGIONS" :key="key" :value="key">
+            {{ r.label }}
+          </option>
         </select>
       </label>
       <label :class="ui.label">
         Movement
         <select v-model="form.movement" :class="ui.input">
-          <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">{{ label }}</option>
+          <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">
+            {{ label }}
+          </option>
         </select>
       </label>
       <label :class="ui.label">
@@ -102,28 +165,45 @@ function create() {
       <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
-          <option v-for="h in windows" :key="h" :value="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option>
+          <option v-for="h in windows" :key="h" :value="h">
+            {{ h }} {{ h === 1 ? "hour" : "hours" }}
+          </option>
           <option value="custom">Custom…</option>
         </select>
       </label>
       <label v-if="form.window === 'custom'" :class="ui.label">
         Days
         <select v-model="form.customDays" :class="ui.input">
-          <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">{{ d }} days</option>
+          <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">
+            {{ d }} days
+          </option>
         </select>
       </label>
-      <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="sm:col-span-2" />
+      <TimeLimitField
+        v-model:no-limit="form.noLimit"
+        v-model:minutes="form.minutes"
+        :rounds="form.rounds"
+        class="sm:col-span-2"
+      />
       <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
       <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        Open for at least {{ formatHours(minimumOpen) }}, so everyone can play every round.
+        Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
+        every round.
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
         {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
         While it's open, anyone signed in can see and join it here.
       </p>
-      <button :class="[ui.btn, 'sm:col-span-2']" :disabled="!!ch.busy" @click="create">Create challenge</button>
+      <button
+        :class="[ui.btn, 'sm:col-span-2']"
+        :disabled="!!ch.busy"
+        @click="create"
+      >
+        Create challenge
+      </button>
     </fieldset>
-
   </template>
-  <p v-if="ch.firebaseConfigured && ch.error" :class="ui.errorText">{{ ch.error }}</p>
+  <p v-if="ch.firebaseConfigured && ch.error" :class="ui.errorText">
+    {{ ch.error }}
+  </p>
 </template>

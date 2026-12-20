@@ -20,7 +20,7 @@ async function signIn() {
   <div v-if="!authReady" :class="[ui.muted, ui.small, 'text-center']">Checking sign-in…</div>
   <div v-else-if="currentUser" class="flex items-center justify-between gap-2 text-[0.9rem]">
     <span class="min-w-0">
-      Playing as <PlayerBadge :name="currentUser.name" :photo-u-r-l="currentUser.photoURL" :last-initial="false" class="font-semibold" />
+      Playing as <PlayerBadge :name="currentUser.name" :photo-u-r-l="currentUser.photoURL" class="font-semibold" />
     </span>
     <button class="flex-none text-[0.8rem] text-[#6b7280] underline" @click="signOutUser()">Sign out</button>
   </div>

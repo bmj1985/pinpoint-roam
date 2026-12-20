@@ -47,7 +47,7 @@ async function finishGame(page) {
 
 test.describe('single player summary', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await finishGame(page)
   })
 
@@ -97,7 +97,7 @@ test.describe('single player summary', () => {
 })
 
 test('round results have no switch', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page)
   await guess(page)
   await expect(button(page, 'Next round')).toBeVisible()

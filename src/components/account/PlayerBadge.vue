@@ -7,10 +7,8 @@ const props = defineProps({
   name: { type: String, default: '' },
   photoURL: { type: String, default: '' },
   size: { type: String, default: 'size-6' },
-  /** Off for your own name, where the first name is enough. */
-  lastInitial: { type: Boolean, default: true },
 })
-const shown = computed(() => shortName(props.name, { lastInitial: props.lastInitial }))
+const shown = computed(() => shortName(props.name))
 </script>
 
 <template>

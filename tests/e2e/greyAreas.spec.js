@@ -14,7 +14,7 @@ async function clickMap(page, pin) {
 
 test.describe('grey countries are out of play', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page)
   })
 
@@ -58,7 +58,7 @@ test.describe('grey countries are out of play', () => {
 })
 
 test('No move uses its own, wider list', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page, { movement: 'No move' })
   await placePin(page, CHINA)
   await expect(button(page, 'Guess')).toBeEnabled()
@@ -69,7 +69,7 @@ test('No move uses its own, wider list', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   test('the full-screen map shows the legend, and blocks grey taps', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page)
     await page.getByRole('button', { name: /🗺\s*Guess/ }).click()
     await expect(page.getByText('Not in play')).toBeInViewport()

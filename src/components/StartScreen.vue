@@ -8,7 +8,7 @@ import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
-import { CHALLENGES, HOME, replace, route } from "../lib/route";
+import { CHALLENGES, replace, route, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
 
 const game = useGameStore();
@@ -21,7 +21,7 @@ const settings = computed(() => {
 });
 useUsualTimeLimit(form);
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
-const mode = computed(() => (["home", "play"].includes(route.value.page) ? "single" : "family"));
+const mode = computed(() => (["single", "play"].includes(route.value.page) ? "single" : "family"));
 const menu = ref(null); // the family tab, which has its own settings form
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
@@ -52,19 +52,19 @@ function play() {
       <div :class="ui.tabs" role="tablist">
         <button
           role="tab"
-          :aria-selected="mode === 'single'"
-          :class="[ui.tab, mode === 'single' && ui.tabOn]"
-          @click="replace(HOME)"
-        >
-          Single player
-        </button>
-        <button
-          role="tab"
           :aria-selected="mode === 'family'"
           :class="[ui.tab, mode === 'family' && ui.tabOn]"
           @click="replace(CHALLENGES)"
         >
           Challenge
+        </button>
+        <button
+          role="tab"
+          :aria-selected="mode === 'single'"
+          :class="[ui.tab, mode === 'single' && ui.tabOn]"
+          @click="replace(SINGLE)"
+        >
+          Single player
         </button>
       </div>
 

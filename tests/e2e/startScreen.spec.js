@@ -3,7 +3,7 @@ import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, noLimi
 const options = (select) => select.locator('option').allInnerTexts()
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
 })
 
 test('every setting and its choices', async ({ page }) => {
@@ -113,17 +113,18 @@ test.describe('"How scoring works"', () => {
   })
 })
 
-test('an address the game doesn\'t know shows the start screen', async ({ page }) => {
+test('an address the game doesn\'t know shows the Challenge tab', async ({ page }) => {
   await page.goto('/nothing/here')
-  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('tab', { name: 'Challenge' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test("says so when no place can be found", async ({ page }) => {
   await page.addInitScript(() => (window.testMaps = { noPhotos: true }))
-  await page.goto('/')
+  await page.goto('/single')
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByText('Could not find a Street View location. Please try again.')).toBeVisible()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/single')
 })
 
 test.describe('a place is looked for before it is needed', () => {

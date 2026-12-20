@@ -6,11 +6,12 @@ test.beforeEach(async ({ page, baseURL }) => {
 })
 
 for (const [address, landsOn, tab] of [
-  ['/', '/', 'Single player'],
-  ['/challenge', '/challenge', 'Challenge'],
+  ['/', '/', 'Challenge'],
+  ['/challenge', '/', 'Challenge'], // its old address
+  ['/single', '/single', 'Single player'],
   ['/c/ABCDE', '/c/ABCDE', 'Challenge'],
   ['/?c=ABCDE', '/?c=ABCDE', 'Challenge'], // the address is tidied up once the challenge opens
-  ['/play/ABCDE/2', '/', 'Single player'],
+  ['/play/ABCDE/2', '/single', 'Single player'],
 ]) {
   test(`${address} opens`, async ({ page }) => {
     await page.goto(address)
@@ -47,7 +48,7 @@ test("Firebase, most of the download, isn't in the game's first script: it comes
 test('the start screen shows first, and Firebase is fetched straight after', async ({ page }) => {
   const scripts = []
   page.on('request', (r) => r.resourceType() === 'script' && scripts.push(new URL(r.url()).pathname))
-  await page.goto('/')
+  await page.goto('/single')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   await expect.poll(() => scripts.some((s) => /firebaseSdk-/.test(s))).toBe(true)
   expect(scripts[0]).toMatch(/^\/assets\/index-/)

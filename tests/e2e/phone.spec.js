@@ -7,7 +7,7 @@ for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['smal
     test.use({ viewport, hasTouch: true, isMobile: true })
 
     test('the guess map opens full screen, and keeps its pin when closed', async ({ page }) => {
-      await page.goto('/')
+      await page.goto('/single')
       await expectFits(page)
       await startGame(page, { movement: 'No move' })
       await expectFits(page)

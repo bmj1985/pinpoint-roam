@@ -28,7 +28,7 @@ test.describe('desktop: the clock stays in view over the guess map', () => {
   test.use({ viewport: { width: 1280, height: 720 } })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
     await startGame(page, { movement: 'No move', minutes: '5' })
     await expectClockOnTop(page)
   })
@@ -47,7 +47,7 @@ test.describe('desktop: the clock stays in view over the guess map', () => {
 })
 
 test('desktop: no time limit, no clock on the full screen map', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/single')
   await startGame(page, { movement: 'No move' })
   await button(page, '⛶ Full screen').click()
   await expect(page.getByText(/⏱/)).toHaveCount(0)
@@ -58,7 +58,7 @@ for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['smal
     test.use({ viewport, hasTouch: true, isMobile: true })
 
     test('single player', async ({ page }) => {
-      await page.goto('/')
+      await page.goto('/single')
       await startGame(page, { movement: 'No move', minutes: '5' })
       await page.getByRole('button', { name: /🗺\s*Guess/ }).click()
       await expectClockOnTop(page)

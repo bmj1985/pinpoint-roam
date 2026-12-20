@@ -2,20 +2,33 @@ import { database, expect, expectFits, path, setMinutes, tab, test } from '../su
 
 const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
 const onChallengeTab = async (page) => {
-  await expect(page).toHaveURL('/challenge')
+  await expect(page).toHaveURL('/')
   await expect(tab(page, 'Challenge')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('Open challenges')).toBeVisible()
 }
 
+test('the game opens on Challenge, with Single player on the right-hand tab', async ({ page }) => {
+  await page.goto('/')
+  await onChallengeTab(page)
+  await expect(page.getByRole('tab')).toHaveText(['Challenge', 'Single player'])
+})
+
 test('the tabs change the address, without adding steps for the Back button', async ({ page }) => {
   await page.goto('/')
-  await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
   const steps = await page.evaluate(() => history.length)
+  await tab(page, 'Single player').click()
+  await expect(page).toHaveURL('/single')
+  await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   await tab(page, 'Challenge').click()
   await onChallengeTab(page)
-  await tab(page, 'Single player').click()
-  await expect(page).toHaveURL('/')
   expect(await page.evaluate(() => history.length)).toBe(steps)
+})
+
+test('"Playing as" shows your first name and last initial', async ({ page }) => {
+  await page.goto('/')
+  // "T" is the stand-in for a photo.
+  await expect(page.locator('span', { hasText: 'Playing as' }).first()).toHaveText(/^\s*Playing as\s*T\s*Test P\.$/)
 })
 
 test('"Back to menu" on a leaderboard returns to the Challenge tab', async ({ page }) => {
@@ -38,7 +51,10 @@ test("the browser's Back and Forward buttons move between the Challenge tab and 
 })
 
 test.describe('opening an address directly', () => {
-  test('/challenge shows the Challenge tab', async ({ page }) => {
+  test('/single shows single player, and an old /challenge link the Challenge tab', async ({ page }) => {
+    await page.goto('/single')
+    await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
     await page.goto('/challenge')
     await onChallengeTab(page)
   })
@@ -78,7 +94,7 @@ test.describe('signed out', () => {
     await page.getByRole('button', { name: 'Sign in with Google' }).click()
     await expect(page.getByRole('heading', { name: 'New one' })).toBeVisible()
     await page.getByRole('button', { name: 'Sign out' }).click()
-    await expect(page).toHaveURL('/challenge')
+    await expect(page).toHaveURL('/')
   })
   test('the Challenge tab asks for a sign-in and shows nothing else', async ({ page }) => {
     await page.goto('/challenge')

@@ -35,7 +35,7 @@ test.describe('signed out', () => {
     await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
     await page.getByRole('link', { name: 'Back to the game' }).click()
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Challenge' })).toHaveAttribute('aria-selected', 'true')
   })
 })
 

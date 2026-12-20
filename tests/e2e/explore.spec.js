@@ -23,7 +23,7 @@ async function expectOnlyStreetView(page) {
 
 test.describe('single player', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/single')
   })
 
   test('the guess map has no figure; the round result has, and the card comes back after', async ({ page }) => {

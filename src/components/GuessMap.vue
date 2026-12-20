@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
-import { shadeUnplayableCountries } from '../lib/countryShading'
+import { flashCountry, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
 import { MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
@@ -14,16 +14,39 @@ const el = ref(null)
 /** Desktop: the corner map is enlarged. Phones: the full-screen map sheet is open. */
 const expanded = ref(false)
 const guess = ref(null)
+/** The grey country last clicked, named for a moment: pins can't go there. */
+const blocked = ref('')
+let blockedTimer
+let greyShapes = []
 let marker
 let session
+
+function sayBlocked(name) {
+  blocked.value = name
+  clearTimeout(blockedTimer)
+  blockedTimer = setTimeout(() => (blocked.value = ''), 2500)
+}
 
 onMounted(async () => {
   session = await takeMap(el.value)
   const { map } = session
-  // Only a hint: the map works without it.
-  shadeUnplayableCountries(map, props, () => session.active).catch(() => {})
+  shadeUnplayableCountries(map, props, () => session.active)
+    .then((shapes) => (greyShapes = shapes))
+    .catch(() => {})
   session.listen('click', async (e) => {
-    guess.value = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+    const point = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+    // Grey countries are never answers, so a pin can't go there. Off every
+    // outline (sea, or a coast the simple outlines miss) is fine; so is
+    // anywhere, if the outlines fail to load.
+    const grey = await greyCountryAt(point, props).catch(() => null)
+    if (!session.active) return
+    if (grey) {
+      flashCountry(map, greyShapes, grey)
+      sayBlocked(grey)
+      return
+    }
+    blocked.value = ''
+    guess.value = point
     emit('pin', guess.value)
     if (marker) {
       marker.position = guess.value
@@ -32,7 +55,10 @@ onMounted(async () => {
     }
   })
 })
-onBeforeUnmount(() => session?.release())
+onBeforeUnmount(() => {
+  clearTimeout(blockedTimer)
+  session?.release()
+})
 
 // Turning a phone round can switch layouts; start the new one closed.
 watch(compact, () => {
@@ -86,6 +112,19 @@ watch(compact, () => {
     </div>
     <div class="relative flex min-h-0 flex-1">
       <div ref="el" class="relative flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
+      <div
+        class="pointer-events-none absolute top-2 left-2 z-1 flex items-center gap-1.5 rounded-md bg-white/90 px-2 py-0.5 text-[0.75rem] font-semibold text-ink shadow"
+      >
+        <span class="inline-block size-3 rounded-sm border border-[#111827]/40 bg-[#111827]/45" aria-hidden="true"></span>
+        Not in play
+      </div>
+      <div
+        v-if="blocked"
+        role="status"
+        class="pointer-events-none absolute top-10 left-1/2 z-1 max-w-[90%] -translate-x-1/2 rounded-md bg-ink/90 px-3 py-1 text-center text-[0.8333rem] font-semibold text-white shadow"
+      >
+        {{ blocked }} isn't in play this game
+      </div>
       <button
         v-if="!compact && !expanded"
         class="absolute inset-0 cursor-zoom-in rounded-xl"

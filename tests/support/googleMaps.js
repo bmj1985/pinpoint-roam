@@ -4,7 +4,8 @@
  * photo at every point asked for, and clicking the map gives the latitude and
  * longitude under the pointer. `window.testMaps` counts what Google would bill.
  * A test can set its `pin` (where the next click on the map lands) and
- * `noPhotos` (Street View finds nothing).
+ * `noPhotos` (Street View finds nothing). `flashed` lists the countries the
+ * map has highlighted.
  */
 const loads = (window.testMaps = { maps: 0, viewers: 0 })
 const latLng = ({ lat, lng }) => ({ lat: () => lat, lng: () => lng })
@@ -23,7 +24,11 @@ class Listens {
 }
 
 class Map extends Listens {
-  data = { forEach: nothing, remove: nothing, setStyle: nothing, addGeoJson: nothing }
+  data = {
+    forEach: nothing, remove: nothing, setStyle: nothing, revertStyle: nothing,
+    addGeoJson: ({ features }) => features.map(({ properties }) => ({ getProperty: (key) => properties[key] })),
+    overrideStyle: (feature) => (loads.flashed ??= []).push(feature.getProperty('name')),
+  }
   setOptions = nothing
   setCenter = nothing
   setZoom = nothing

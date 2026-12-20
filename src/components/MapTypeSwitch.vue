@@ -3,11 +3,13 @@
  * Map / Satellite switch for the end-of-game maps. Satellite is Google's
  * "hybrid": photos with place names and borders on top. The parent passes
  * a way to get the map; it changes in one step, with no zoom or pan. It sits
- * at the bottom centre of the map that shows: right of a card down the left
- * side, or just above a card along the bottom.
+ * left of Google's Street View figure in the top right corner, but on a
+ * phone at the bottom centre of the map that shows, just above a card along
+ * the bottom.
  */
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { switchSpot } from '../lib/roundRankings'
+import { compact } from '../lib/compact'
 
 const props = defineProps({
   /** Gives the Google map, or nothing while it's still loading. */
@@ -33,8 +35,9 @@ const el = ref(null)
 const spot = ref(null)
 function place() {
   const map = el.value?.offsetParent?.getBoundingClientRect()
-  if (map) spot.value = switchSpot(props.getCard()?.getBoundingClientRect(), map)
+  if (map && compact.value) spot.value = switchSpot(props.getCard()?.getBoundingClientRect(), map)
 }
+watch(compact, () => nextTick(place))
 // The card grows, shrinks, shows and hides (round tabs, Street View): follow it.
 let watcher
 onMounted(async () => {
@@ -60,9 +63,9 @@ defineExpose({ apply: () => props.getMap()?.setMapTypeId(shown.value) })
     role="group"
     aria-label="Map type"
     ref="el"
-    class="absolute z-2 flex -translate-x-1/2 gap-1 rounded-full bg-white/95 p-1 shadow-[0_2px_8px_rgb(0_0_0/0.3)]"
-    :class="{ invisible: !spot }"
-    :style="spot && { left: `${spot.x}px`, bottom: `${spot.bottom}px` }"
+    class="absolute z-2 flex gap-1 rounded-full bg-white/95 p-1 shadow-[0_2px_8px_rgb(0_0_0/0.3)]"
+    :class="compact ? ['-translate-x-1/2', { invisible: !spot }] : 'top-3 right-[60px]'"
+    :style="compact && spot ? { left: `${spot.x}px`, bottom: `${spot.bottom}px` } : null"
   >
     <button
       v-for="[type, label] in TYPES"

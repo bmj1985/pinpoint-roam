@@ -49,7 +49,8 @@ const showsFinal = computed(() => shownRound.value === FINAL)
 const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
 /** Where the map's points can go: clear of the leaderboard card, if it's over the map. */
-const padding = () => mapPadding(phoneMap.value ? null : card.value?.getBoundingClientRect(), el.value.getBoundingClientRect())
+const padding = () =>
+  mapPadding(phoneMap.value ? null : card.value?.getBoundingClientRect(), el.value.getBoundingClientRect(), { switchAtBottom: compact.value })
 
 /** On the phone map, whose pin is whose: on Final yours and each round's winner, on a round everyone who guessed. */
 const pinKey = computed(() => {

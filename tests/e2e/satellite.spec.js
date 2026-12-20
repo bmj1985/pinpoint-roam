@@ -74,7 +74,16 @@ test.describe('single player summary', () => {
     await expect(button(page, 'Satellite')).toHaveCount(0)
   })
 
-  for (const [name, viewport] of [['a wide screen', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }]]) {
+  test('on a wide screen it sits at the top right, left of the Street View figure', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expectOnTop(page, 'Satellite')
+    const box = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+    expect(box.y).toBeLessThan(30)
+    expect(1440 - (box.x + box.width)).toBeGreaterThanOrEqual(56)
+    expect(1440 - (box.x + box.width)).toBeLessThan(80)
+  })
+
+  for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a phone on its side', { width: 844, height: 390 }]]) {
     test(`on ${name} it sits at the bottom centre, just above the card`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await expectOnTop(page, 'Satellite')
@@ -123,12 +132,10 @@ test.describe('challenge leaderboard', () => {
       await expect(roundTab(page, 'Final')).toBeVisible()
       await expectOnTop(page, 'Satellite')
       await expectOnTop(page, 'Map')
-      // Bottom centre of the map that shows: right of a card down the left, above a card along the bottom.
-      const { x, card, gap } = await spot(page)
-      const middle = card.left < 100 && card.right < viewport.width / 2 ? (card.right + viewport.width) / 2 : viewport.width / 2
-      expect(Math.abs(x - middle)).toBeLessThanOrEqual(1)
-      expect(gap).toBeLessThanOrEqual(30)
-      expect(gap).toBeGreaterThanOrEqual(4)
+      // Top right, as on every screen bigger than a phone.
+      const box = await page.getByRole('group', { name: 'Map type' }).boundingBox()
+      expect(box.y).toBeLessThan(30)
+      expect(viewport.width - (box.x + box.width)).toBeLessThan(80)
       await expect
         .poll(() =>
           roundTab(page, 'Final').evaluate((el) => {

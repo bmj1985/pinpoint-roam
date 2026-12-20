@@ -92,20 +92,20 @@ const shown = (card) => card && card.right - card.left > 0
 /**
  * Padding that keeps a map's points clear of a card drawn over it (both
  * rectangles as getBoundingClientRect gives them) and of the Map / Satellite
- * switch at the bottom. A card down the left side keeps the left clear; a
+ * switch: at the top right, or on a phone at the bottom. A card down the left side keeps the left clear; a
  * card along the bottom keeps the bottom clear, but always leaves 40% of the
  * map for the points.
  */
-export function mapPadding(card, map) {
-  const pad = { top: 40, left: 40, right: 40, bottom: 60 + SWITCH_ROOM }
+export function mapPadding(card, map, { switchAtBottom = false } = {}) {
+  const pad = switchAtBottom ? { top: 40, left: 40, right: 40, bottom: 60 + SWITCH_ROOM } : { top: 60, left: 40, right: 40, bottom: 60 }
   if (!shown(card)) return pad
   if (onLeft(card, map)) return { ...pad, left: Math.round(card.right - map.left + 40) }
   const covered = map.bottom - card.top
-  return { ...pad, bottom: Math.round(Math.min(Math.max(pad.bottom, covered + 40 + SWITCH_ROOM), map.height * 0.6)) }
+  return { ...pad, bottom: Math.round(Math.min(Math.max(pad.bottom, covered + 40 + (switchAtBottom ? SWITCH_ROOM : 0)), map.height * 0.6)) }
 }
 
 /**
- * Where the Map / Satellite switch goes: the bottom centre of the map that
+ * Where the Map / Satellite switch goes on a phone: the bottom centre of the map that
  * shows. Right of a card down the left side, or just above a card along the
  * bottom. x is its centre from the map's left edge; bottom is from the map's
  * bottom edge, both in pixels.

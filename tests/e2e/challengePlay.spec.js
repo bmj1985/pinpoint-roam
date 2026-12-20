@@ -74,6 +74,20 @@ test('leaving partway keeps your rounds', async ({ page }) => {
   await expect(page.getByText('Score 5,000')).toBeVisible()
 })
 
+test('leaving from a round result keeps that round', async ({ page }) => {
+  await page.goto('/c/PLAY2')
+  await button(page, 'Start').click()
+  await guess(page, await answer(page))
+  await expect(button(page, 'Next round')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Leave game').click()
+  await expect(page).toHaveURL('/challenge')
+  await button(page, 'Carry on: Race').click()
+  await expect(page.getByText('Round 1 / 2 · 5,000 points · total 5,000')).toBeVisible()
+  await button(page, 'Next round').click()
+  await expect(page.getByText('Round 2 / 2')).toBeVisible()
+})
+
 test.describe('time', () => {
   test.beforeEach(({ page }) => page.clock.install())
   test('at the buzzer, a pin that is down counts', async ({ page }) => {
@@ -114,7 +128,7 @@ test('"Have a code?" opens any challenge, however it is typed', async ({ page })
 test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/challenge')
-  await expect(page.getByPlaceholder('e.g. Friday Night Showdown')).toHaveAttribute('maxlength', '40')
+  await expect(page.getByPlaceholder('e.g. Luke is the n00b of all nubs')).toHaveAttribute('maxlength', '40')
   await field(page, 'Region').selectOption('Europe')
   await field(page, 'Movement').selectOption('No move')
   await field(page, 'Rounds').selectOption('3')

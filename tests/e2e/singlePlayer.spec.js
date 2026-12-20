@@ -140,6 +140,19 @@ test('the Exit button leaves the game', async ({ page }) => {
   expect(await savedGames(page)).toEqual([])
 })
 
+test('the Exit button on the round result leaves the game, after asking', async ({ page }) => {
+  await startGame(page)
+  await guess(page)
+  await expect(button(page, 'Next round')).toBeVisible()
+  page.once('dialog', (d) => d.dismiss())
+  await page.getByTitle('Exit game').click()
+  await expect(button(page, 'Next round')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Exit game').click()
+  await onStartScreen(page)
+  expect(await savedGames(page)).toEqual([])
+})
+
 test.describe("an address with no saved game goes to the start screen", () => {
   for (const address of ['/play/ABCDE/2', '/play']) {
     test(address, async ({ page }) => {

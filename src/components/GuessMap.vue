@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
@@ -30,8 +30,6 @@ function sayBlocked(name) {
 }
 
 onMounted(async () => {
-  resizeWatch = new ResizeObserver(fitWorld)
-  resizeWatch.observe(el.value)
   session = await takeMap(el.value)
   const { map } = session
   shadeUnplayableCountries(map, props, () => session.active)
@@ -65,38 +63,33 @@ const size = computed(() => (compact.value ? 'phone' : full.value ? 'full' : exp
 let autoZoom = null
 /** The corner map's starting zoom: the whole world. */
 let cornerZoom = null
-/** True for a moment after the size changes, while the map grows to its new width. */
-let fitting = false
-let fittingTimer
-let resizeWatch
+
+/** Moves the map straight to a view, with none of Google's animated zooming, which can be dizzying. */
+const jump = (map, camera) => map.moveCamera(camera)
 
 /** Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it spans the map once, instead of repeating side by side. */
-function fitWorld() {
-  const map = session?.map
-  if (!fitting || !map || !el.value?.clientWidth) return
+function fitWorld(map) {
+  if (!el.value?.clientWidth) return
   autoZoom = Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256))
-  map.setZoom(autoZoom)
+  jump(map, { zoom: autoZoom })
 }
 
-watch(size, (now) => {
+watch(size, async (now) => {
   const map = session?.map
   if (!map) return
   cornerZoom ??= map.getZoom()
   autoZoom ??= cornerZoom
-  fitting = false
   // Back in the corner with a pin down: show the pin.
-  if (now === 'corner' && guess.value) map.setCenter(guess.value)
+  if (now === 'corner' && guess.value) jump(map, { center: guess.value })
   // The player zoomed in or out themselves: leave the zoom where they put it.
   if (map.getZoom() !== autoZoom) return
   if (now === 'large' || now === 'full') {
-    // The enlarged map grows over a short animation; keep fitting until it settles.
-    fitting = true
-    clearTimeout(fittingTimer)
-    fittingTimer = setTimeout(() => (fitting = false), 400)
-    fitWorld()
+    // The map jumps straight to its new size, so one zoom, once it's there, is all it takes.
+    await nextTick()
+    fitWorld(map)
   } else {
     autoZoom = cornerZoom
-    map.setZoom(cornerZoom)
+    jump(map, { zoom: cornerZoom })
   }
 })
 
@@ -114,8 +107,6 @@ window.addEventListener('keydown', onKey)
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
-  resizeWatch?.disconnect()
-  clearTimeout(fittingTimer)
   clearTimeout(blockedTimer)
   session?.release()
 })
@@ -145,7 +136,7 @@ watch(compact, () => {
       compact || full
         ? 'fixed inset-0 z-20 flex flex-col gap-2 bg-ink p-2'
         : [
-            'absolute right-4 bottom-4 z-2 flex flex-col gap-2 transition-[width,height] duration-200',
+            'absolute right-4 bottom-4 z-2 flex flex-col gap-2',
             expanded
               ? 'h-[min(800px,calc(100vh-120px))] w-[min(1100px,calc(100vw-32px))] opacity-100'
               : 'h-[220px] w-[280px] opacity-85',

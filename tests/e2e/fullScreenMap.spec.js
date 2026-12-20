@@ -124,6 +124,22 @@ test.describe('the desktop guess map can go full screen', () => {
     await page.waitForTimeout(500)
     expect(await view(page)).toEqual({ zoom: 1, center: { lat: -33, lng: 151 } })
   })
+
+  test('growing the map zooms once, straight to its final view, instead of zooming as it grows', async ({ page }) => {
+    await page.evaluate(() => (window.testMaps.zooms = 0))
+    await page.getByTitle('Click to enlarge the map').click()
+    await page.waitForTimeout(600)
+    const { width } = await page.getByTestId('map').boundingBox()
+    expect(await page.evaluate(() => window.testMaps.zooms)).toBe(1)
+    expect(await page.evaluate(() => 256 * 2 ** window.testMaps.zoom)).toBeCloseTo(width, -1)
+    await page.evaluate(() => (window.testMaps.zooms = 0))
+    await button(page, '⛶ Full screen').click()
+    await page.waitForTimeout(600)
+    expect(await page.evaluate(() => window.testMaps.zooms)).toBe(1)
+    await button(page, 'Exit full screen').click()
+    // Google animates setZoom, which can be dizzying; the game jumps instead.
+    expect(await page.evaluate(() => window.testMaps.animatedZooms ?? 0)).toBe(0)
+  })
 })
 
 /** Enlarges the corner map and waits for it to finish growing. */

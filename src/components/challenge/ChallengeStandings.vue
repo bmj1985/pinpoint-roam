@@ -168,7 +168,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       </span>
     </div>
   </div>
-  <div v-else :class="withMap ? ui.result : 'h-full overflow-y-auto bg-paper'">
+  <div v-else :class="withMap ? ui.result : 'h-full bg-paper'">
     <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
     <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" :get-card="() => card" />
     <section
@@ -177,10 +177,12 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       :class="
         withMap
           ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']
-          : 'relative mx-auto flex min-h-full w-full max-w-[460px] flex-col px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
+          : 'relative mx-auto flex h-full w-full max-w-[460px] flex-col overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
       <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" class="mb-2" />
+      <!-- A short list comes down from the top as far as the button sits below it (see below). -->
+      <div v-if="!withMap" class="flex-[1_1_20px]"></div>
       <ScoringInfo :settings="ch.settings" family />
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
@@ -251,9 +253,10 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <ShareBox />
       </details>
       <!--
-        On a phone it sits a third of the way down the room left below the list
-        (the spacers share it 1:2, the first one making up for the bar's own
-        padding). With a long list there's no room left: it's pinned to the
+        On a phone the room a short list leaves is shared 1:1:2 above the list,
+        above the button and below it, so the button sits a third of the way
+        down the room below the list (the spacers' starting sizes make up for
+        the switch's margin and the bar's own padding). With a long list there's no room left: it's pinned to the
         bottom, off the edge and clear of the browser's toolbar and the home bar.
       -->
       <div v-if="!withMap" class="flex-[1_1_16px]"></div>

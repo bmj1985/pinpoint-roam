@@ -11,6 +11,8 @@ import { count } from './usage'
 
 const DEFAULTS = {
   mapId: MAP_ID,
+  // Back to a plain map on every screen; only the end-of-game maps offer Satellite.
+  mapTypeId: 'roadmap',
   center: { lat: 20, lng: 0 },
   zoom: 1,
   minZoom: 1,

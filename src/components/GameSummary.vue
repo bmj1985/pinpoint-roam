@@ -5,16 +5,21 @@ import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../lib/ma
 import { takeMap } from '../lib/sharedMap'
 import RoundBreakdown from './RoundBreakdown.vue'
 import ScoringInfo from './ScoringInfo.vue'
+import MapTypeSwitch from './MapTypeSwitch.vue'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
 const el = ref(null)
 const card = ref(null)
+const mapType = ref(null)
 let session
+const getMap = () => (session?.active ? session.map : null)
 
 onMounted(async () => {
   session = await takeMap(el.value, { draggableCursor: null })
   const { map, keep } = session
+  if (!session.active) return
+  mapType.value?.apply()
   const points = []
   for (const [i, r] of game.rounds.entries()) {
     const answer = { lat: r.location.lat, lng: r.location.lng }
@@ -34,7 +39,8 @@ onBeforeUnmount(() => session?.release())
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh-48px)] overflow-auto']">
+    <MapTypeSwitch ref="mapType" :get-map="getMap" />
+    <section ref="card" :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto']">
       <ScoringInfo :settings="game.settings" />
       <p :class="ui.big">
         {{ game.totalScore.toLocaleString() }}

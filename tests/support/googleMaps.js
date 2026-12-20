@@ -36,7 +36,12 @@ class Map extends Listens {
   }
   setOptions(options) {
     if ('zoom' in options || 'center' in options) animated('setOptions')
+    if (options.mapTypeId) this.mapTypeId = options.mapTypeId
   }
+  /** Map, satellite and so on: 'roadmap' until the game picks another. */
+  mapTypeId = 'roadmap'
+  getMapTypeId() { return this.mapTypeId }
+  setMapTypeId(id) { this.mapTypeId = id }
   center = { lat: 20, lng: 0 }
   /** Jumps without animation: the game should use this, not setZoom or setCenter. */
   moveCamera({ zoom, center }) {

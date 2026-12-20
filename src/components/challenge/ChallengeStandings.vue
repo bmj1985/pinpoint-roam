@@ -12,12 +12,15 @@ import SpeedScore from '../SpeedScore.vue'
 import { MOVEMENTS } from '../../lib/movement'
 import { ui } from '../../lib/ui'
 import PlayerBadge from '../account/PlayerBadge.vue'
+import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
 
 const ch = useChallengeStore()
 const el = ref(null)
 const card = ref(null)
+const mapType = ref(null)
 let session
+const getMap = () => (session?.active ? session.map : null)
 /** The tab picked: a round's index, or FINAL. The leaderboard opens on Final. */
 const FINAL = -1
 const shownRound = ref(FINAL)
@@ -93,6 +96,7 @@ async function draw() {
 onMounted(async () => {
   session = await takeMap(el.value, { draggableCursor: null })
   map = session.map
+  if (session.active) mapType.value?.apply()
   await draw()
 })
 onBeforeUnmount(() => session?.release())
@@ -103,9 +107,10 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
+    <MapTypeSwitch ref="mapType" :get-map="getMap" />
     <section
       ref="card"
-      :class="[ui.resultPanel, 'max-h-[calc(100vh-48px)] overflow-auto lg:top-6 lg:bottom-auto lg:left-6 lg:translate-x-0']"
+      :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']"
     >
       <ScoringInfo :settings="ch.settings" family />
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>

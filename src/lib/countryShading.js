@@ -69,6 +69,13 @@ const GREY = {
   strokeOpacity: 0.25,
   strokeWeight: 0.5,
 }
+// In-play countries on Google's borders: too faint to see, but enough for
+// their clicks to reach the country layer, so a click that reaches the map
+// itself is in no Google country at all (sea, or a disputed area).
+const CLEAR = { fillColor: '#ffffff', fillOpacity: 0.01, strokeOpacity: 0 }
+// Google leaves Western Sahara's coast out of every country, while our
+// outlines put it in Morocco: drawn and named as Western Sahara instead.
+const W_SAHARA_COAST = { name: 'W. Sahara', from: 'Morocco', box: [20.7, -17.2, 27.67, -8.6] }
 const FLASH = { fillOpacity: 0.8, strokeColor: '#f8fafc', strokeOpacity: 0.9, strokeWeight: 2 }
 
 /** Google's own country borders, when the map's style has them turned on (a vector Map ID). */
@@ -102,6 +109,11 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
     const { grey: ours } = await loadGreyAreas(region, movement).catch(() => ({ grey: [] }))
     if (!stillWanted()) return null
     const missing = ours.filter((place) => !table[place.name])
+    const moroccoGrey = ours.find((place) => place.name === W_SAHARA_COAST.from)
+    if (moroccoGrey && ours.some((place) => place.name === W_SAHARA_COAST.name)) {
+      const coast = makePlace(W_SAHARA_COAST.name, moroccoGrey.parts.map((p) => p.rings), W_SAHARA_COAST.box)
+      if (coast.parts.length) missing.unshift(coast)
+    }
     const Polygon = globalThis.google?.maps?.Polygon
     const polygons = Polygon
       ? missing.flatMap((place) =>
@@ -117,7 +129,7 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
         )
       : []
     const shading = {
-      unmapped: new Set(missing.map((place) => place.name)),
+      extra: missing,
       layer,
       table,
       grey,
@@ -127,7 +139,7 @@ export async function shadeUnplayableCountries(map, { region = 'world', movement
       // A new function each time, so Google styles every country again.
       restyle: () =>
         (layer.style = ({ feature }) =>
-          grey.has(feature.placeId) ? (feature.placeId === shading.flashing ? { ...GREY, ...FLASH } : GREY) : null),
+          grey.has(feature.placeId) ? (feature.placeId === shading.flashing ? { ...GREY, ...FLASH } : GREY) : CLEAR),
       setMap: () => {
         layer.style = null
         polygons.forEach((p) => p.setMap(null))
@@ -205,5 +217,16 @@ export async function greyAtClick(shading, event) {
   const point = { lat: event.latLng.lat(), lng: event.latLng.lng() }
   const { inPlay } = await loadGreyAreas(shading.region, shading.movement)
   return nearInPlay(inPlay, point) ? null : shading.grey.get(id)
+}
+
+/**
+ * The grey place at a click that reached the map itself, on Google's borders:
+ * in no Google country, so open sea, or a disputed area Google leaves out,
+ * checked against our own outlines (Western Sahara's coast by its own name).
+ */
+export async function greyAtMapClick(shading, point) {
+  const extra = shading.extra.find((place) => contains(place, point))
+  const grey = await greyCountryAt(point, { region: shading.region, movement: shading.movement })
+  return grey && (extra?.name ?? grey)
 }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { greyPlaceIds } from '../../src/lib/googleBorders'
-import { flashCountry, greyAtClick, shadeUnplayableCountries } from '../../src/lib/countryShading'
+import { flashCountry, greyAtClick, greyAtMapClick, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { serveOutlines } from '../support/outlines'
 
 beforeEach(serveOutlines)
@@ -53,7 +53,8 @@ describe("shading with Google's borders", () => {
     expect(map.getFeatureLayer).toHaveBeenCalledWith('COUNTRY')
     expect(map.data.addGeoJson).not.toHaveBeenCalled()
     expect(map.layer.style({ feature: { placeId: 'cn' } })).toMatchObject({ fillOpacity: 0.45 })
-    expect(map.layer.style({ feature: { placeId: 'vn' } })).toBeNull()
+    // In-play countries get a fill too faint to see, so their clicks reach the layer as well.
+    expect(map.layer.style({ feature: { placeId: 'vn' } })).toMatchObject({ fillOpacity: 0.01, strokeOpacity: 0 })
   })
   test('falls back to our own outlines when it does not', async () => {
     serveOutlines()
@@ -115,13 +116,28 @@ describe("grey countries Google has no ID for", () => {
     const map = { getFeatureLayer: () => layer, data: { addGeoJson: vi.fn(), setStyle: vi.fn() } }
     const shading = await shadeUnplayableCountries(map, { region: 'world', movement: 'move', placeIds: TABLE })
     expect(map.data.addGeoJson).not.toHaveBeenCalled()
-    expect(shading.unmapped.has('W. Sahara')).toBe(true)
-    expect(shading.unmapped.has('China')).toBe(false)
+    const names = shading.extra.map((place) => place.name)
+    expect(names).toContain('W. Sahara')
+    expect(names).not.toContain('China')
     expect(drawn.length).toBeGreaterThan(0)
     expect(drawn.every((p) => p.options.map === map && p.options.clickable === false)).toBe(true)
     const lngs = drawn.flatMap((p) => p.options.paths.flat().map(({ lng }) => lng))
     expect(Math.max(...lngs)).toBeLessThanOrEqual(180)
     shading.setMap(null)
     expect(drawn.every((p) => p.map === null)).toBe(true)
+  })
+})
+
+describe("a click off every Google country (sea, or a disputed area Google leaves out)", () => {
+  const shade = async () => {
+    const layer = { isAvailable: true }
+    return shadeUnplayableCountries({ getFeatureLayer: () => layer, data: {} }, { region: 'world', movement: 'move', placeIds: TABLE })
+  }
+  test("is checked against our outlines: Western Sahara's coast, which Google leaves out", async () => {
+    expect(await greyAtMapClick(await shade(), { lat: 25.198, lng: -14.582 })).toBe('W. Sahara')
+    expect(await greyAtMapClick(await shade(), { lat: 23.999, lng: -12.648 })).toBe('W. Sahara')
+  })
+  test('open sea takes a pin', async () => {
+    expect(await greyAtMapClick(await shade(), { lat: 25.198, lng: -18.669 })).toBeNull()
   })
 })

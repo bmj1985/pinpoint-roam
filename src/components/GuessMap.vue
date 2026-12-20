@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
-import { flashCountry, greyAtClick, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
+import { flashCountry, greyAtClick, greyAtMapClick, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
 import { MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
@@ -65,11 +65,11 @@ onMounted(async () => {
     const point = { lat: e.latLng.lat(), lng: e.latLng.lng() }
     // Grey countries are never answers, so a pin can't go there. Off every
     // outline (sea, or a coast the simple outlines miss) is fine; so is
-    // anywhere, if the outlines fail to load. On Google's own borders, a
-    // click that reaches the map is only on the grey of a place Google has no
-    // country for, drawn from our outlines.
-    let grey = await greyCountryAt(point, props).catch(() => null)
-    if (shading?.layer && !shading.unmapped.has(grey)) grey = null
+    // anywhere, if the outlines fail to load. On Google's own borders every
+    // country's clicks go to its layer, so a click here is in no Google
+    // country (sea, or a disputed area like Western Sahara's coast).
+    const check = shading?.layer ? greyAtMapClick(shading, point) : greyCountryAt(point, props)
+    const grey = await check.catch(() => null)
     if (!session.active) return
     if (grey) block(grey)
     else place(point)

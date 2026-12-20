@@ -128,7 +128,7 @@ test('"Have a code?" opens any challenge, however it is typed', async ({ page })
 test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/challenge')
-  await expect(page.getByPlaceholder('e.g. Friday Night Showdown')).toHaveAttribute('maxlength', '40')
+  await expect(page.getByPlaceholder('e.g. Luke is the n00b of all nubs')).toHaveAttribute('maxlength', '40')
   await field(page, 'Region').selectOption('Europe')
   await field(page, 'Movement').selectOption('No move')
   await field(page, 'Rounds').selectOption('3')

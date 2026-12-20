@@ -34,3 +34,35 @@ export function roundRanking(standings, index) {
   const missing = all.filter((p) => !p.round).map((p) => ({ ...p, place: null, winner: false }))
   return [...ranked, ...missing]
 }
+
+/**
+ * What the Final tab's map shows for each round: its answer, numbered, plus
+ * your guess and the round winner's (every winner of a tie). Timed out rounds
+ * have no pin, and a winning guess of yours shows once.
+ */
+export function finalMapPins(standings, locations, uid) {
+  return locations.map(({ lat, lng }, index) => {
+    const ranked = roundRanking(standings, index)
+    const guesses = ranked
+      .filter((p) => p.round && !p.round.timedOut && (p.id === uid || p.winner))
+      .sort((a, b) => (b.id === uid) - (a.id === uid))
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, lat: p.round.lat, lng: p.round.lng, mine: p.id === uid, winner: p.winner }))
+    return { label: String(index + 1), answer: { lat, lng }, guesses }
+  })
+}
+
+/**
+ * Padding that keeps a map's points clear of a card drawn over it (both
+ * rectangles as getBoundingClientRect gives them). A card down the left side
+ * keeps the left clear; a card along the bottom keeps the bottom clear, but
+ * always leaves 40% of the map for the points.
+ */
+export function mapPadding(card, map) {
+  const pad = { top: 60, left: 40, right: 40, bottom: 60 }
+  if (!card) return pad
+  if (card.left - map.left < map.width * 0.1 && card.right - map.left < map.width / 2) {
+    return { ...pad, left: Math.round(card.right - map.left + 40) }
+  }
+  const covered = map.bottom - card.top
+  return { ...pad, bottom: Math.round(Math.min(Math.max(60, covered + 40), map.height * 0.6)) }
+}

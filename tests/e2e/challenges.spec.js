@@ -199,6 +199,32 @@ test.describe('round tabs on the leaderboard', () => {
     await expect(rows(page).first()).not.toHaveText(/\(1st\)/)
   })
 
+  const pins = (page) => page.evaluate(() => window.testPins().sort())
+
+  test("Final's map shows every answer, your guesses and each round's winner", async ({ page }) => {
+    await page.goto('/c/RND22')
+    await expect.poll(() => pins(page)).toEqual([
+      'Round 1', "Round 1: Ana's guess, the winner", 'Round 1: your guess',
+      'Round 2', 'Round 2: your guess, the winner',
+    ])
+    await roundTab(page, 'R1').click()
+    await expect.poll(() => pins(page)).toEqual(['Ana', 'Round 1', 'Test Player'])
+    // Quick taps leave only the last tab's pins.
+    await roundTab(page, 'Final').click()
+    await roundTab(page, 'R2').click()
+    await page.waitForTimeout(300)
+    expect(await pins(page)).toEqual(['Ana', 'Luke', 'Round 2', 'Test Player'])
+  })
+
+  test('on a wide screen the leaderboard sits on the left, and the map keeps its points to the right of it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/c/RND22')
+    await expect(rows(page)).toHaveCount(3)
+    const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
+    expect(card.x).toBeLessThan(60)
+    await expect.poll(() => page.evaluate(() => window.testMaps.padding?.left)).toBeGreaterThan(card.x + card.width)
+  })
+
   test('the tabs fit on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/c/RND22')

@@ -108,6 +108,13 @@ describe('drawing on the map', () => {
     await helpers.fitTo(m, ['a', 'b'])
     expect(m.fitBounds.mock.calls[0][1]).toEqual({ top: 60, left: 40, right: 40, bottom: 60 })
   })
+  test('with a card down the left side, one point sits in the middle of the space to its right', async () => {
+    const m = map()
+    await helpers.fitTo(m, ['a'], { padding: { top: 60, left: 540, right: 40, bottom: 60 } })
+    expect(m.panBy).toHaveBeenCalledWith(-250, 0)
+    await helpers.fitTo(m, ['a', 'b'], { padding: { top: 60, left: 540, right: 40, bottom: 60 } })
+    expect(m.fitBounds.mock.calls[0][1]).toEqual({ top: 60, left: 540, right: 40, bottom: 60 })
+  })
   test('room is left for the card, up to 60% of the map', () => {
     const el = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom, height: bottom - top }) })
     expect(helpers.cardClearance(el(700, 900), el(0, 1000))).toBe(340)

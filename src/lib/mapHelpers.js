@@ -30,21 +30,23 @@ export async function addGuessLine(map, from, to) {
 
 /**
  * Fits the map to the points. `bottom` keeps that many pixels at the bottom
- * clear, for a card drawn over the map.
+ * clear, for a card drawn over the map; `padding` ({ top, left, right, bottom })
+ * sets every side instead.
  */
-export async function fitTo(map, points, { bottom = 60 } = {}) {
+export async function fitTo(map, points, { bottom = 60, padding } = {}) {
+  const pad = padding ?? { top: 60, left: 40, right: 40, bottom }
   const maps = await loadGoogleMaps()
   const { LatLngBounds } = await maps.importLibrary('core')
   if (points.length === 1) {
     map.setCenter(points[0])
     map.setZoom(5)
-    // Nudge the point up into the middle of the space above the card.
-    map.panBy(0, Math.max(0, bottom - 60) / 2)
+    // Nudge the point into the middle of the space the card leaves clear.
+    map.panBy(Math.min(0, pad.right - pad.left) / 2, Math.max(0, pad.bottom - pad.top) / 2)
     return
   }
   const bounds = new LatLngBounds()
   points.forEach((p) => bounds.extend(p))
-  map.fitBounds(bounds, { top: 60, left: 40, right: 40, bottom })
+  map.fitBounds(bounds, pad)
 }
 
 /**

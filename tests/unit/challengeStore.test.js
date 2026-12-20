@@ -101,6 +101,22 @@ describe('the leaderboard', () => {
     expect(new Set(ch.standings.map((p) => p.color)).size).toBe(3)
     expect(ch.stillPlaying.map((p) => p.name)).toEqual(['Cat'])
   })
+  test('someone who played every round counts, even if they never opened the leaderboard', async () => {
+    const dan = { name: 'Dan', startedAt: 2, total: 7000, rounds: [{ score: 7000 }, { score: 0 }] }
+    const eve = { name: 'Eve', startedAt: 3, total: 9500, rounds: [{ score: 9500 }], roundStartedAt: 5 }
+    store({ results: { ana: done('Ana', 3000, 10), me: done('Test Player', 5000, 30), dan, eve } })
+    await ch.open('GAME2')
+    expect(ch.standings.map((p) => [p.name, p.total])).toEqual([['Dan', 7000], ['Test Player', 5000], ['Ana', 3000]])
+    expect(new Set(ch.standings.map((p) => p.color)).size).toBe(3)
+    expect(ch.stillPlaying.map((p) => p.name)).toEqual(['Eve'])
+    expect(ch.players.find((p) => p.name === 'Dan').finished).toBe(true)
+  })
+  test('your own last round still shows before the leaderboard', async () => {
+    store({ results: { me: { name: 'Test Player', startedAt: 1, total: 4000, rounds: [{ score: 4000 }, { score: 0 }] } } })
+    await ch.open('GAME2')
+    expect(ch).toMatchObject({ view: 'round-result', allRoundsPlayed: true, finished: false })
+    expect(ch.standings.map((p) => p.name)).toEqual(['Test Player'])
+  })
   test('equal totals go to the shorter distance', async () => {
     const near = { ...done('Near', 5000, 30), rounds: [{ score: 5000, distanceKm: 0.05 }] }
     const far = { ...done('Far', 5000, 10), rounds: [{ score: 5000, distanceKm: 0.15 }] }

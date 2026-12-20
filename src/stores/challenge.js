@@ -10,7 +10,7 @@ import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
-import { byTotal } from '../lib/roundRankings'
+import { byTotal, hasFinished } from '../lib/roundRankings'
 
 export { CODE_LENGTH }
 const HOUR_MS = 3_600_000
@@ -79,24 +79,28 @@ export const useChallengeStore = defineStore('challenge', () => {
     return myRounds.value.length ? 'round-result' : 'intro'
   })
 
+  /** Everyone's results. `done` is whether they count in the standings: they played every round. */
   const allResults = computed(() =>
-    Object.entries(challenge.value?.results ?? {}).map(([id, r]) => ({ id, ...r, rounds: asList(r.rounds) })),
+    Object.entries(challenge.value?.results ?? {}).map(([id, r]) => ({
+      id, ...r, rounds: asList(r.rounds), done: hasFinished(r, settings.value.rounds),
+    })),
   )
-  /** Finished players, best total first (then the shorter total distance), each with a pin colour. */
+  /** Players who are done, best total first (then the shorter total distance), each with a pin colour. */
   const standings = computed(() =>
     byTotal(
       allResults.value
-        .filter((r) => r.finishedAt)
-        .sort((a, b) => a.finishedAt - b.finishedAt)
-        .map((r, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] })),
+        .filter((r) => r.done)
+        // In the order they finished; someone yet to open the leaderboard comes after those who have.
+        .sort((a, b) => (a.finishedAt ?? Infinity) - (b.finishedAt ?? Infinity))
+        .map(({ done, ...r }, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] })),
     ),
   )
-  const stillPlaying = computed(() => allResults.value.filter((r) => !r.finishedAt))
+  const stillPlaying = computed(() => allResults.value.filter((r) => !r.done))
   /** Everyone who has started, in the order they started: who's playing, without scores. */
   const players = computed(() =>
     [...allResults.value]
       .sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0))
-      .map(({ id, name, photoURL, finishedAt }) => ({ id, name, photoURL, finished: Boolean(finishedAt) })),
+      .map(({ id, name, photoURL, done }) => ({ id, name, photoURL, finished: done })),
   )
 
   const challengeRef = (path = '') => dbRef(getDb(), `challenges/${code.value}${path ? `/${path}` : ''}`)

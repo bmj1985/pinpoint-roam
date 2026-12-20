@@ -5,6 +5,18 @@ export function ordinal(n) {
   return `${n}${suffix}`
 }
 
+/** How many rounds a result has; Firebase gives lists as arrays or as objects keyed by index. */
+const roundsPlayed = (rounds) => (Array.isArray(rounds) ? rounds.filter(Boolean).length : Object.keys(rounds ?? {}).length)
+
+/**
+ * Whether a player's result counts in a challenge of `rounds` rounds: they
+ * played every one. Opening the leaderboard afterwards (which saves
+ * finishedAt) isn't needed, so closing the page on the last result, or the
+ * challenge closing first, loses nobody their place.
+ */
+export const hasFinished = (result, rounds) =>
+  Boolean(result?.finishedAt) || (rounds > 0 && roundsPlayed(result?.rounds) >= rounds)
+
 /** A round with no guess counts as this far off: half way round the world, the farthest a pin can be. */
 const FARTHEST_KM = Math.PI * 6371
 const roundKm = (round) => (round && !round.timedOut && round.distanceKm != null ? round.distanceKm : FARTHEST_KM)

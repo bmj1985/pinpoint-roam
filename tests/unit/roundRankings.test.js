@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { finalRanking, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
+import { finalRanking, hasFinished, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
 
 // Standings come from the challenge store: finished players, best total first.
 const player = (id, total, rounds) => ({ id, name: id, total, rounds })
@@ -10,6 +10,14 @@ const standings = [ana, me, luke]
 
 test.each([[1, '1st'], [2, '2nd'], [3, '3rd'], [4, '4th'], [11, '11th'], [12, '12th'], [13, '13th'], [21, '21st'], [22, '22nd'], [23, '23rd'], [101, '101st'], [111, '111th']])(
   '%d is %s', (n, text) => expect(ordinal(n)).toBe(text))
+
+test.each([
+  ['opened the leaderboard', { finishedAt: 5, rounds: [{ score: 1 }] }, true],
+  ['played every round', { rounds: [{ score: 1 }, { score: 0 }] }, true],
+  ['played every round, as Firebase saves a list', { rounds: { 0: { score: 1 }, 1: { score: 0 } } }, true],
+  ['played one of two', { rounds: [{ score: 1 }] }, false],
+  ['only started', { total: 0 }, false],
+])('a player who %s: finished is %s', (_, result, finished) => expect(hasFinished(result, 2)).toBe(finished))
 
 describe('final ranking', () => {
   test('keeps the order and numbers the places', () => {

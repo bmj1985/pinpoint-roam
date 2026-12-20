@@ -11,6 +11,15 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 
 test.use({ data: { challenges: {
   PLAY2: { name: 'Race', closesAt: Date.now() + HOUR, settings, locations, results: { luke, mia: { name: 'Mia', startedAt: 3, total: 50 } } },
+  // Closed. Zoe played both rounds but never pressed "See the leaderboard"; Abe stopped after one.
+  ALL22: {
+    closesAt: Date.now() - HOUR, settings: { ...settings, speed: false, timeLimit: 0 }, locations,
+    results: {
+      luke,
+      zoe: { name: 'Zoe', startedAt: 3, total: 9000, rounds: [{ lat: 40, lng: -83, distanceKm: 0, score: 5000 }, { lat: 49, lng: 3, distanceKm: 133, score: 4000 }] },
+      abe: { name: 'Abe', startedAt: 4, total: 5000, rounds: [{ lat: 40, lng: -83, distanceKm: 0, score: 5000 }] },
+    },
+  },
   OLD22: { closesAt: Date.now() + 5 * HOUR, settings: { ...settings, scoring: 2, rounds: 1 }, locations: [locations[0]] },
 } } })
 
@@ -58,6 +67,30 @@ test('a whole challenge, with the scores hidden until you finish', async ({ page
   await expect(page.getByRole('columnheader', { name: 'Speed' })).toBeVisible()
   await button(page, 'Back to menu').click()
   await expect(page.getByRole('button', { name: 'See scores: Race' })).toBeVisible()
+})
+
+test('whoever played every round is in the final standings, even without opening the leaderboard', async ({ page }) => {
+  await page.goto('/c/ALL22')
+  await expect(page.getByText('Final standings')).toBeVisible()
+  await expect(page.getByRole('row', { name: /Zoe/ })).toContainText('9,000')
+  await expect(page.getByRole('row', { name: /Luke/ })).toContainText('6,321')
+  await expect(page.getByRole('row', { name: /Abe/ })).toHaveCount(0)
+})
+
+test('your last round counts as soon as you guess, before you open the leaderboard', async ({ page }) => {
+  await page.goto('/c/PLAY2')
+  await button(page, 'Start').click()
+  await guess(page, await answer(page))
+  await button(page, 'Next round').click()
+  await guess(page, await answer(page))
+  await expect(button(page, 'See the leaderboard')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Leave game').click()
+  const race = page.getByRole('listitem').filter({ hasText: 'Race' })
+  await expect(race).toContainText('2 finished')
+  await button(page, 'Carry on: Race').click()
+  await button(page, 'See the leaderboard').click()
+  await expect(page.getByRole('row', { name: /Test/ })).toBeVisible()
 })
 
 test('leaving partway keeps your rounds', async ({ page }) => {

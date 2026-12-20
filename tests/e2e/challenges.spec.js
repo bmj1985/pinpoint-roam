@@ -292,7 +292,7 @@ test.describe('the leaderboard on a phone', () => {
       const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
       expect(card.width).toBeGreaterThan(Math.min(viewport.width, 460) - 2)
       await page.getByRole('button', { name: 'Back to menu', exact: true }).scrollIntoViewIfNeeded()
-      await expect(page.getByRole('button', { name: 'Back to menu', exact: true })).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Back to menu', exact: true })).toBeInViewport({ ratio: 0.95 }) // less a part pixel
       await expectFits(page)
     })
   }
@@ -300,6 +300,56 @@ test.describe('the leaderboard on a phone', () => {
   test('names show the last name\'s initial, so players with the same first name differ', async ({ page }) => {
     await page.goto('/c/LNG22')
     await expect(page.getByRole('row').locator('.truncate')).toHaveText(['lukedjohnson7', 'Test P.', 'Seth', 'Chris'])
+  })
+
+  const showButton = (page, name) => page.getByRole('group', { name: 'Show' }).getByRole('button', { name, exact: true })
+  /** The titles of the pins shown, and whether each sits inside the map's box on screen. */
+  const pinsOnScreen = (page) => page.evaluate(() => {
+    const box = document.querySelector('[data-testid=map]').getBoundingClientRect()
+    return [...window.testMaps.pins].filter((p) => p.map).map((p) => {
+      const { x, y } = window.testMap.screen(p.position)
+      return { title: p.title, inside: x >= 0 && y >= 0 && x <= box.width && y <= box.height }
+    }).sort((a, b) => a.title.localeCompare(b.title))
+  })
+
+  for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['small', { width: 320, height: 568 }], ['on its side', { width: 844, height: 390 }]]) {
+    test(`${size}: the Map switch shows the round's pins on a full-screen map, with whose pin is whose`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      await expect(showButton(page, 'Leaderboard')).toHaveAttribute('aria-pressed', 'true')
+      await showButton(page, 'Map').click()
+      await expect(showButton(page, 'Map')).toHaveAttribute('aria-pressed', 'true')
+      // The map fills the width and most of the height, with no leaderboard over it.
+      const map = await page.getByTestId('map').boundingBox()
+      expect(map.width).toBeGreaterThan(viewport.width - 2)
+      expect(map.height).toBeGreaterThan(viewport.height * 0.5)
+      await expect(page.getByRole('table')).toBeHidden()
+      // Final first: every answer, with your guess and each round's winner.
+      await expect.poll(() => pinsOnScreen(page)).toEqual([
+        { title: 'Round 1', inside: true }, { title: "Round 1: lukedjohnson7's guess, the winner", inside: true }, { title: 'Round 1: your guess', inside: true },
+      ])
+      await expect(page.getByTestId('pin-key').locator('.truncate')).toHaveText(['Test P.', 'lukedjohnson7'])
+      // A round: every player's pin, and a key of them in leaderboard order.
+      await page.getByRole('tab', { name: 'R1', exact: true }).click()
+      await expect.poll(() => pinsOnScreen(page)).toEqual(
+        ['Chris', 'lukedjohnson7', 'Round 1', 'Seth', 'Test Player'].map((title) => ({ title, inside: true })),
+      )
+      await expect(page.getByTestId('pin-key').locator('.truncate')).toHaveText(['lukedjohnson7', 'Test P.', 'Seth', 'Chris'])
+      expect(await page.evaluate(() => window.testMaps.animated ?? [])).toEqual([])
+      await expectFits(page)
+      // Back to the leaderboard, on the same round.
+      await showButton(page, 'Leaderboard').click()
+      await expect(page.getByRole('table')).toBeVisible()
+      await expect(page.getByTestId('map')).toBeHidden()
+      await expect(page.getByRole('tab', { name: 'R1', exact: true })).toHaveAttribute('aria-selected', 'true')
+    })
+  }
+
+  test('a tablet has no Leaderboard / Map switch: the map is always behind', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.goto('/c/LNG22')
+    await expect(page.getByRole('row')).toHaveCount(4)
+    await expect(page.getByRole('group', { name: 'Show' })).toHaveCount(0)
   })
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {

@@ -90,6 +90,7 @@ Setup:
 - `npm run dev` starts the dev server with hot reload.
 - `npm run build` creates a production build in `dist/`.
 - `npm run preview` serves the production build locally.
+- `node scripts/build-coverage.mjs` rebuilds `public/geo/coverage.json`, the coverage map Move around rounds draw their random points from: which squares of each Street View country have Google's own photos. It makes about 56,000 Street View metadata requests (free, and they count against no quota) with a separate key that allows only the **Street View Static API**, given as `STREET_VIEW_KEY=... node scripts/build-coverage.mjs`. Keep that key out of `.env` and out of git. `--dry-run` only counts the squares. A stopped run carries on from `.coverage-cache.json`. Without the file the game picks points anywhere in a country, as before.
 - `npm test` runs the unit tests (`tests/unit`) of everything in `src/lib` and `src/stores`: scoring, picking places, addresses, saved games, challenges, the admin numbers, and the hosting and database settings. Run it after every change. `npm run test:coverage` also shows which lines they miss.
 - `npm run test:e2e` goes through every screen in your installed Chrome (`tests/e2e`), phone sizes included. `npm run test:all` runs both.
 - Google Maps, sign-in and the database are replaced by the stand-ins in `tests/support`, and no `.env` file is read, so tests use no map loads and can't touch real challenges. They can't show that the real services accept what the game sends: after changing `database.rules.json` or a Maps setting, try it for real too.

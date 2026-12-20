@@ -4,9 +4,11 @@ import { belongsTo, loadPickArea, onLandOf, pickPlace, randomPointInPlace, searc
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 
-const MAX_ATTEMPTS = 40
-// Points tried in one country (or US state) before picking another.
-const TRIES_PER_PLACE = 4
+const MAX_ATTEMPTS = 48
+// Points tried in one country (or US state) before picking another. Many, so
+// a country with patchy coverage still comes up as often as the rest: switching
+// after a few misses would quietly skip it.
+const TRIES_PER_PLACE = 16
 // Old-style search radius, for when the outlines can't be loaded.
 const FALLBACK_RADIUS_M = 50_000
 
@@ -121,7 +123,8 @@ export async function createSearch(regionKey, movement) {
  * Finds a random outdoor panorama in the chosen region. Picks a country (a
  * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT (in
  * the World every country has the same odds), then
- * a random point inside it, and asks StreetViewService for the nearest pano
+ * a random point inside it (for Move around, only in squares the coverage
+ * map knows have photos), and asks StreetViewService for the nearest pano
  * within a radius that grows with the country's size. The pano has to be
  * inside that country. Normal rounds use only Google's own imagery; No move
  * rounds also take people's 360° photos, so they reach more countries. Move

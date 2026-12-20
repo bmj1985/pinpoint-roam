@@ -1,6 +1,8 @@
-import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
-import { NO_MOVE_EXTRAS } from './noMoveCountries'
-import { NO_MOVE } from './movement'
+// With .js, so scripts/build-coverage.mjs can load this file in plain Node.
+import { STREET_VIEW_COUNTRIES } from './streetViewCountries.js'
+import { NO_MOVE_EXTRAS } from './noMoveCountries.js'
+import { NO_MOVE } from './movement.js'
+import { decodeCells } from './coverage.js'
 
 /**
  * How strongly bigger places are favoured: each country (or US state) is
@@ -82,7 +84,7 @@ export function pickAreaConfig(regionKey, movement) {
 }
 
 /** Rings come as whole hundredths of a degree: a start point, then steps. */
-function decodeRing(flat) {
+export function decodeRing(flat) {
   const ring = []
   let x = 0
   let y = 0
@@ -195,6 +197,16 @@ export function loadFile(file) {
   return files[file]
 }
 
+let coverageFile
+
+/** The coverage map (see coverage.js), or null when there is none yet or it can't be loaded. */
+function loadCoverage() {
+  coverageFile ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/coverage.json`)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null)
+  return coverageFile
+}
+
 const regions = {}
 
 /**
@@ -211,6 +223,13 @@ export function loadPickArea(regionKey, movement) {
       .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
       .map((s) => makePlace(s.name, s.polygons, config.clip, config.weightExponent))
       .filter((p) => p.area > 0)
+    // Move around rounds draw points only in squares with Google's own photos, where the map has them.
+    const coverage = movement === NO_MOVE ? null : await loadCoverage()
+    for (const place of places) {
+      const entry = coverage?.countries?.[place.name]
+      const cells = entry && decodeCells(entry)
+      if (cells?.length) place.cells = cells
+    }
     const others = shapes.map((s) => makePlace(s.name, s.polygons))
     if (config.file !== 'countries') {
       const countries = await loadFile('countries')
@@ -228,8 +247,41 @@ export function pickPlace({ places, totalWeight }) {
   return places.find((p) => (r -= p.weight) < 0) ?? places[places.length - 1]
 }
 
-/** A uniformly random point inside a place (by area). */
+/** A random point in a box, uniform by area on the ground; longitudes past 180° wrap round. */
+function randomPointInBox([s, w, n, e]) {
+  const sinS = Math.sin(s * RAD)
+  const lat = Math.asin(sinS + Math.random() * (Math.sin(n * RAD) - sinS)) / RAD
+  const lng = w + Math.random() * (e - w)
+  return { lat, lng: lng > 180 ? lng - 360 : lng }
+}
+
+const cellWeights = new WeakMap()
+
+/** A square of the coverage map, with odds by its area on the ground. */
+function pickCell(cells) {
+  let weights = cellWeights.get(cells)
+  if (!weights) {
+    weights = cells.map(([s, , n]) => Math.sin(n * RAD) - Math.sin(s * RAD))
+    weights.total = weights.reduce((sum, x) => sum + x, 0)
+    cellWeights.set(cells, weights)
+  }
+  let r = Math.random() * weights.total
+  return cells[weights.findIndex((x) => (r -= x) < 0)] ?? cells[cells.length - 1]
+}
+
+const CELL_TRIES = 100
+
+/**
+ * A uniformly random point inside a place (by area). With a coverage map
+ * (place.cells), only in its squares with photos, still inside the place.
+ */
 export function randomPointInPlace(place) {
+  if (place.cells?.length) {
+    for (let i = 0; i < CELL_TRIES; i++) {
+      const point = randomPointInBox(pickCell(place.cells))
+      if (contains(place, point)) return point
+    }
+  }
   let r = Math.random() * place.area
   const part = place.parts.find((p) => (r -= p.area) < 0) ?? place.parts[place.parts.length - 1]
   const [s, w, n, e] = part.box

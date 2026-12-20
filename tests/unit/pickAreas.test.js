@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
+import { encodeCells } from '../../src/lib/coverage'
 
 const box = (s, w, n, e) => [[[w, s], [e, s], [e, n], [w, n]]]
 const random = (...values) => values.forEach((v) => vi.spyOn(Math, 'random').mockReturnValueOnce(v))
@@ -45,6 +46,32 @@ test('a random point is inside the place, and skips holes', () => {
   expect(contains(ring, point)).toBe(true)
 })
 
+describe('with a coverage map', () => {
+  const place = makePlace('p', [box(0, 0, 10, 10)])
+  test('points come only from squares known to have photos', () => {
+    const covered = { ...place, cells: [[2, 3, 3, 4]] }
+    for (let i = 0; i < 200; i++) {
+      const { lat, lng } = randomPointInPlace(covered)
+      expect(lat >= 2 && lat <= 3 && lng >= 3 && lng <= 4).toBe(true)
+    }
+  })
+  test('squares are picked by their size on the ground', () => {
+    const wide = makePlace('wide', [box(0, 0, 61, 1)])
+    const covered = { ...wide, cells: [[0, 0, 1, 1], [59, 0, 60, 1]] } // the northern one has half the area
+    let north = 0
+    for (let i = 0; i < 6000; i++) if (randomPointInPlace(covered).lat > 30) north++
+    expect(north / 6000).toBeCloseTo(1 / 3, 1)
+  })
+  test('a square partly outside the country only gives points inside it', () => {
+    const covered = { ...place, cells: [[9, 9, 11, 11]] }
+    for (let i = 0; i < 200; i++) expect(contains(place, randomPointInPlace(covered))).toBe(true)
+  })
+  test('a square that keeps missing the country falls back to the whole country', () => {
+    const covered = { ...place, cells: [[20, 20, 21, 21]] }
+    expect(contains(place, randomPointInPlace(covered))).toBe(true)
+  })
+})
+
 test('a place too thin to hit falls back to its corner', () => {
   const sliver = makePlace('sliver', [box(0, 10, 10, 11)])
   vi.spyOn(Math, 'random').mockReturnValue(1) // always just outside
@@ -85,6 +112,17 @@ describe('the real regions', () => {
     expect(new Set(places.map((p) => p.weight))).toEqual(new Set([1]))
     expect(totalWeight).toBe(places.length)
   })
+  test('World Move around rounds leave out Togo, Mauritania and Mozambique, No move keeps them', async () => {
+    const names = (m) => pickAreaConfig('world', m).names
+    for (const name of ['Togo', 'Mauritania', 'Mozambique']) {
+      expect(names('move').has(name)).toBe(false)
+      expect(names('none').has(name)).toBe(true)
+    }
+  })
+  test.each(['europe', 'asia', 'africa'])('every country %s picks from is in the World too', (region) => {
+    const world = pickAreaConfig('world', 'move').names
+    expect([...pickAreaConfig(region, 'move').names].filter((n) => !world.has(n) && n !== 'France')).toEqual([])
+  })
   test.each(['europe', 'asia', 'africa', 'usa'])('%s still weighs places by the square root of their size', async (region) => {
     const { places } = await loadPickArea(region, 'move')
     for (const p of places) expect(p.weight).toBeCloseTo(Math.sqrt(p.area), 5)
@@ -92,5 +130,40 @@ describe('the real regions', () => {
   test('No move opens up more countries, except in the United States', () => {
     expect(pickAreaConfig('world', 'none').names.size).toBeGreaterThan(pickAreaConfig('world', 'move').names.size)
     expect(pickAreaConfig('usa', 'none')).toBe(pickAreaConfig('usa', 'move'))
+  })
+})
+
+describe('the coverage map in a real region', () => {
+  const coverage = { countries: { France: { s: 42, w: -5, dLat: 1, dLng: 1, rows: 10, cols: 14, bits: '' } } }
+  async function fresh(file) {
+    vi.resetModules()
+    vi.stubGlobal('fetch', async (url) => {
+      if (url === '/geo/coverage.json') return file ? { ok: true, json: async () => file } : { ok: false }
+      const text = await (await import('node:fs/promises')).readFile(new URL(`../../public${url}`, import.meta.url), 'utf8')
+      return { ok: true, json: async () => JSON.parse(text) }
+    })
+    return import('../../src/lib/pickAreas')
+  }
+  coverage.countries.France = encodeCells(coverage.countries.France, [6 * 14 + 7]) // around 48°N 2°E, Paris
+
+  test('Move around rounds draw points from the squares with photos', async () => {
+    const { loadPickArea, randomPointInPlace } = await fresh(coverage)
+    const { places } = await loadPickArea('europe', 'move')
+    const france = places.find((p) => p.name === 'France')
+    expect(france.cells).toEqual([[48, 2, 49, 3]])
+    const { lat, lng } = randomPointInPlace(france)
+    expect(lat >= 48 && lat <= 49 && lng >= 2 && lng <= 3).toBe(true)
+    expect(places.find((p) => p.name === 'Spain').cells).toBeUndefined()
+  })
+  test("No move rounds don't, since people's own photos reach further", async () => {
+    const { loadPickArea } = await fresh(coverage)
+    const { places } = await loadPickArea('europe', 'none')
+    expect(places.find((p) => p.name === 'France').cells).toBeUndefined()
+  })
+  test('without a coverage file, every country is used as before', async () => {
+    const { loadPickArea } = await fresh(null)
+    const { places } = await loadPickArea('world', 'move')
+    expect(places.length).toBeGreaterThan(50)
+    expect(places.every((p) => !p.cells)).toBe(true)
   })
 })

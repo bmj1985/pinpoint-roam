@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { haversineKm } from '../../src/lib/geo'
 import { createSearch, findRandomPanorama } from '../../src/lib/randomPanorama'
 import { serveOutlines } from '../support/outlines'
+import { contains, loadPickArea } from '../../src/lib/pickAreas'
 
 const google = vi.hoisted(() => ({ getPanorama: null }))
 vi.mock('../../src/lib/googleMaps', () => ({
@@ -121,19 +122,24 @@ test('a photo in another country, or far from the point asked for, is skipped', 
 })
 
 describe('finding a place for a round', () => {
-  test('tries another country after 4 misses', async () => {
+  test('stays with the country picked for 16 misses, so sparse countries come up as often as the rest', async () => {
     let tries = 0
+    const asked = []
     google.getPanorama = answering(({ location }) => {
-      if (++tries <= 4) throw new Error('ZERO_RESULTS')
+      asked.push(location)
+      if (++tries <= 16) throw new Error('ZERO_RESULTS')
       return photo(location)
     })
     expect(await findRandomPanorama('usa', 'move')).toMatchObject({ panoId: 'PANO' })
-    expect(tries).toBe(5)
+    expect(tries).toBe(17)
+    const { places } = await loadPickArea('usa', 'move')
+    const stateOf = (point) => places.find((p) => contains(p, point))?.name
+    expect(new Set(asked.slice(0, 16).map(stateOf)).size).toBe(1)
   })
-  test('gives up after 40 tries', async () => {
+  test('gives up after 48 tries, three countries', async () => {
     google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })
     await expect(findRandomPanorama('usa', 'move')).rejects.toThrow('Could not find a Street View location.')
-    expect(google.getPanorama).toHaveBeenCalledTimes(40)
+    expect(google.getPanorama).toHaveBeenCalledTimes(48)
   })
   test("still works if the outlines can't be loaded", async () => {
     vi.resetModules() // forget the outlines already loaded

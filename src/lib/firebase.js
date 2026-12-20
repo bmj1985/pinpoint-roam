@@ -1,13 +1,3 @@
-import { initializeApp } from 'firebase/app'
-import {
-  GoogleAuthProvider,
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-} from 'firebase/auth'
-import { getDatabase } from 'firebase/database'
 import { ref } from 'vue'
 
 const env = import.meta.env
@@ -22,16 +12,49 @@ const config = {
 /** False until the Firebase settings are filled in, in which case online play is hidden. */
 export const firebaseConfigured = Boolean(config.apiKey && config.databaseURL && config.projectId && config.appId)
 
+// The Firebase library (see firebaseSdk.js) and the game's app in it, once loadFirebase has fetched them.
+let sdk
 let app
+let loading
 
-function firebaseApp() {
-  if (!firebaseConfigured) throw new Error('Online play is not set up yet.')
-  app ??= initializeApp(config)
-  return app
+/**
+ * The database's functions (ref, get, update, onValue…), or null until the
+ * library is in. Anyone signed in has it: the sign-in comes from the library.
+ */
+export let database = null
+
+/**
+ * Fetches the Firebase library, once, and starts watching who's signed in.
+ * The game asks as soon as its first screen is up (main.js); signing in and
+ * ensureUser ask too, in case that hasn't finished. Fails without the settings.
+ */
+export function loadFirebase() {
+  if (!firebaseConfigured) return Promise.reject(new Error('Online play is not set up yet.'))
+  loading ??= import('./firebaseSdk.js').then((library) => {
+    sdk = library
+    database = library.database
+    app = sdk.initializeApp(config)
+    sdk.onAuthStateChanged(sdk.getAuth(app), (user) => {
+      currentUser.value = isGoogle(user)
+        ? {
+            uid: user.uid,
+            name: user.displayName ?? 'Player',
+            firstName: (user.displayName ?? 'Player').split(/\s+/)[0],
+            photoURL: user.photoURL ?? '',
+          }
+        : null
+      authReady.value = true
+    })
+    return sdk
+  })
+  loading.catch(() => (loading = undefined)) // a failed download can be tried again
+  return loading
 }
 
 export function getDb() {
-  return getDatabase(firebaseApp())
+  if (!firebaseConfigured) throw new Error('Online play is not set up yet.')
+  if (!sdk) throw new Error('Online play is still loading. Please try again in a moment.')
+  return database.getDatabase(app)
 }
 
 /**
@@ -46,23 +69,10 @@ function isGoogle(user) {
   return Boolean(user && !user.isAnonymous && user.providerData.some((p) => p.providerId === 'google.com'))
 }
 
-if (firebaseConfigured) {
-  onAuthStateChanged(getAuth(firebaseApp()), (user) => {
-    currentUser.value = isGoogle(user)
-      ? {
-          uid: user.uid,
-          name: user.displayName ?? 'Player',
-          firstName: (user.displayName ?? 'Player').split(/\s+/)[0],
-          photoURL: user.photoURL ?? '',
-        }
-      : null
-    authReady.value = true
-  })
-}
-
 /** Opens Google's sign-in popup, or a full-page redirect if the browser blocks popups. */
 export async function signInWithGoogle() {
-  const auth = getAuth(firebaseApp())
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await loadFirebase()
+  const auth = getAuth(app)
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
   try {
@@ -74,13 +84,15 @@ export async function signInWithGoogle() {
   }
 }
 
-export function signOutUser() {
-  return signOut(getAuth(firebaseApp()))
+export async function signOutUser() {
+  const { getAuth, signOut } = await loadFirebase()
+  return signOut(getAuth(app))
 }
 
 /** The signed-in Google user's Firebase user, or an error asking them to sign in. */
 export async function ensureUser() {
-  const auth = getAuth(firebaseApp())
+  const { getAuth } = await loadFirebase()
+  const auth = getAuth(app)
   await auth.authStateReady()
   if (!isGoogle(auth.currentUser)) throw new Error('Please sign in with Google to play challenges.')
   return auth.currentUser

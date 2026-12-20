@@ -31,3 +31,25 @@ test('country outlines are served as files, not as the game page', async ({ requ
     expect(shapes.length).toBeGreaterThan(50)
   }
 })
+
+test("Firebase, most of the download, isn't in the game's first script: it comes in a file of its own", async ({ request }) => {
+  const page = await (await request.get('/')).text()
+  const script = await (await request.get(page.match(/src="(\/assets\/index-[^"]+\.js)"/)[1])).text()
+  expect(script).not.toContain('identitytoolkit') // Google sign-in
+  expect(script).not.toContain('@firebase/') // the name every part of the library carries
+  expect(script.length).toBeLessThan(250_000) // it was 427,000 with Firebase in it
+  const library = script.match(/firebaseSdk-[\w-]+\.js/)?.[0]
+  expect(library).toBeTruthy()
+  const firebase = await (await request.get(`/assets/${library}`)).text()
+  expect(firebase).toContain('identitytoolkit')
+})
+
+test('the start screen shows first, and Firebase is fetched straight after', async ({ page }) => {
+  const scripts = []
+  page.on('request', (r) => r.resourceType() === 'script' && scripts.push(new URL(r.url()).pathname))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await expect.poll(() => scripts.some((s) => /firebaseSdk-/.test(s))).toBe(true)
+  expect(scripts[0]).toMatch(/^\/assets\/index-/)
+})
+

@@ -69,7 +69,7 @@ It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google
 
 | Piece | File | Role |
 |---|---|---|
-| Firebase setup | `src/lib/firebase.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. |
+| Firebase setup | `src/lib/firebase.js`, `src/lib/firebaseSdk.js` | Initialises Firebase from the `VITE_FIREBASE_*` settings and handles Google sign-in. The Firebase library is more than half the download, so it's a file of its own (`firebaseSdk.js`), fetched once the first screen is up; only `firebase.js` imports it. |
 | Addresses | `src/lib/route.js` | `/` is single player, `/play/CODE/ROUND` a single player game (kept in that browser by `src/lib/savedGames.js`, so a reload carries on), `/challenge` the Challenge tab and `/c/CODE` one challenge, so Back, Forward and reloads work. New ones need a `no-cache` header in `firebase.json`. |
 | Challenge store | `src/stores/challenge.js` | Creates and opens challenges, saves each round as it is played, and mirrors the leaderboard live. |
 | Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |

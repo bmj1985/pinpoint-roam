@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
-import { onValue, orderByChild, query, ref as dbRef, startAt } from 'firebase/database'
-import { getDb } from '../../lib/firebase'
+import { database, getDb } from '../../lib/firebase'
 import { openChallenges } from '../../lib/openChallenges'
 import { formatCountdown } from '../../lib/time'
 import { useChallengeStore } from '../../stores/challenge'
@@ -25,6 +24,8 @@ const failed = ref(false)
 const now = ref(Date.now())
 const list = computed(() => openChallenges(data.value, ch.uid, now.value))
 
+// This list is only shown to someone signed in, so Firebase and its database functions are loaded (see firebase.js).
+const { onValue, orderByChild, query, ref: dbRef, startAt } = database
 const stop = onValue(
   query(dbRef(getDb(), 'challenges'), orderByChild('closesAt'), startAt(Date.now() + 0.5)),
   (snap) => {

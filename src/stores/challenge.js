@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { ref as dbRef, get, onValue, runTransaction, serverTimestamp, update } from 'firebase/database'
-import { currentUser, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
+import { currentUser, database, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
@@ -13,6 +12,15 @@ import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 
 export { CODE_LENGTH }
+
+// The database's functions arrive with the rest of Firebase, after the game is on screen (see firebase.js).
+// Everything here that uses them follows a sign-in, which needs Firebase too, so they're in by then.
+const dbRef = (...args) => database.ref(...args)
+const get = (...args) => database.get(...args)
+const onValue = (...args) => database.onValue(...args)
+const runTransaction = (...args) => database.runTransaction(...args)
+const serverTimestamp = () => database.serverTimestamp()
+const update = (...args) => database.update(...args)
 const HOUR_MS = 3_600_000
 export const MAX_WINDOW_HOURS = 168
 

@@ -32,14 +32,12 @@ describe('database rules', () => {
   test.each([-60, 30, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
   /** A rule run on a value the way the database would. */
   const accepts = (rule, val) => new Function('newData', `return ${rule}`)({ val: () => val, isString: () => typeof val === 'string' })
-  test.each([
-    ['a single player game', () => rules.singlePlayer.$uid.$game.device],
-    ['a challenge play', () => rules.challenges.$code.results.$uid.device],
-  ])('%s saves the device type and nothing else there', (_, at) => {
-    expect(accepts(at()['.validate'], 'phone')).toBe(true)
-    expect(accepts(at()['.validate'], 'wide')).toBe(true)
-    expect(accepts(at()['.validate'], 'tablet')).toBe(false)
-    expect(accepts(at()['.validate'], 1)).toBe(false)
+  test('a challenge play saves the device type and nothing else there', () => {
+    const rule = rules.challenges.$code.results.$uid.device['.validate']
+    expect(accepts(rule, 'phone')).toBe(true)
+    expect(accepts(rule, 'wide')).toBe(true)
+    expect(accepts(rule, 'tablet')).toBe(false)
+    expect(accepts(rule, 1)).toBe(false)
   })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))

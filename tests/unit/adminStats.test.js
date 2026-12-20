@@ -17,8 +17,7 @@ const challenges = {
   OLDER: { createdAt: ago(40), closesAt: ago(39), settings: { region: 'usa', rounds: 5, timeLimit: 0 }, results: { ana: { name: 'Ana', startedAt: ago(40), rounds: [round(2000)] } } },
 }
 const daily = {
-  '2026-12-16': { visits: 10, games: 2, finished: 1, maps: 5, viewers: 4, 'region-world': 2, 'limit-0': 1, 'limit-300': 1, 'limit-5400': 1, 'length-5': 2, 'movement-move-accuracy': 1, 'movement-none': 1, 'rounds-move-accuracy': 4, 'points-move-accuracy': 8000, 'rounds-none': 2, 'points-none': 6000, 'tz-America|New_York': 2, 'device-phone': 1, 'device-wide': 1 },
-  '2026-12-15': { 'device-phone': 2 },
+  '2026-12-16': { visits: 10, games: 2, finished: 1, maps: 5, viewers: 4, 'region-world': 2, 'limit-0': 1, 'limit-300': 1, 'limit-5400': 1, 'length-5': 2, 'movement-move-accuracy': 1, 'movement-none': 1, 'rounds-move-accuracy': 4, 'points-move-accuracy': 8000, 'rounds-none': 2, 'points-none': 6000, 'tz-America|New_York': 2 },
   '2026-12-01': { visits: 1, maps: 7, viewers: 3 },
   '2026-11-06': { visits: 3, games: 1, maps: 9 },
   '2026-12-17': { visits: 99 }, // a clock running ahead
@@ -39,7 +38,7 @@ test('all time starts on the first day with anything in it', () => {
 test('charts have a column for every day, and months over a long span', () => {
   const week = stats(7).buckets
   expect(week).toHaveLength(7)
-  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4, phone: 1, wide: 1 })
+  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4, phone: 0, wide: 0 })
   expect(week[0]).toEqual({ key: '2026-12-10', single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0 })
   const long = summarise({}, { '2026-01-15': { games: 3 } }, {}, 0, NOW)
   expect(long.unit).toBe('month')
@@ -107,33 +106,36 @@ test('a challenge player who played every round counts as finished, with or with
   expect(summarise(played, {}, {}, 7, NOW).challenges).toMatchObject({ finished: 1, open: [{ players: 2, finished: 1 }] })
 })
 
-test('games on phones and on desktops or tablets, in total and per day', () => {
-  const { devices, buckets } = stats(7)
-  expect(devices.rows).toEqual([{ label: 'Phone', value: 3 }, { label: 'Desktop or tablet', value: 1 }])
-  expect(devices.counted).toBe(4)
+const play = (name, device, scores, days = 0) => ({ name, device, startedAt: ago(days), rounds: scores.map(round) })
+const deviceStats = (results) =>
+  summarise({ GAME2: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results } }, {}, {}, 7, NOW)
+
+test('challenge plays on phones and on desktops or tablets, in total and per day', () => {
+  const { devices, buckets } = deviceStats({
+    ana: play('Ana', 'phone', [3000]), ben: play('Ben', 'phone', [1000], 1), cat: play('Cat', 'wide', [2000]),
+    old: { name: 'Old', startedAt: ago(0), rounds: [round(5000)] }, // from before devices were saved
+  })
+  expect(devices.rows).toEqual([{ label: 'Phone', value: 2 }, { label: 'Desktop or tablet', value: 1 }])
+  expect(devices.counted).toBe(3)
   expect(buckets.at(-1)).toMatchObject({ key: '2026-12-16', phone: 1, wide: 1 })
-  expect(buckets.at(-2)).toMatchObject({ key: '2026-12-15', phone: 2, wide: 0 })
-  expect(summarise({}, { '2026-12-16': { games: 2 } }, {}, 7, NOW).devices.counted).toBe(0)
+  expect(buckets.at(-2)).toMatchObject({ key: '2026-12-15', phone: 1, wide: 0 })
+  expect(stats(7).devices.counted).toBe(0)
 })
 
 test('average score per player on each device, most rounds first, up to 10 each', () => {
-  const play = (name, device, scores) => ({ name, device, startedAt: ago(0), rounds: scores.map(round) })
   const results = {
     ana: play('Ana', 'phone', [3000, 4000]),
     ben: play('Ben', 'wide', [1000, 2000, 3000]),
-    old: { name: 'Old', startedAt: ago(0), rounds: [round(5000)] }, // from before devices were saved
+    cat: play('Cat', 'wide', [4000, 5000]),
+    old: { name: 'Old', startedAt: ago(0), rounds: [round(5000)] },
   }
   for (let i = 0; i < 11; i++) results[`p${i}`] = play(`P${i}`, 'phone', [100])
-  const single = {
-    ana: { g1: { name: 'Ana B', startedAt: ago(0), movement: 'move', timeLimit: 0, device: 'wide', played: 2, points: 9000 } },
-    cat: { g1: { name: 'Cat', startedAt: ago(0), movement: 'move', timeLimit: 0, played: 1, points: 5000 } },
-  }
-  const { devices } = summarise({ GAME2: { createdAt: ago(0), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results } }, {}, single, 7, NOW)
+  const { devices } = deviceStats(results)
   const phone = devices.scores.find((d) => d.label === 'Phone')
   const wide = devices.scores.find((d) => d.label === 'Desktop or tablet')
   expect(phone).toMatchObject({ players: 12, rounds: 13, average: Math.round((7000 + 1100) / 13) })
   expect(phone.top).toHaveLength(10)
   expect(phone.top[0]).toEqual({ id: 'ana', name: 'Ana', rounds: 2, average: 3500 })
-  expect(wide).toMatchObject({ players: 2, rounds: 5, average: Math.round(15000 / 5) })
-  expect(wide.top.map((p) => [p.name, p.rounds, p.average])).toEqual([['Ben', 3, 2000], ['Ana B', 2, 4500]])
+  expect(wide).toMatchObject({ players: 2, rounds: 5, average: 3000 })
+  expect(wide.top.map((p) => [p.name, p.rounds, p.average])).toEqual([['Ben', 3, 2000], ['Cat', 2, 4500]])
 })

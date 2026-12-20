@@ -5,10 +5,18 @@ const section = (page, name) => page.locator('section', { has: page.getByRole('h
 
 test.use({ data: {
   stats: { daily: {
-    [day(0)]: { visits: 12, games: 3, finished: 2, maps: 240, viewers: 5, 'region-world': 3, 'limit-300': 3, 'length-3': 3, 'movement-move-speed': 3, 'rounds-move-speed': 4, 'points-move-speed': 8000, 'tz-America|Denver': 3, 'device-phone': 2, 'device-wide': 1 },
+    [day(0)]: { visits: 12, games: 3, finished: 2, maps: 240, viewers: 5, 'region-world': 3, 'limit-300': 3, 'length-3': 3, 'movement-move-speed': 3, 'rounds-move-speed': 4, 'points-move-speed': 8000, 'tz-America|Denver': 3 },
     [day(20)]: { visits: 1000 },
   } },
-  singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, region: 'world', movement: 'move', rounds: 3, timeLimit: 0, speed: false, device: 'phone', played: 2, points: 5000 } } },
+  singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, region: 'world', movement: 'move', rounds: 3, timeLimit: 0, speed: false, played: 2, points: 5000 } } },
+  challenges: { DEV22: {
+    name: 'Devices', createdAt: Date.now() - 1000, closesAt: Date.now() - 500, settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0 }, locations: [],
+    results: {
+      ana: { name: 'Ana Lee', device: 'phone', startedAt: Date.now() - 1000, total: 5000, rounds: [{ score: 2000 }, { score: 3000 }] },
+      bo: { name: 'Bo Kim', device: 'phone', startedAt: Date.now() - 1000, total: 1000, rounds: [{ score: 1000 }] },
+      cy: { name: 'Cy Ng', device: 'wide', startedAt: Date.now() - 1000, total: 4000, rounds: [{ score: 4000 }] },
+    },
+  } },
 } })
 
 test.describe('anyone else', () => {
@@ -51,7 +59,7 @@ test.describe('the owner', () => {
     await expect(devices.locator('figure', { hasText: 'Games per day by device' })).toBeVisible()
     const phoneScores = devices.getByRole('table', { name: 'Phone' })
     await expect(phoneScores.getByRole('row', { name: /Ana Lee/ })).toContainText('2,500')
-    await expect(devices.getByRole('table', { name: 'Desktop or tablet' })).toContainText('No signed-in games')
+    await expect(devices.getByRole('table', { name: 'Desktop or tablet' }).getByRole('row', { name: /Cy Ng/ })).toContainText('4,000')
     await expect(section(page, 'Settings used')).toContainText('5 minutes')
     await expect(page.getByRole('meter', { name: 'Map loads today (daily cap)' })).toHaveAttribute('aria-valuenow', '240')
     await expect(page.getByText('⚠ Getting close')).toBeVisible()

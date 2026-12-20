@@ -179,8 +179,8 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       <div>
         <h2 class="text-[1.2rem] font-bold">Phone or computer</h2>
         <p :class="[ui.muted, ui.small]">
-          Games started on a phone (the game's phone layout: under 640 pixels wide or 500 tall) or on a desktop or tablet,
-          single player and challenges together. Counted from the day this section went live.
+          Challenge games started on a phone (the game's phone layout: under 640 pixels wide or 500 tall) or on a desktop
+          or tablet. Counted from the day this section went live.
         </p>
       </div>
       <template v-if="stats.devices.counted">
@@ -191,11 +191,11 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           :series="[{ key: 'phone', name: 'Phone', color: PHONE }, { key: 'wide', name: 'Desktop or tablet', color: WIDE }]"
         />
       </template>
-      <p v-else :class="ui.muted">No games counted in this period.</p>
+      <p v-else :class="ui.muted">No challenge games counted in this period.</p>
       <div>
         <h3 class="font-semibold">Average score per round</h3>
         <p :class="[ui.muted, ui.small]">
-          Signed-in players only, with the most rounds on each first. Speed and accuracy games are mixed together here.
+          The 10 players with the most challenge rounds on each come first. Speed and accuracy games are mixed together here.
         </p>
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
@@ -219,7 +219,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
               <td class="py-1 text-right tabular-nums">{{ p.average.toLocaleString() }}</td>
             </tr>
             <tr v-if="!d.rounds" class="border-t border-[#e5e0cf]">
-              <td colspan="3" :class="[ui.muted, 'py-1']">No signed-in games in this period.</td>
+              <td colspan="3" :class="[ui.muted, 'py-1']">No challenge games in this period.</td>
             </tr>
           </tbody>
         </table>

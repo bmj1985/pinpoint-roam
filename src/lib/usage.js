@@ -50,12 +50,9 @@ export function zoneKey(zone = Intl.DateTimeFormat().resolvedOptions().timeZone)
 
 /**
  * "phone", or "wide" for a desktop or tablet, by the same test the game uses
- * for its phone layout, at the moment a game starts.
+ * for its phone layout. Saved with each challenge play when it starts.
  */
 export const deviceOf = () => (window.matchMedia?.(PHONE_QUERY)?.matches ? 'phone' : 'wide')
-
-/** The daily counter for this device's type, "device-phone" or "device-wide". */
-export const deviceKey = () => `device-${deviceOf()}`
 
 /**
  * How a game is played, for counter names: "none-speed" is No move where speed
@@ -73,7 +70,6 @@ export const countGame = (settings) => {
     [`limit-${timeLimit}`]: 1,
     [`length-${rounds}`]: 1,
     [zoneKey()]: 1,
-    [deviceKey()]: 1,
   })
 }
 

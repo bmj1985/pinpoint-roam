@@ -47,7 +47,7 @@ function zoneRows(counts) {
 
 /**
  * Average score per round on each device type, overall and for the players
- * with the most rounds on it. Only games that saved their device count.
+ * with the most rounds on it. Only challenge plays that saved their device count.
  */
 function deviceScores(games) {
   return DEVICES.map(([device, label]) => {
@@ -152,10 +152,12 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     b.single += d.games ?? 0
     b.maps += d.maps ?? 0
     b.viewers += d.viewers ?? 0
-    b.phone += d['device-phone'] ?? 0
-    b.wide += d['device-wide'] ?? 0
   }
-  for (const p of plays) buckets.get(bucketOf(p.day)).challenge++
+  for (const p of plays) {
+    const b = buckets.get(bucketOf(p.day))
+    b.challenge++
+    if (p.device === 'phone' || p.device === 'wide') b[p.device]++
+  }
 
   /** Games per choice of one setting, single player and challenges together. */
   const usage = (prefix, setting, choices) =>
@@ -241,10 +243,10 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     players,
     zones: zoneRows(counts),
     devices: {
-      // Every game started counts here, single player and challenge, signed in or not.
-      rows: DEVICES.map(([device, label]) => ({ label, value: sum(counts, (d) => d[`device-${device}`]) })),
-      counted: sum(counts, (d) => (d['device-phone'] ?? 0) + (d['device-wide'] ?? 0)),
-      scores: deviceScores([...single, ...challenge]),
+      // Challenge plays only, from when the device type was first saved.
+      rows: DEVICES.map(([device, label]) => ({ label, value: plays.filter((p) => p.device === device).length })),
+      counted: plays.filter((p) => DEVICES.some(([device]) => p.device === device)).length,
+      scores: deviceScores(challenge),
     },
     google: {
       mapsToday: sum(daily.filter((d) => d.day === today), (d) => d.maps),

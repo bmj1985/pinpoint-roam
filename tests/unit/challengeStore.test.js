@@ -6,7 +6,6 @@ import { currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { replace, route } from '../../src/lib/route'
 import { serveOutlines } from '../support/outlines'
-import { count } from '../../src/lib/usage'
 
 vi.mock('firebase/database', () => import('../support/database.js'))
 vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
@@ -66,13 +65,10 @@ describe('playing a challenge', () => {
     expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
     expect(mine().roundStartedAt).toBeUndefined()
   })
-  test('starting counts the device type and time zone once, and saves the device type with the player', async () => {
-    count.mockClear()
+  test('starting saves the device type with the player', async () => {
     await ch.open('GAME2')
     await ch.start()
-    expect(count).toHaveBeenCalledTimes(1)
-    expect(Object.keys(count.mock.calls[0][0])).toEqual([expect.stringMatching(/^tz-/), expect.stringMatching(/^device-(phone|wide)$/)])
-    expect(mine().device).toBe(count.mock.calls[0][0]['device-phone'] ? 'phone' : 'wide')
+    expect(mine().device).toBe('wide')
   })
   test('carrying on keeps the device the game started on', async () => {
     store({ results: { me: { name: 'Test Player', startedAt: 1, total: 4000, device: 'phone', rounds: [{ score: 4000 }] } } })

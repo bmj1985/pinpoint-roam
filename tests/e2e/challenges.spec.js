@@ -429,10 +429,15 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
-  test('on a phone Back to menu sits a third of the way down the room below the list', async ({ page }) => {
+  test('on a phone the buttons sit a third of the way down the room below the list', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/c/LNG22')
-    const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+    // Share my result on its own line, then Rematch and Back to menu.
+    const [shareResult, rematch, menu] = await Promise.all(['Share my result', 'Rematch', 'Back to menu'].map(
+      (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
+    expect(rematch.y).toBeGreaterThan(shareResult.y + shareResult.height)
+    expect(menu.y).toBeCloseTo(rematch.y, 0)
+    const back = { y: shareResult.y, height: menu.y + menu.height - shareResult.y }
     // A third of the way down the room between Share this challenge and the screen's bottom.
     const share = await page.getByText('Share this challenge').boundingBox()
     const above = back.y - (share.y + share.height)

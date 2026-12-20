@@ -14,6 +14,7 @@ import { ui } from '../../lib/ui'
 import { compact } from '../../lib/compact'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
+import ShareResultButton from './ShareResultButton.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
@@ -265,11 +266,15 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       -->
       <div v-if="!withMap" class="flex-[1_1_16px]"></div>
       <div
+        data-testid="board-buttons"
         :class="[
           ui.row,
+          'flex-wrap',
           withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
         ]"
       >
+        <ShareResultButton :class="[ui.btnPrimary, !withMap && 'basis-full']" />
+        <button :class="ui.btn" @click="ch.rematch()">Rematch</button>
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
       <div v-if="!withMap" class="flex-[2_1_0px]"></div>

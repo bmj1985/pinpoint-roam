@@ -10,6 +10,7 @@ import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/r
 import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
+import { rematchForm } from '../lib/rematch'
 
 export { CODE_LENGTH }
 
@@ -246,6 +247,22 @@ export const useChallengeStore = defineStore('challenge', () => {
     })
   }
 
+  /** The new challenge form filled in like the one just left, waiting for the menu to take it. */
+  const rematchFrom = ref(null)
+
+  /** Back to the Challenge tab, with the new challenge form filled in like this one. */
+  function rematch() {
+    rematchFrom.value = { from: name.value, form: rematchForm({ ...challenge.value, settings: settings.value }) }
+    close()
+  }
+
+  /** The rematch settings, once: a later visit to the menu starts fresh. */
+  function takeRematch() {
+    const waiting = rematchFrom.value
+    rematchFrom.value = null
+    return waiting
+  }
+
   /** Leaves the "challenge created" screen for the intro, ready to play it yourself. */
   function dismissCreated() {
     justCreated.value = false
@@ -316,7 +333,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
     active, name, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
-    serverNow, open, create, dismissCreated, start, submitGuess, nextRound, close, unload,
+    serverNow, open, create, dismissCreated, rematch, takeRematch, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,
   }
 })

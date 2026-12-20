@@ -10,15 +10,14 @@ test('every setting and its choices', async ({ page }) => {
   expect(await options(field(page, 'Region'))).toEqual(['World', 'United States', 'Europe', 'Asia', 'Africa'])
   expect(await options(field(page, 'Movement'))).toEqual(['Move around', 'No move'])
   expect(await options(field(page, 'Rounds'))).toEqual(['3', '5', '10'])
-  await expect(noLimit(page)).toBeChecked()
-  await expect(minutesBox(page)).toBeHidden()
-  await noLimit(page).uncheck()
-  await expect(minutesBox(page)).toHaveValue('2')
+  await expect(noLimit(page)).not.toBeChecked()
+  await expect(minutesBox(page)).toHaveValue('5')
   const quick = page.getByRole('group', { name: 'Quick picks' }).getByRole('button')
   await expect(quick).toHaveText(['1 min', '2 min', '5 min', '10 min', '30 min', '60 min'])
 })
 
 test('Scoring only shows with a time limit', async ({ page }) => {
+  await noLimit(page).check()
   await expect(field(page, 'Scoring')).toHaveCount(0)
   await setMinutes(page, 5)
   expect(await options(field(page, 'Scoring'))).toEqual(['Accuracy only', 'Speed counts'])

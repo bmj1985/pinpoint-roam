@@ -139,6 +139,12 @@ test('10 rounds of 180 minutes can only be open for days', async ({ page }) => {
   await expect(page.getByLabel('Days')).toHaveValue('2')
 })
 
+test('a new challenge starts at 5 minutes a round', async ({ page }) => {
+  await page.goto('/challenge')
+  await expect(page.getByRole('checkbox', { name: 'No limit' })).not.toBeChecked()
+  await expect(page.getByRole('spinbutton', { name: 'Minutes per round' })).toHaveValue('5')
+})
+
 test('"Open for" says how long a challenge must stay open', async ({ page }) => {
   await page.goto('/challenge')
   await setMinutes(page, 90)

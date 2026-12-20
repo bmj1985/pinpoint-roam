@@ -13,7 +13,7 @@ import ScoringField from '../ScoringField.vue'
 import OpenChallenges from './OpenChallenges.vue'
 
 const ch = useChallengeStore()
-const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, noLimit: false, minutes: 2, speed: false, window: 24, customDays: 2 })
+const form = reactive({ code: ch.pendingCode, name: '', region: 'world', movement: MOVE, rounds: 5, noLimit: false, minutes: 5, speed: false, window: 24, customDays: 2 })
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from({ length: MAX_WINDOW_HOURS / 24 - 1 }, (_, i) => i + 2)
 useUsualTimeLimit(form)

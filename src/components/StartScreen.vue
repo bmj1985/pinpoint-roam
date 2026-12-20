@@ -13,7 +13,7 @@ import { ui } from "../lib/ui";
 
 const game = useGameStore();
 const { timeLimit: lastLimit, ...lastSettings } = game.settings;
-const form = reactive({ ...lastSettings, noLimit: !lastLimit, minutes: lastLimit ? lastLimit / 60 : 2 });
+const form = reactive({ ...lastSettings, noLimit: !lastLimit, minutes: lastLimit ? lastLimit / 60 : 5 });
 /** The form as game settings, with the time limit in seconds. */
 const settings = computed(() => {
   const { noLimit, minutes, ...rest } = form;

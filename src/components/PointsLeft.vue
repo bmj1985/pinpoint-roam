@@ -13,6 +13,8 @@ const props = defineProps({
   startedAt: { type: Number, required: true },
   /** The clock `startedAt` was read from. */
   clock: { type: Function, default: Date.now },
+  /** Sits in a row of its own (on the guess map), not hanging below the phone's top bar. */
+  inline: { type: Boolean, default: false },
 })
 const now = ref(props.clock())
 const points = computed(() =>
@@ -31,6 +33,12 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 <template>
   <!-- On phones the top bar is full, so this hangs just below it. -->
   <span
+    v-if="inline"
+    class="text-brand tabular-nums"
+    title="The most a perfect guess could earn right now"
+  >Max {{ points.toLocaleString() }}</span>
+  <span
+    v-else
     class="text-brand tabular-nums compact:absolute compact:top-full compact:left-1/2 compact:mt-1 compact:-translate-x-1/2 compact:rounded-full compact:bg-paper/92 compact:px-3 compact:py-1"
     title="The most a perfect guess could earn right now"
   >Max {{ points.toLocaleString() }}</span>

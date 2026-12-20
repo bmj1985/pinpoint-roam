@@ -53,7 +53,19 @@ function exitGame() {
     </header>
     <button v-if="ch.settings.movement !== NO_MOVE" :class="ui.returnBtn" title="Return to start" @click="streetView?.returnToStart()">⟲<span class="compact:hidden"> Start point</span></button>
     <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <GuessMap @pin="pin = $event" :region="ch.settings.region" :movement="ch.settings.movement" @guess="ch.submitGuess" />
+    <GuessMap @pin="pin = $event" :region="ch.settings.region" :movement="ch.settings.movement" @guess="ch.submitGuess">
+      <template v-if="clock" #clock>
+        <span v-if="clock.freeLook" class="text-brand">👀 Free look {{ clock.text }}</span>
+        <span v-else :class="{ 'text-urgent': clock.urgent }">⏱ {{ clock.text }}</span>
+        <PointsLeft
+          v-if="speedCounts(ch.settings) && ch.myResult?.roundStartedAt"
+          inline
+          :settings="ch.settings"
+          :started-at="ch.myResult.roundStartedAt"
+          :clock="ch.serverNow"
+        />
+      </template>
+    </GuessMap>
     <p
       v-if="ch.error"
       class="absolute top-16 left-1/2 z-3 -translate-x-1/2 rounded-[10px] bg-[#fee2e2] px-4 py-2 font-semibold text-urgent"

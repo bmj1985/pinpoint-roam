@@ -78,6 +78,8 @@ test.describe('"How scoring works"', () => {
     await open(page)
     await expect(dialog(page).getByRole('button', { name: 'Accuracy only' })).toHaveAttribute('aria-pressed', 'true')
     await expect(dialog(page).getByText("Time doesn't affect your points.")).toBeVisible()
+    // Anything within about 200 m rounds to 5,000, so that's what the table says.
+    await expect(dialog(page).getByRole('row', { name: 'Spot on (within about 200 m) 5,000' })).toBeVisible()
     await expect(dialog(page).getByText('= Distance', { exact: true })).toBeVisible()
     await dialog(page).getByRole('button', { name: 'Speed counts' }).click()
     await expect(dialog(page).getByText("Time doesn't affect your points.")).toBeHidden()

@@ -70,7 +70,7 @@ const example = computed(() =>
       <table class="mt-1 w-full text-[0.9rem]">
         <tbody>
           <tr v-for="km in DISTANCES" :key="km">
-            <td :class="ui.td">{{ km ? `${km.toLocaleString()} km away` : 'Spot on (within 25 m)' }}</td>
+            <td :class="ui.td">{{ km ? `${km.toLocaleString()} km away` : 'Spot on (within about 200 m)' }}</td>
             <td :class="ui.tdNum">{{ scoreForDistance(km).toLocaleString() }}</td>
           </tr>
         </tbody>

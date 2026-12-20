@@ -16,7 +16,7 @@ test('distance between two points', () => {
   expect(haversineKm({ lat: 0, lng: 179.5 }, { lat: 0, lng: -179.5 })).toBeCloseTo(111.19, 2)
 })
 
-test.each([[0, 5000], [0.025, 5000], [100, 4756], [500, 3894], [1000, 3033], [2000, 1839], [5000, 410], [20000, 0]])(
+test.each([[0, 5000], [0.025, 5000], [0.2, 5000], [0.201, 4999], [100, 4756], [500, 3894], [1000, 3033], [2000, 1839], [5000, 410], [20000, 0]])(
   '%d km away scores %d', (km, points) => expect(scoreForDistance(km)).toBe(points))
 
 describe('speed', () => {

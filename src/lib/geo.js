@@ -80,10 +80,9 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
  * earns roughly a third, and anything near the antipode earns close to zero.
- * Guesses within 25 m are treated as perfect.
+ * Anything within about 200 m rounds to the full 5000.
  */
 export function scoreForDistance(km) {
-  if (km <= 0.025) return MAX_ROUND_SCORE
   return Math.round(MAX_ROUND_SCORE * Math.exp(-km / DISTANCE_SCALE_KM))
 }
 

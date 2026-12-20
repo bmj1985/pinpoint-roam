@@ -194,6 +194,14 @@ watch(compact, () => {
         <span class="inline-block size-3 rounded-sm border border-[#111827]/40 bg-[#111827]/45" aria-hidden="true"></span>
         Not in play
       </div>
+      <!-- The map covers the window here, hiding the round's top bar: keep its clock in view. -->
+      <div
+        v-if="$slots.clock && (compact || full)"
+        data-testid="map-clock"
+        class="absolute top-2 right-2 z-1 flex items-center gap-2 rounded-md bg-white/90 px-2 py-0.5 text-[0.8333rem] font-bold text-ink shadow"
+      >
+        <slot name="clock" />
+      </div>
       <div
         v-if="blocked"
         role="status"

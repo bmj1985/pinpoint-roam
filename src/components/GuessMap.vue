@@ -61,59 +61,40 @@ onMounted(async () => {
 })
 /** Desktop sizes: the corner map, enlarged, or full screen. */
 const size = computed(() => (compact.value ? 'phone' : full.value ? 'full' : expanded.value ? 'large' : 'corner'))
-/** Where the corner map was looking, put back when the map shrinks to the corner again. */
-let cornerView = null
-/** Where the player last left the enlarged or full screen map this round, put back when it grows again. */
-let bigView = null
-/** The zoom last picked to fit the world, to tell whether the player has zoomed since. */
-let fittedZoom = null
+/** The zoom the game last picked by itself. Once the player zooms away from it, their view is kept at every size. */
+let autoZoom = null
+/** The corner map's starting zoom: the whole world. */
+let cornerZoom = null
 /** True for a moment after the size changes, while the map grows to its new width. */
 let fitting = false
 let fittingTimer
 let resizeWatch
 
-const viewOf = (map) => ({ zoom: map.getZoom(), center: map.getCenter() })
-function show(map, { zoom, center }) {
-  map.setZoom(zoom)
-  map.setCenter(center)
-}
-
 /** Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it spans the map once, instead of repeating side by side. */
 function fitWorld() {
   const map = session?.map
   if (!fitting || !map || !el.value?.clientWidth) return
-  fittedZoom = Math.max(cornerView?.zoom ?? 1, Math.log2(el.value.clientWidth / 256))
-  map.setZoom(fittedZoom)
+  autoZoom = Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256))
+  map.setZoom(autoZoom)
 }
 
-const big = (s) => s === 'large' || s === 'full'
-
-watch(size, (now, before) => {
+watch(size, (now) => {
   const map = session?.map
   if (!map) return
-  const zoomed = map.getZoom() !== fittedZoom
-  if (big(now)) {
-    if (big(before)) {
-      // Enlarged to full screen or back: keep a zoom the player chose.
-      if (zoomed) return
-    } else {
-      cornerView = viewOf(map)
-      if (bigView) {
-        // Growing again this round: go back to where the player left it.
-        map.setCenter(bigView.center)
-        if (bigView.zoomed) return map.setZoom(bigView.zoom)
-      }
-    }
+  cornerZoom ??= map.getZoom()
+  autoZoom ??= cornerZoom
+  fitting = false
+  // The player zoomed in or out themselves: leave the view where they put it.
+  if (map.getZoom() !== autoZoom) return
+  if (now === 'large' || now === 'full') {
     // The enlarged map grows over a short animation; keep fitting until it settles.
     fitting = true
     clearTimeout(fittingTimer)
     fittingTimer = setTimeout(() => (fitting = false), 400)
     fitWorld()
   } else {
-    fitting = false
-    if (big(before)) bigView = { ...viewOf(map), zoomed }
-    if (cornerView) show(map, cornerView)
-    cornerView = null
+    autoZoom = cornerZoom
+    map.setZoom(cornerZoom)
   }
 })
 

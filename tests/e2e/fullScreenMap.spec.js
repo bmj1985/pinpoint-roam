@@ -83,11 +83,12 @@ test.describe('the desktop guess map can go full screen', () => {
     expect(await page.evaluate(() => window.testMaps.zoom)).toBe(1)
   })
 
-  test('the enlarged map remembers where you zoomed after a shrink', async ({ page }) => {
+  test('a view you zoomed to stays put when the map shrinks to the corner and grows again', async ({ page }) => {
     await enlargeAndSettle(page)
     await page.evaluate(() => { window.testMap.setZoom(5); window.testMap.setCenter({ lat: 48, lng: 2 }) })
     await button(page, '↘ Shrink').click()
-    expect(await view(page)).toEqual({ zoom: 1, center: { lat: 20, lng: 0 } })
+    await page.waitForTimeout(500)
+    expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })
     await page.getByTitle('Click to enlarge the map').click()
     await page.waitForTimeout(500)
     expect(await view(page)).toEqual({ zoom: 5, center: { lat: 48, lng: 2 } })

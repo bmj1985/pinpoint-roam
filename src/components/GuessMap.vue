@@ -61,25 +61,49 @@ onMounted(async () => {
 })
 /** Desktop sizes: the corner map, enlarged, or full screen. */
 const size = computed(() => (compact.value ? 'phone' : full.value ? 'full' : expanded.value ? 'large' : 'corner'))
-/** The corner map's zoom, put back when the map shrinks to the corner again. */
-let cornerZoom = null
+/** Where the corner map was looking, put back when the map shrinks to the corner again. */
+let cornerView = null
+/** Where the player last left the enlarged or full screen map this round, put back when it grows again. */
+let bigView = null
+/** The zoom last picked to fit the world, to tell whether the player has zoomed since. */
+let fittedZoom = null
 /** True for a moment after the size changes, while the map grows to its new width. */
 let fitting = false
 let fittingTimer
 let resizeWatch
 
+const viewOf = (map) => ({ zoom: map.getZoom(), center: map.getCenter() })
+function show(map, { zoom, center }) {
+  map.setZoom(zoom)
+  map.setCenter(center)
+}
+
 /** Google draws the world 256 × 2^zoom pixels wide: pick the zoom where it spans the map once, instead of repeating side by side. */
 function fitWorld() {
   const map = session?.map
   if (!fitting || !map || !el.value?.clientWidth) return
-  map.setZoom(Math.max(cornerZoom, Math.log2(el.value.clientWidth / 256)))
+  fittedZoom = Math.max(cornerView?.zoom ?? 1, Math.log2(el.value.clientWidth / 256))
+  map.setZoom(fittedZoom)
 }
+
+const big = (s) => s === 'large' || s === 'full'
 
 watch(size, (now, before) => {
   const map = session?.map
   if (!map) return
-  if (before === 'corner') cornerZoom = map.getZoom()
-  if (now === 'large' || now === 'full') {
+  const zoomed = map.getZoom() !== fittedZoom
+  if (big(now)) {
+    if (big(before)) {
+      // Enlarged to full screen or back: keep a zoom the player chose.
+      if (zoomed) return
+    } else {
+      cornerView = viewOf(map)
+      if (bigView) {
+        // Growing again this round: go back to where the player left it.
+        map.setCenter(bigView.center)
+        if (bigView.zoomed) return map.setZoom(bigView.zoom)
+      }
+    }
     // The enlarged map grows over a short animation; keep fitting until it settles.
     fitting = true
     clearTimeout(fittingTimer)
@@ -87,8 +111,9 @@ watch(size, (now, before) => {
     fitWorld()
   } else {
     fitting = false
-    if (cornerZoom != null) map.setZoom(cornerZoom)
-    cornerZoom = null
+    if (big(before)) bigView = { ...viewOf(map), zoomed }
+    if (cornerView) show(map, cornerView)
+    cornerView = null
   }
 })
 

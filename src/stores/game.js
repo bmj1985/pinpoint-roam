@@ -74,39 +74,48 @@ export const useGameStore = defineStore('game', () => {
     nextLocationPromise.catch(() => {}) // surfaced when awaited
   }
 
-  /** Finds a place and starts the round. False if that failed, or the player left meanwhile. */
-  async function beginRound() {
-    const game = rounds.value
+  // Counts up with every search, and when the player leaves, so a search that ends after that is dropped.
+  let looking = 0
+
+  /** Finds the next place to play. Null if that failed (`error` says why), or the player left or started over meanwhile. */
+  async function locate({ region, movement }) {
+    const turn = ++looking
     loading.value = true
     error.value = ''
     try {
-      const location = await (nextLocationPromise ?? findRandomPanorama(settings.value.region, settings.value.movement))
-      if (rounds.value !== game) return false
-      nextLocationPromise = null
-      rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
-      currentIndex.value = rounds.value.length - 1
-      phase.value = 'playing'
-      save()
-      return true
+      const location = await (nextLocationPromise ?? findRandomPanorama(region, movement))
+      return turn === looking ? location : null
     } catch (e) {
-      if (rounds.value !== game) return false
-      nextLocationPromise = null
-      error.value = e.message
-      return false
+      if (turn === looking) error.value = e.message
+      return null
     } finally {
-      loading.value = false
+      if (turn === looking) {
+        nextLocationPromise = null
+        loading.value = false
+      }
     }
   }
 
+  /** Starts a round at a place. */
+  function beginRound(location) {
+    rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
+    currentIndex.value = rounds.value.length - 1
+    phase.value = 'playing'
+    save()
+  }
+
+  /** Starts a new game. Until its first place is found, whatever was on screen (the menu, or a finished game) stays. */
   async function startGame(options = {}) {
-    settings.value = { ...settings.value, ...options, scoring: SCORING_VERSION }
+    const wanted = { ...settings.value, ...options, scoring: SCORING_VERSION }
+    nextLocationPromise = null
+    const location = await locate(wanted)
+    if (!location) return
+    settings.value = wanted
     code.value = randomCode()
     record = null
     rounds.value = []
-    currentIndex.value = 0
-    nextLocationPromise = null
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
-    if (!(await beginRound())) return
+    beginRound(location)
     countGame(settings.value)
     record = recordGame(settings.value)
     save()
@@ -135,8 +144,12 @@ export const useGameStore = defineStore('game', () => {
       finishGame()
       return
     }
-    await beginRound()
+    const location = await locate(settings.value)
+    if (location) beginRound(location)
   }
+
+  /** After a place couldn't be found: looks again, for the next round or for the new game that was asked for. */
+  const tryAgain = () => (phase.value === 'result' ? nextRound() : startGame())
 
   function finishGame() {
     phase.value = 'summary'
@@ -157,11 +170,13 @@ export const useGameStore = defineStore('game', () => {
     currentIndex.value = 0
     error.value = ''
     nextLocationPromise = null
+    looking++
+    loading.value = false
   }
 
   return {
     phase, code, settings, rounds, currentIndex, loading, error,
     currentRound, totalScore, maxScore, isLastRound, bestScore,
-    startGame, resumeGame, submitGuess, nextRound, reset,
+    startGame, resumeGame, submitGuess, nextRound, tryAgain, reset,
   }
 })

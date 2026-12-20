@@ -83,6 +83,32 @@ describe("when a place can't be found", () => {
     await game.nextRound()
     expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, error: '' })
   })
+  test('"Try again" carries on with the same game', async () => {
+    await game.startGame({ rounds: 3 })
+    findRandomPanorama.mockRejectedValue(new Error('No luck'))
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    expect(game).toMatchObject({ phase: 'result', error: 'No luck', totalScore: 5000 })
+    expect(saved()).toHaveLength(1)
+    findRandomPanorama.mockImplementation(async () => ({ ...COLUMBUS }))
+    await game.tryAgain()
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, error: '', totalScore: 5000 })
+  })
+  test('a "Play again" that fails keeps the finished game on screen until trying again works', async () => {
+    await game.startGame({ rounds: 1, region: 'usa' })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    const finished = game.code
+    findRandomPanorama.mockRejectedValue(new Error('No luck'))
+    await game.startGame()
+    expect(game).toMatchObject({ phase: 'summary', error: 'No luck', totalScore: 5000, code: finished, loading: false })
+    expect(game.rounds).toHaveLength(1)
+    findRandomPanorama.mockImplementation(async () => ({ ...COLUMBUS }))
+    await game.tryAgain()
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 0, error: '', totalScore: 0, settings: { rounds: 1, region: 'usa' } })
+    expect(game.code).not.toBe(finished)
+    expect(countGame).toHaveBeenCalledTimes(2)
+  })
   test('leaving while it looks leaves no game behind', async () => {
     let found
     findRandomPanorama.mockReturnValue(new Promise((r) => (found = r)))

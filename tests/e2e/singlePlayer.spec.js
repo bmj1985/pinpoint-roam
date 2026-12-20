@@ -117,6 +117,59 @@ test('"Play again" starts a new game with its own code', async ({ page }) => {
   await expect(page.getByText('Round 1 / 3')).toBeVisible()
 })
 
+test.describe("when the next place can't be found", () => {
+  const noPhotos = (page, none) => page.evaluate((none) => (window.testMaps.noPhotos = none), none)
+  const sorry = (page) => page.getByText('Could not find a Street View location. Please try again.')
+
+  test('"Try again" carries on with the same game once places can be found', async ({ page }) => {
+    await startGame(page)
+    await noPhotos(page, true)
+    await guess(page)
+    const scored = await total(page)
+    await button(page, 'Next round').click()
+    await expect(sorry(page)).toBeVisible()
+    await button(page, 'Try again').click()
+    await expect(sorry(page)).toBeVisible() // still nothing: the game is still there
+    expect(await savedGames(page)).toHaveLength(1)
+    await noPhotos(page, false)
+    await button(page, 'Try again').click()
+    await expect(page.getByText('Round 2 / 3')).toBeVisible()
+    await expect(page.getByText(`Score ${scored}`)).toBeVisible()
+  })
+
+  test('"Back to menu" asks first, because it ends the game', async ({ page }) => {
+    await startGame(page)
+    await noPhotos(page, true)
+    await guess(page)
+    await button(page, 'Next round').click()
+    await expect(sorry(page)).toBeVisible()
+    page.once('dialog', (d) => d.dismiss())
+    await button(page, 'Back to menu').click()
+    await expect(sorry(page)).toBeVisible()
+    expect(await savedGames(page)).toHaveLength(1)
+    page.once('dialog', (d) => d.accept())
+    await button(page, 'Back to menu').click()
+    await onStartScreen(page)
+    expect(await savedGames(page)).toEqual([])
+  })
+
+  test('after "Play again", the finished game stays put and "Try again" starts the new one', async ({ page }) => {
+    await startGame(page)
+    for (let i = 0; i < 3; i++) {
+      await guess(page)
+      await page.getByRole('button', { name: /Next round|See summary/ }).click()
+    }
+    const score = await page.getByText(/[\d,]+ \/ 15,000/).innerText()
+    await noPhotos(page, true)
+    await button(page, 'Play again').click()
+    await expect(sorry(page)).toBeVisible()
+    await expect(page.getByText(score)).toBeVisible()
+    await noPhotos(page, false)
+    await button(page, 'Try again').click()
+    await expect(page.getByText('Round 1 / 3')).toBeVisible()
+  })
+})
+
 test('Back asks before leaving a game; leaving deletes it', async ({ page }) => {
   await startGame(page)
   const address = page.url()

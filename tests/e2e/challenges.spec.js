@@ -297,6 +297,11 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
+  test('names show the last name\'s initial, so players with the same first name differ', async ({ page }) => {
+    await page.goto('/c/LNG22')
+    await expect(page.getByRole('row').locator('.truncate')).toHaveText(['lukedjohnson7', 'Test P.', 'Seth', 'Chris'])
+  })
+
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')

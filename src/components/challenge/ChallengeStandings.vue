@@ -16,7 +16,7 @@ import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
-import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking, totalKm } from '../../lib/roundRankings'
+import { finalMapPins, finalRanking, mapPadding, medianKm, ordinal, roundRanking } from '../../lib/roundRankings'
 
 const ch = useChallengeStore()
 const el = ref(null)
@@ -222,7 +222,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           </td>
           <template v-if="showsFinal">
             <td data-testid="distance" :class="[ui.muted, ui.small, 'py-1 pr-2 pl-1 text-right whitespace-nowrap']">
-              {{ formatDistance(totalKm(p)) }}
+              {{ formatDistance(medianKm(p)) }}
             </td>
             <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
           </template>
@@ -242,7 +242,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         </tr>
       </table>
       <p v-if="ch.standings.length" :class="[ui.muted, ui.small, '-mt-3 mb-3']">
-        {{ showsFinal ? 'Distance is the total over all rounds.' : 'Final place in brackets.' }}
+        {{ showsFinal ? "Distance is each player's median miss." : 'Final place in brackets.' }}
       </p>
       <p v-if="!ch.standings.length" :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
 

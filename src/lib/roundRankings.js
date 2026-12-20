@@ -23,6 +23,14 @@ const roundKm = (round) => (round && !round.timedOut && round.distanceKm != null
 /** How far off a player was over the whole challenge, for splitting equal totals. */
 export const totalKm = (player) => (player.rounds ?? []).reduce((sum, r) => sum + roundKm(r), 0)
 
+/** A player's typical miss: the middle distance of their rounds, which one disaster doesn't skew. Shown on Final. */
+export function medianKm(player) {
+  const kms = (player.rounds ?? []).map(roundKm).sort((a, b) => a - b)
+  if (!kms.length) return 0
+  const mid = kms.length >> 1
+  return kms.length % 2 ? kms[mid] : (kms[mid - 1] + kms[mid]) / 2
+}
+
 /** Higher score first, and on the same score the shorter distance: the tiebreaker. */
 const better = (a, b) => b.score - a.score || a.km - b.km
 

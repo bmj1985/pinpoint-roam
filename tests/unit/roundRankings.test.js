@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { finalRanking, hasFinished, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
+import { finalRanking, hasFinished, medianKm, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
 
 // Standings come from the challenge store: finished players, best total first.
 const player = (id, total, rounds) => ({ id, name: id, total, rounds })
@@ -82,5 +82,18 @@ describe('round ranking', () => {
   test('nobody scoring in a round still has no winner', () => {
     const zeros = [player('A', 0, [{ score: 0 }]), player('B', 0, [{ timedOut: true, score: 0 }])]
     expect(roundRanking(zeros, 0).map((p) => p.winner)).toEqual([false, false])
+  })
+})
+
+describe('median miss, shown on Final', () => {
+  const km = (...d) => player('P', 0, d.map((distanceKm) => (distanceKm == null ? { timedOut: true, score: 0 } : { score: 1, distanceKm })))
+  test('the middle distance of an odd number of rounds: one disaster does not move it', () => {
+    expect(medianKm(km(100, 15324, 400, 300, 200))).toBe(300)
+  })
+  test('halfway between the middle two of an even number', () => {
+    expect(medianKm(km(100, 300, 200, 9000))).toBe(250)
+  })
+  test('a round with no guess counts as half way round the world', () => {
+    expect(medianKm(km(null, null, 100))).toBeCloseTo(Math.PI * 6371, 0)
   })
 })

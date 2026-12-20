@@ -250,15 +250,22 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <summary class="cursor-pointer">Share this challenge</summary>
         <ShareBox />
       </details>
-      <!-- On a phone it's pinned near the bottom of the screen, with the list scrolling above it: up off the edge, clear of the browser's toolbar and the home bar. -->
+      <!--
+        On a phone it sits a third of the way down the room left below the list
+        (the spacers share it 1:2, the first one making up for the bar's own
+        padding). With a long list there's no room left: it's pinned to the
+        bottom, off the edge and clear of the browser's toolbar and the home bar.
+      -->
+      <div v-if="!withMap" class="flex-[1_1_16px]"></div>
       <div
         :class="[
           ui.row,
-          withMap ? 'mt-4' : 'sticky bottom-0 mt-auto bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
+          withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
         ]"
       >
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
+      <div v-if="!withMap" class="flex-[2_1_0px]"></div>
     </section>
   </div>
 </template>

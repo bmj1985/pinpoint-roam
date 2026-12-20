@@ -391,13 +391,16 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
-  test('on a phone Back to menu is pinned to the bottom of the screen', async ({ page }) => {
+  test('on a phone Back to menu sits a third of the way down the room below the list', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/c/LNG22')
     const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
-    // Up off the edge, clear of the browser's toolbar and the home bar: about 56px.
-    expect(844 - (back.y + back.height)).toBeGreaterThanOrEqual(50)
-    expect(844 - (back.y + back.height)).toBeLessThanOrEqual(64)
+    // A third of the way down the room between Share this challenge and the screen's bottom.
+    const share = await page.getByText('Share this challenge').boundingBox()
+    const above = back.y - (share.y + share.height)
+    const below = 844 - (back.y + back.height)
+    expect(Math.abs(below - 2 * above)).toBeLessThanOrEqual(4)
+    expect(above).toBeGreaterThan(40)
   })
 
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {

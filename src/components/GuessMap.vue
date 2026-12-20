@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { addMarker, COLORS } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
-import { flashCountry, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
+import { flashCountry, greyAtClick, greyAtMapClick, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
 import { MOVE } from '../lib/movement'
 import { ui } from '../lib/ui'
 
@@ -19,7 +19,7 @@ const guess = ref(null)
 /** The grey country last clicked, named for a moment: pins can't go there. */
 const blocked = ref('')
 let blockedTimer
-let greyShapes = []
+let shading = null
 let marker
 let session
 
@@ -32,21 +32,7 @@ function sayBlocked(name) {
 onMounted(async () => {
   session = await takeMap(el.value)
   const { map } = session
-  shadeUnplayableCountries(map, props, () => session.active)
-    .then((shapes) => (greyShapes = shapes))
-    .catch(() => {})
-  session.listen('click', async (e) => {
-    const point = { lat: e.latLng.lat(), lng: e.latLng.lng() }
-    // Grey countries are never answers, so a pin can't go there. Off every
-    // outline (sea, or a coast the simple outlines miss) is fine; so is
-    // anywhere, if the outlines fail to load.
-    const grey = await greyCountryAt(point, props).catch(() => null)
-    if (!session.active) return
-    if (grey) {
-      flashCountry(map, greyShapes, grey)
-      sayBlocked(grey)
-      return
-    }
+  async function place(point) {
     blocked.value = ''
     guess.value = point
     emit('pin', guess.value)
@@ -55,6 +41,38 @@ onMounted(async () => {
     } else {
       marker = session.keep(await addMarker(map, guess.value, { color: COLORS.guess, title: 'Your guess' }))
     }
+  }
+  const block = (name) => {
+    flashCountry(map, shading, name)
+    sayBlocked(name)
+  }
+  shadeUnplayableCountries(map, props, () => session.active)
+    .then((s) => {
+      shading = s && session.keep(s)
+      // With Google's own borders, a click on the grey goes to the country
+      // layer, not the map: it may still place a pin, close to an in-play country.
+      if (!shading?.layer) return
+      const listener = shading.layer.addListener('click', async (e) => {
+        const grey = await greyAtClick(shading, e).catch(() => null)
+        if (!session.active) return
+        if (grey) block(grey)
+        else place({ lat: e.latLng.lat(), lng: e.latLng.lng() })
+      })
+      session.keep({ setMap: () => listener.remove() })
+    })
+    .catch(() => {})
+  session.listen('click', async (e) => {
+    const point = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+    // Grey countries are never answers, so a pin can't go there. Off every
+    // outline (sea, or a coast the simple outlines miss) is fine; so is
+    // anywhere, if the outlines fail to load. On Google's own borders every
+    // country's clicks go to its layer, so a click here is in no Google
+    // country (sea, or a disputed area like Western Sahara's coast).
+    const check = shading?.layer ? greyAtMapClick(shading, point) : greyCountryAt(point, props)
+    const grey = await check.catch(() => null)
+    if (!session.active) return
+    if (grey) block(grey)
+    else place(point)
   })
 })
 /** Desktop sizes: the corner map, enlarged, or full screen. */

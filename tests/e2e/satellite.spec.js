@@ -170,11 +170,11 @@ test.describe('a long leaderboard on a small phone', () => {
     await page.goto('/c/LNG22')
     await expect(page.getByRole('row')).toHaveCount(15)
     await expect(page.getByRole('group', { name: 'Map type' })).toHaveCount(0)
-    // A long list starts right under the Leaderboard / Map switch.
+    // A long list starts under the Leaderboard / Map switch, with the same room as a short one.
     const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
     const name = await page.getByText('Lots of players').boundingBox()
     expect(toggle.y).toBeLessThanOrEqual(16)
-    expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(24)
+    expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(40)
     // Back to menu stays pinned at the bottom while the list scrolls above it.
     await expect(button(page, 'Back to menu')).toBeInViewport({ ratio: 1 })
     const pinned = await button(page, 'Back to menu').boundingBox()

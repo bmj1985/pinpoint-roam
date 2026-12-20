@@ -180,14 +180,12 @@ watch(() => [shownRound.value, ch.standings.length], draw)
           : 'relative mx-auto flex h-full w-full max-w-[460px] flex-col overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
-      <!-- A short list comes down from the top, switch and all, as far as the button sits below it (see below). -->
-      <div v-if="!withMap" class="flex-[1_1_16px]"></div>
-      <!-- On a phone the info button sits beside the Leaderboard / Map switch. -->
+      <!-- On a phone the info button sits beside the Leaderboard / Map switch, which stays where the Map view has it. -->
       <div
         :class="
           withMap
             ? 'contents'
-            : 'relative mb-5 min-h-9 [&>button]:top-0.5 [&>button]:right-0'
+            : 'relative mb-8 min-h-9 [&>button]:top-0.5 [&>button]:right-0'
         "
       >
         <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
@@ -262,10 +260,10 @@ watch(() => [shownRound.value, ch.standings.length], draw)
         <ShareBox />
       </details>
       <!--
-        On a phone the room a short list leaves is shared 1:1:2 above the list,
-        above the button and below it, so the button sits a third of the way
-        down the room below the list (the spacers' starting sizes make up for
-        the switch's margin and the bar's own padding). With a long list there's no room left: it's pinned to the
+        On a phone the room a short list leaves is shared 1:2 above the button
+        and below it, so the button sits a third of the way down the room
+        below the list (the first spacer's starting size makes up for the
+        bar's own padding). With a long list there's no room left: it's pinned to the
         bottom, off the edge and clear of the browser's toolbar and the home bar.
       -->
       <div v-if="!withMap" class="flex-[1_1_16px]"></div>

@@ -195,7 +195,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       <div>
         <h3 class="font-semibold">Average score per round</h3>
         <p :class="[ui.muted, ui.small]">
-          The 10 players with the most challenge rounds on each come first. Speed and accuracy games are mixed together here.
+          The 10 players with the most challenge rounds on each come first, without their names. Player 1 has played the most rounds overall. Speed and accuracy games are mixed together here.
         </p>
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">

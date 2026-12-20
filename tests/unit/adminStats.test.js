@@ -135,7 +135,21 @@ test('average score per player on each device, most rounds first, up to 10 each'
   const wide = devices.scores.find((d) => d.label === 'Desktop or tablet')
   expect(phone).toMatchObject({ players: 12, rounds: 13, average: Math.round((7000 + 1100) / 13) })
   expect(phone.top).toHaveLength(10)
-  expect(phone.top[0]).toEqual({ id: 'ana', name: 'Ana', rounds: 2, average: 3500 })
+  expect(phone.top[0]).toEqual({ id: 'ana', name: 'Player 2', rounds: 2, average: 3500 })
   expect(wide).toMatchObject({ players: 2, rounds: 5, average: 3000 })
-  expect(wide.top.map((p) => [p.name, p.rounds, p.average])).toEqual([['Ben', 3, 2000], ['Cat', 2, 4500]])
+  expect(wide.top.map((p) => [p.name, p.rounds, p.average])).toEqual([['Player 1', 3, 2000], ['Player 2', 2, 4500]].map(([n, r, a], i) => [i ? 'Player 3' : n, r, a]))
+  expect(JSON.stringify(devices.scores)).not.toMatch(/Ana|Ben|Cat/)
+})
+
+test('a player keeps one anonymous name across both devices', () => {
+  const { devices } = deviceStats({
+    ana: { ...play('Ana', 'phone', [3000]) },
+    ben: play('Ben', 'wide', [1000, 2000]),
+  })
+  const both = summarise({
+    A: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results: { ana: play('Ana', 'phone', [3000]) } },
+    B: { createdAt: ago(1), closesAt: NOW + DAY, settings: { region: 'world', rounds: 3 }, results: { ana: play('Ana', 'wide', [1000, 2000]) } },
+  }, {}, {}, 7, NOW).devices.scores
+  expect(both.map((d) => d.top.map((p) => p.name))).toEqual([['Player 1'], ['Player 1']])
+  expect(devices.scores.map((d) => d.top.map((p) => p.name))).toEqual([['Player 2'], ['Player 1']])
 })

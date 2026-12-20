@@ -50,12 +50,16 @@ function zoneRows(counts) {
  * with the most rounds on it. Only challenge plays that saved their device count.
  */
 function deviceScores(games) {
+  // Names are left out: "Player 1" has played the most rounds, and keeps that name on both devices.
+  const totals = new Map()
+  for (const g of games) if (g.played) totals.set(g.id, (totals.get(g.id) ?? 0) + g.played)
+  const order = [...totals].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).map(([id]) => id)
+  const anonymous = new Map(order.map((id, i) => [id, `Player ${i + 1}`]))
   return DEVICES.map(([device, label]) => {
     const on = games.filter((g) => g.device === device && g.played)
     const byPlayer = new Map()
     for (const g of on) {
-      const p = byPlayer.get(g.id) ?? { id: g.id, name: g.name, at: 0, rounds: 0, points: 0 }
-      if (g.at >= p.at) Object.assign(p, { name: g.name, at: g.at })
+      const p = byPlayer.get(g.id) ?? { id: g.id, name: anonymous.get(g.id), rounds: 0, points: 0 }
       p.rounds += g.played
       p.points += g.points
       byPlayer.set(g.id, p)

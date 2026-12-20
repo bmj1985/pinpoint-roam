@@ -48,6 +48,17 @@ describe('one Google map for the whole visit', () => {
     expect(two.map).toMatchObject({ zoom: 1, center: { lat: 20, lng: 0 } })
     expect(window.testMaps.animated).toEqual([])
   })
+  test("each screen starts as a map: Street View closed, the next screen's figure and map type", async () => {
+    const one = await shared.takeMap(box(), { streetViewControl: true, mapTypeId: 'hybrid' })
+    const seen = vi.fn()
+    one.watchStreetView(seen)
+    one.map.getStreetView().setVisible(true)
+    expect(seen).toHaveBeenLastCalledWith(true)
+    const two = await shared.takeMap(box())
+    expect(two.map.getStreetView().getVisible()).toBe(false)
+    expect(two.map).toMatchObject({ streetViewControl: false, mapTypeId: 'roadmap' })
+    expect(seen).toHaveBeenCalledTimes(1) // the old screen hears nothing more
+  })
   test('is parked, hidden, between screens', async () => {
     const screen = box()
     const session = await shared.takeMap(screen)

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
-import { addMarker, addGuessLine, fitTo, cardClearance, COLORS } from '../../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, cardClearance, COLORS, explore } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
 import { formatDistance, hasSum, maxRoundScore } from '../../lib/geo'
 import ScoringInfo from '../ScoringInfo.vue'
@@ -11,13 +11,17 @@ import { ui } from '../../lib/ui'
 const ch = useChallengeStore()
 const el = ref(null)
 const card = ref(null)
+/** Whether Street View is open over the map: the card and buttons step aside. */
+const exploring = ref(false)
 let session
 const index = ch.myRounds.length - 1
 const round = computed(() => ch.myRounds[index])
 
 onMounted(async () => {
   const loc = ch.locations[index]
-  session = await takeMap(el.value, { draggableCursor: null })
+  // Top left: the Exit button has the top right.
+  session = await takeMap(el.value, explore('LEFT_TOP'))
+  session.watchStreetView((open) => (exploring.value = open))
   const { map, keep } = session
   const answer = { lat: loc.lat, lng: loc.lng }
   keep(await addMarker(map, answer, { color: COLORS.answer, title: 'Actual location' }))
@@ -40,8 +44,8 @@ function exitGame() {
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <button :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
-    <section ref="card" :class="ui.resultPanel">
+    <button v-show="!exploring" :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
+    <section v-show="!exploring" ref="card" :class="ui.resultPanel">
       <ScoringInfo :settings="ch.settings" family />
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(ch.settings)) * 100 + '%' }"></div></div>

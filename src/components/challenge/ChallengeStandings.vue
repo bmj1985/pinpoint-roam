@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useChallengeStore } from '../../stores/challenge'
-import { addMarker, addGuessLine, fitTo, COLORS } from '../../lib/mapHelpers'
+import { addMarker, addGuessLine, fitTo, COLORS, explore } from '../../lib/mapHelpers'
 import { takeMap } from '../../lib/sharedMap'
 import { formatDistance, hasSum } from '../../lib/geo'
 import { formatCountdown } from '../../lib/time'
@@ -18,6 +18,8 @@ import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '.
 const ch = useChallengeStore()
 const el = ref(null)
 const card = ref(null)
+/** Whether Street View is open over the map: the card and buttons step aside. */
+const exploring = ref(false)
 const mapType = ref(null)
 let session
 const getMap = () => (session?.active ? session.map : null)
@@ -94,7 +96,9 @@ async function draw() {
 }
 
 onMounted(async () => {
-  session = await takeMap(el.value, { draggableCursor: null })
+  // Top right, with the Map / Satellite switch to its left.
+  session = await takeMap(el.value, explore('RIGHT_TOP'))
+  session.watchStreetView((open) => (exploring.value = open))
   map = session.map
   if (session.active) mapType.value?.apply()
   await draw()
@@ -107,8 +111,9 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 <template>
   <div :class="ui.result">
     <div ref="el" :class="ui.resultMap"></div>
-    <MapTypeSwitch ref="mapType" :get-map="getMap" />
+    <MapTypeSwitch v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" />
     <section
+      v-show="!exploring"
       ref="card"
       :class="[ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']"
     >

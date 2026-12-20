@@ -80,16 +80,20 @@ test('round results have no switch', async ({ page }) => {
 test.describe('challenge leaderboard', () => {
   const roundTab = (page, name) => page.getByRole('tab', { name, exact: true })
 
-  test('Satellite stays on while changing tabs, without moving the map by animation', async ({ page }) => {
+  test('opens on Satellite, and the choice stays while changing tabs, without moving the map by animation', async ({ page }) => {
     await page.goto('/c/DNE22')
     await expect(roundTab(page, 'Final')).toBeVisible()
+    await expect(button(page, 'Satellite')).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => mapType(page)).toBe('hybrid')
     await page.evaluate(() => (window.testMaps.animated = []))
-    await button(page, 'Satellite').click()
-    expect(await mapType(page)).toBe('hybrid')
+    await button(page, 'Map').click()
+    expect(await mapType(page)).toBe('roadmap')
     await roundTab(page, 'R1').click()
     await roundTab(page, 'Final').click()
+    expect(await mapType(page)).toBe('roadmap')
+    await expect(button(page, 'Map')).toHaveAttribute('aria-pressed', 'true')
+    await button(page, 'Satellite').click()
     expect(await mapType(page)).toBe('hybrid')
-    await expect(button(page, 'Satellite')).toHaveAttribute('aria-pressed', 'true')
     expect(await animated(page)).toEqual([])
   })
 

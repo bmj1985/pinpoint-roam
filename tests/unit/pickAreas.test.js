@@ -166,4 +166,35 @@ describe('the coverage map in a real region', () => {
     expect(places.length).toBeGreaterThan(50)
     expect(places.every((p) => !p.cells)).toBe(true)
   })
+
+  describe('after a download that failed', () => {
+    /** Like fresh(), but the first request for each file in `failing` fails, as on a bad connection. */
+    async function flaky(failing) {
+      const pickAreas = await fresh(coverage)
+      const real = globalThis.fetch
+      const failed = new Set()
+      vi.stubGlobal('fetch', async (url) => {
+        if (failing.includes(url) && !failed.has(url)) {
+          failed.add(url)
+          throw new TypeError('Failed to fetch')
+        }
+        return real(url)
+      })
+      return pickAreas
+    }
+    test('the outlines are fetched again the next time, instead of staying lost for the whole visit', async () => {
+      const { loadPickArea } = await flaky(['/geo/countries.json'])
+      await expect(loadPickArea('world', 'move')).rejects.toThrow()
+      const { places } = await loadPickArea('world', 'move')
+      expect(places.length).toBeGreaterThan(50)
+    })
+    test('the coverage map is fetched again the next time too', async () => {
+      const { loadPickArea } = await flaky(['/geo/coverage.json'])
+      const first = await loadPickArea('europe', 'move') // this round makes do without it
+      expect(first.places.find((p) => p.name === 'France').cells).toBeUndefined()
+      const second = await loadPickArea('europe', 'move')
+      expect(second.places.find((p) => p.name === 'France').cells).toEqual([[48, 2, 49, 3]])
+      expect(await loadPickArea('europe', 'move')).toBe(second) // and then kept
+    })
+  })
 })

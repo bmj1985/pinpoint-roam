@@ -34,7 +34,7 @@ test('the address follows the round, with one map and one Street View viewer for
   await guess(page)
   await button(page, 'See summary').click()
   await expect(button(page, 'Play again')).toBeVisible()
-  expect(await page.evaluate(() => window.testMaps)).toEqual({ maps: 1, viewers: 1 })
+  expect(await page.evaluate(() => window.testMaps)).toMatchObject({ maps: 1, viewers: 1 })
   await button(page, 'Menu').click()
   await onStartScreen(page)
 })

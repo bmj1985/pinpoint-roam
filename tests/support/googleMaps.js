@@ -52,7 +52,8 @@ class Map extends Listens {
     if (!this.jumping) loads.animatedZooms = (loads.animatedZooms ?? 0) + 1
   }
   panBy = nothing
-  fitBounds = nothing
+  /** Remembers the padding of the last fit, so tests can check the points stay clear of a card. */
+  fitBounds(bounds, padding) { loads.padding = padding }
   constructor(element) {
     super()
     loads.maps++
@@ -105,10 +106,15 @@ class StreetViewService {
   }
 }
 
+/** Markers and lines; the titles of the markers on a map are in testMaps.pins. */
 class Drawn {
-  constructor(options) { Object.assign(this, options) }
+  constructor(options) {
+    Object.assign(this, options)
+    if (this.title) (loads.pins ??= new Set()).add(this)
+  }
   setMap(map) { this.map = map }
 }
+window.testPins = () => [...(loads.pins ?? [])].filter((p) => p.map).map((p) => p.title)
 class PinElement { element = document.createElement('div') }
 class LatLngBounds { extend = nothing }
 

@@ -19,7 +19,9 @@ import { STREET_VIEW_COUNTRIES } from '../src/lib/streetViewCountries.js'
 const root = new URL('../', import.meta.url)
 const OUT = new URL('public/geo/coverage.json', root)
 const CACHE = new URL('.coverage-cache.json', root)
-const AT_ONCE = 8
+const AT_ONCE = 16
+// A request that hangs is given up on after this long, and tried again.
+const TIMEOUT_MS = 15_000
 const dryRun = process.argv.includes('--dry-run')
 const key = process.env.STREET_VIEW_KEY
 if (!dryRun && !key) {
@@ -49,7 +51,7 @@ async function hasPhotos([s, w, n, e]) {
     new URLSearchParams({ location: `${centre.lat},${centre.lng}`, radius, source: 'outdoor', key })
   for (let attempt = 0; ; attempt++) {
     try {
-      const data = await (await fetch(url)).json()
+      const data = await (await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })).json()
       if (data.status === 'OK') {
         return /google/i.test(data.copyright ?? '') && metresBetween(centre, data.location) <= radius * 1.2
       }
@@ -77,12 +79,18 @@ for (const place of places) {
   const gridKey = JSON.stringify(grid)
   const done = cache[place.name]?.grid === gridKey ? cache[place.name] : { grid: gridKey, found: {} }
   const todo = squares.filter((i) => !(i in done.found))
+  cache[place.name] = done
+  if (todo.length) console.log(`${place.name}: checking ${todo.length} of ${squares.length} squares…`)
   for (let i = 0; i < todo.length; i += AT_ONCE) {
     const batch = todo.slice(i, i + AT_ONCE)
     const results = await Promise.all(batch.map((cell) => hasPhotos(cellBox(grid, Math.floor(cell / grid.cols), cell % grid.cols))))
     batch.forEach((cell, j) => (done.found[cell] = results[j] ? 1 : 0))
+    // Saved and reported every 400 squares, so a big country shows it's moving and a stop loses little.
+    if ((i / AT_ONCE) % 25 === 24) {
+      writeFileSync(CACHE, JSON.stringify(cache))
+      console.log(`  ${place.name}: ${i + batch.length} of ${todo.length}`)
+    }
   }
-  cache[place.name] = done
   writeFileSync(CACHE, JSON.stringify(cache))
   const withPhotos = squares.filter((i) => done.found[i])
   countries[place.name] = encodeCells(grid, withPhotos)

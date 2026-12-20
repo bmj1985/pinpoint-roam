@@ -21,13 +21,11 @@ const points = computed(() =>
   Math.round(maxRoundScore(props.settings) * speedShare((now.value - props.startedAt) / 1000, props.settings.timeLimit)),
 )
 
-let frame
-function tick() {
-  now.value = props.clock()
-  frame = requestAnimationFrame(tick)
-}
-onMounted(tick)
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+// Four times a second is as live as a number needs to look; every frame was 60 redraws a second for nothing.
+const UPDATE_MS = 250
+let timer
+onMounted(() => (timer = setInterval(() => (now.value = props.clock()), UPDATE_MS)))
+onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>

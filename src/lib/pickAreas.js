@@ -277,9 +277,10 @@ export async function prepareBorders(area, place, position) {
 
 /**
  * Whether a point is inside a place: by the exact borders, where its tile has
- * been fetched (see prepareBorders), else by the rough outline.
+ * been fetched (see prepareBorders), else by the rough outline. Stricter than
+ * belongsTo, which also takes a coast just off every outline.
  */
-function within(area, place, position) {
+export function within(area, place, position) {
   const borders = area.borders
   const tile = borders?.has(place.name) && borders.tiles.get(tileKey(position, borders.tile))
   if (!tile) return contains(place, position)

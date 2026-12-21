@@ -1,4 +1,4 @@
-import { expect, guess, startGame, test } from '../support/game.js'
+import { expect, guess, openNewChallenge, startGame, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const notice = (page) => page.getByRole('status').filter({ hasText: 'used up' })
@@ -17,6 +17,7 @@ test.describe('with the day\'s 300 map loads used up', () => {
   test('a challenge can still be made for later, but not started', async ({ page }) => {
     await page.goto('/')
     await expect(notice(page)).toContainText('You can still start a challenge for later')
+    await openNewChallenge(page)
     await expect(button(page, 'Create challenge')).toBeEnabled()
     await page.goto('/c/NEW22')
     await expect(notice(page)).toBeVisible()

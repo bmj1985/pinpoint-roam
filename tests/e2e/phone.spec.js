@@ -1,4 +1,4 @@
-import { answer, expect, expectFits, startGame, tab, test } from '../support/game.js'
+import { answer, expect, expectFits, newChallenge, openNewChallenge, startGame, tab, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
@@ -29,7 +29,10 @@ for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['smal
 
     test('every other screen fits', async ({ page }) => {
       await page.goto('/challenge')
-      await expect(button(page, 'Create challenge')).toBeVisible()
+      await expect(newChallenge(page)).toBeVisible()
+      await expectFits(page)
+      await openNewChallenge(page)
+      await expect(page.getByLabel('Name')).toBeInViewport() // the form scrolls into view
       await expectFits(page)
       await page.getByRole('button', { name: 'How scoring works' }).click()
       const dialog = page.getByRole('dialog')

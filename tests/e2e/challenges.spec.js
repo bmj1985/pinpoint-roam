@@ -1,4 +1,4 @@
-import { database, expect, expectFits, path, setMinutes, tab, test } from '../support/game.js'
+import { database, expect, expectFits, newChallenge, openNewChallenge, path, setMinutes, tab, test } from '../support/game.js'
 
 const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
 const onChallengeTab = async (page) => {
@@ -116,6 +116,7 @@ test.describe('signed out', () => {
     await expect(page.getByText('Only your name and photo are shared.')).toBeVisible()
     await expect(page.getByText('Your open challenges')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Create challenge' })).toHaveCount(0)
+    await expect(newChallenge(page)).toHaveCount(0)
   })
 })
 
@@ -128,8 +129,33 @@ test('a reload carries on with the round being played in a challenge', async ({ 
   await expect(page.getByText(/⏱ [34]:/)).toBeVisible() // a minute of the five had gone
 })
 
+test('the new challenge form stays closed until its button is pressed, and keeps its choices when closed again', async ({ page }) => {
+  await page.goto('/')
+  const create = page.getByRole('button', { name: 'Create challenge' })
+  await expect(newChallenge(page)).toBeVisible()
+  await expect(newChallenge(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(create).toHaveCount(0)
+  await expect(page.getByLabel('Region')).toHaveCount(0)
+  await expect(page.getByLabel('Challenge code')).toBeVisible()
+
+  await newChallenge(page).click()
+  await expect(newChallenge(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(create).toBeVisible()
+  await page.getByLabel('Name').fill('Friday Night')
+  await page.getByLabel('Rounds').selectOption('10')
+
+  await newChallenge(page).click()
+  await expect(newChallenge(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(create).toHaveCount(0)
+
+  await newChallenge(page).press('Enter')
+  await expect(page.getByLabel('Name')).toHaveValue('Friday Night')
+  await expect(page.getByLabel('Rounds')).toHaveValue('10')
+})
+
 test('creating a named challenge gives it its own address and link', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await page.getByLabel('Name').fill('Friday  Night ')
   await page.getByRole('button', { name: 'Create challenge' }).click()
   await expect(page.getByText('Challenge ready!')).toBeVisible()
@@ -145,6 +171,7 @@ test('creating a named challenge gives it its own address and link', async ({ pa
 
 test('"Open for" offers only times long enough to play every round', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   const openFor = page.getByLabel('Open for')
   const choices = (texts) => expect(openFor.locator('option')).toHaveText(texts)
   await choices(['1 hour', '3 hours', '6 hours', '12 hours', '24 hours', 'Custom…'])
@@ -163,6 +190,7 @@ test('"Open for" offers only times long enough to play every round', async ({ pa
 
 test('10 rounds of 180 minutes can only be open for days', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await page.getByLabel('Rounds').selectOption('10')
   await setMinutes(page, 180)
   await expect(page.getByLabel('Open for').locator('option')).toHaveText(['Custom…'])
@@ -171,12 +199,14 @@ test('10 rounds of 180 minutes can only be open for days', async ({ page }) => {
 
 test('a new challenge starts at 5 minutes a round', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await expect(page.getByRole('checkbox', { name: 'No limit' })).not.toBeChecked()
   await expect(page.getByRole('spinbutton', { name: 'Minutes per round' })).toHaveValue('5')
 })
 
 test('"Open for" says how long a challenge must stay open', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await setMinutes(page, 90)
   await expect(page.getByText('Open for at least 7 h 30 min, so everyone can play every round.')).toBeVisible()
   await expect(page.getByLabel('Open for').locator('option')).toHaveText(['12 hours', '24 hours', 'Custom…'])

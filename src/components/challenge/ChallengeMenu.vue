@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, watch } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import {
   useChallengeStore,
   CODE_LENGTH,
@@ -71,6 +71,17 @@ const codeReady = computed(
   () => normaliseCode(form.code).length === CODE_LENGTH,
 );
 
+/** The new challenge form is closed until asked for; its choices stay in `form` either way. */
+const creating = ref(false);
+const newForm = ref(null);
+async function toggleForm() {
+  creating.value = !creating.value;
+  if (!creating.value) return;
+  await nextTick();
+  // The button is near the bottom of the screen, so the form would open out of sight.
+  newForm.value?.scrollIntoView({ block: "nearest" });
+}
+
 function create() {
   ch.create({
     name: form.name,
@@ -127,82 +138,112 @@ function create() {
       </div>
     </fieldset>
 
-    <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
-      <legend :class="ui.legend">Start a new challenge</legend>
-      <label :class="[ui.label, 'sm:col-span-2']">
-        <span
-          >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span
-        >
-        <input
-          v-model="form.name"
-          :class="ui.input"
-          placeholder="e.g. Luke is the n00b of all nubs"
-          :maxlength="NAME_LENGTH"
-          autocomplete="off"
-        />
-      </label>
-      <label :class="ui.label">
-        Region
-        <select v-model="form.region" :class="ui.input">
-          <option v-for="(r, key) in REGIONS" :key="key" :value="key">
-            {{ r.label }}
-          </option>
-        </select>
-      </label>
-      <label :class="ui.label">
-        Movement
-        <select v-model="form.movement" :class="ui.input">
-          <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">
-            {{ label }}
-          </option>
-        </select>
-      </label>
-      <label :class="ui.label">
-        Rounds
-        <select v-model="form.rounds" :class="ui.input">
-          <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
-      <label :class="ui.label">
-        Open for
-        <select v-model="form.window" :class="ui.input">
-          <option v-for="h in windows" :key="h" :value="h">
-            {{ h }} {{ h === 1 ? "hour" : "hours" }}
-          </option>
-          <option value="custom">Custom…</option>
-        </select>
-      </label>
-      <label v-if="form.window === 'custom'" :class="ui.label">
-        Days
-        <select v-model="form.customDays" :class="ui.input">
-          <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">
-            {{ d }} days
-          </option>
-        </select>
-      </label>
-      <TimeLimitField
-        v-model:no-limit="form.noLimit"
-        v-model:minutes="form.minutes"
-        :rounds="form.rounds"
-        class="sm:col-span-2"
-      />
-      <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
-      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
-        every round.
-      </p>
-      <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
-        {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
-        Only people you send the link or code to can join.
-      </p>
+    <div ref="newForm" class="grid min-w-0 gap-[0.7rem]">
       <button
-        :class="[ui.btn, 'sm:col-span-2']"
-        :disabled="!!ch.busy"
-        @click="create"
+        type="button"
+        :class="[
+          creating ? ui.btn : ui.btnPrimary,
+          'flex items-center justify-center gap-2',
+        ]"
+        :aria-expanded="creating"
+        aria-controls="new-challenge"
+        @click="toggleForm"
       >
-        Create challenge
+        Start a new challenge
+        <svg
+          :class="['size-4', creating && 'rotate-180']"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 9l7 7 7-7" />
+        </svg>
       </button>
-    </fieldset>
+      <fieldset
+        v-if="creating"
+        id="new-challenge"
+        :class="[ui.box, 'items-start sm:grid-cols-2']"
+        aria-label="New challenge settings"
+      >
+        <label :class="[ui.label, 'sm:col-span-2']">
+          <span
+            >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span
+          >
+          <input
+            v-model="form.name"
+            :class="ui.input"
+            placeholder="e.g. Luke is the n00b of all nubs"
+            :maxlength="NAME_LENGTH"
+            autocomplete="off"
+          />
+        </label>
+        <label :class="ui.label">
+          Region
+          <select v-model="form.region" :class="ui.input">
+            <option v-for="(r, key) in REGIONS" :key="key" :value="key">
+              {{ r.label }}
+            </option>
+          </select>
+        </label>
+        <label :class="ui.label">
+          Movement
+          <select v-model="form.movement" :class="ui.input">
+            <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">
+              {{ label }}
+            </option>
+          </select>
+        </label>
+        <label :class="ui.label">
+          Rounds
+          <select v-model="form.rounds" :class="ui.input">
+            <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
+          </select>
+        </label>
+        <label :class="ui.label">
+          Open for
+          <select v-model="form.window" :class="ui.input">
+            <option v-for="h in windows" :key="h" :value="h">
+              {{ h }} {{ h === 1 ? "hour" : "hours" }}
+            </option>
+            <option value="custom">Custom…</option>
+          </select>
+        </label>
+        <label v-if="form.window === 'custom'" :class="ui.label">
+          Days
+          <select v-model="form.customDays" :class="ui.input">
+            <option v-for="d in CUSTOM_DAYS" :key="d" :value="d">
+              {{ d }} days
+            </option>
+          </select>
+        </label>
+        <TimeLimitField
+          v-model:no-limit="form.noLimit"
+          v-model:minutes="form.minutes"
+          :rounds="form.rounds"
+          class="sm:col-span-2"
+        />
+        <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
+        <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
+          Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
+          every round.
+        </p>
+        <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
+          {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
+          Only people you send the link or code to can join.
+        </p>
+        <button
+          :class="[ui.btnPrimary, 'sm:col-span-2']"
+          :disabled="!!ch.busy"
+          @click="create"
+        >
+          Create challenge
+        </button>
+      </fieldset>
+    </div>
   </template>
   <p v-if="ch.firebaseConfigured && ch.error" :class="ui.errorText">
     {{ ch.error }}

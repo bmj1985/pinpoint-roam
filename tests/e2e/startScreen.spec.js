@@ -1,4 +1,4 @@
-import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
+import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, newChallenge, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
 
 const options = (select) => select.locator('option').allInnerTexts()
 
@@ -171,7 +171,7 @@ test.describe('a place is looked for before it is needed', () => {
 
   test('not on the Challenge tab, which finds its own places', async ({ page }) => {
     await page.goto('/challenge')
-    await expect(page.getByRole('button', { name: 'Create challenge' })).toBeVisible()
+    await expect(newChallenge(page)).toBeVisible()
     await page.waitForTimeout(300)
     expect(await lookups(page)).toBe(0)
   })

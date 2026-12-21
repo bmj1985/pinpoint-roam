@@ -73,6 +73,15 @@ export const field = (page, name) => page.locator('label', { hasText: new RegExp
 export const minutesBox = (page) => page.getByRole('spinbutton', { name: 'Minutes per round' })
 export const noLimit = (page) => page.getByRole('checkbox', { name: 'No limit' })
 
+/** The button on the Challenge tab that shows and hides the new challenge form. */
+export const newChallenge = (page) => page.getByRole('button', { name: 'Start a new challenge' })
+
+/** Opens the new challenge form, which starts out closed. */
+export async function openNewChallenge(page) {
+  await newChallenge(page).click()
+  await expect(page.getByRole('button', { name: 'Create challenge' })).toBeVisible()
+}
+
 /** Sets the time per round: a number of minutes, or '' for no limit. */
 export async function setMinutes(page, minutes) {
   await noLimit(page).setChecked(!minutes)

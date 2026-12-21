@@ -111,60 +111,60 @@ function create() {
     </p>
     <AccountBar />
   </template>
-  <!-- On computers: the daily, a code and the new challenge button on the left, your challenges on the right, and the form below both. -->
-  <div v-if="ch.firebaseConfigured && currentUser" :class="[ui.columns, 'lg:grid-rows-[auto_auto_1fr]']">
+  <!-- On computers: the daily takes the whole left column, the rest is on the right, and the new challenge form goes below both. -->
+  <div v-if="ch.firebaseConfigured && currentUser" :class="ui.columns">
     <DailyCard :key="`daily-${currentUser.uid}`" />
-    <div class="grid min-w-0 content-start gap-[0.9rem] lg:col-start-2 lg:row-span-3 lg:row-start-1">
-      <OpenChallenges :key="currentUser.uid" />
-      <button :class="ui.btn" @click="push(PAST)">Past challenges</button>
-    </div>
+    <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-[auto_1fr]">
+      <OpenChallenges :key="currentUser.uid" class="lg:col-span-full" />
+      <button :class="[ui.btn, 'lg:order-1']" @click="push(PAST)">Past challenges</button>
 
-    <fieldset :class="ui.box">
-      <legend :class="ui.legend">Got a code?</legend>
-      <div :class="ui.joinRow">
-        <input
-          v-model="form.code"
-          :class="[ui.input, ui.codeInput]"
-          placeholder="CODE"
-          aria-label="Challenge code"
-          :maxlength="CODE_LENGTH"
-          autocapitalize="characters"
-          @keyup.enter="codeReady && ch.open(form.code)"
-        />
-        <button
-          :class="[ui.btnPrimary, 'flex-none']"
-          :disabled="!!ch.busy || !codeReady"
-          @click="ch.open(form.code)"
-        >
-          Open
-        </button>
-      </div>
-    </fieldset>
+      <fieldset :class="[ui.box, 'lg:col-span-full']">
+        <legend :class="ui.legend">Got a code?</legend>
+        <div :class="ui.joinRow">
+          <input
+            v-model="form.code"
+            :class="[ui.input, ui.codeInput]"
+            placeholder="CODE"
+            aria-label="Challenge code"
+            :maxlength="CODE_LENGTH"
+            autocapitalize="characters"
+            @keyup.enter="codeReady && ch.open(form.code)"
+          />
+          <button
+            :class="[ui.btnPrimary, 'flex-none']"
+            :disabled="!!ch.busy || !codeReady"
+            @click="ch.open(form.code)"
+          >
+            Open
+          </button>
+        </div>
+      </fieldset>
 
-    <button
-      type="button"
-      :class="[
-        creating ? ui.btn : ui.btnPrimary,
-        'flex items-center justify-center gap-2 lg:self-start',
-      ]"
-      :aria-expanded="creating"
-      aria-controls="new-challenge"
-      @click="toggleForm"
-    >
-      Create a new challenge
-      <svg
-        :class="['size-4', creating && 'rotate-180']"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
+      <button
+        type="button"
+        :class="[
+          creating ? ui.btn : ui.btnPrimary,
+          'flex items-center justify-center gap-2 lg:order-1',
+        ]"
+        :aria-expanded="creating"
+        aria-controls="new-challenge"
+        @click="toggleForm"
       >
-        <path d="M5 9l7 7 7-7" />
-      </svg>
-    </button>
+        Create a new challenge
+        <svg
+          :class="['size-4', creating && 'rotate-180']"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 9l7 7 7-7" />
+        </svg>
+      </button>
+    </div>
     <fieldset
       v-if="creating"
       id="new-challenge"

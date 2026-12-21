@@ -51,7 +51,7 @@ onUnmounted(() => {
     <p v-if="failed" :class="[ui.muted, ui.small]">Couldn't load your challenges. You can still use a link or code.</p>
     <p v-else-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
     <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Open one with its link or code, or start one below.</p>
-    <ul v-else class="-my-2 max-h-80 divide-y divide-[#e5e0cf] overflow-y-auto">
+    <ul v-else class="-my-2 max-h-80 divide-y lg:max-h-[max(9rem,calc(100dvh-33rem))] divide-[#e5e0cf] overflow-y-auto">
       <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0" :class="ui.small">
           <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}</p>

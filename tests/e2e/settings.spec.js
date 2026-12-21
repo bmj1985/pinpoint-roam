@@ -90,7 +90,7 @@ test.describe('badges and streak', () => {
     await open(page)
     const mine = box(page, 'Badges and streak')
     await expect(mine).toContainText('🔥 3 days in a row · best 5')
-    await expect(mine).toContainText('1 of 212 countries played')
+    await expect(mine).toContainText('1 of 212 countries guessed right')
     await expect(mine).toContainText('1 of 11 badges')
     await expect(mine.getByRole('img', { name: 'Spot on' })).toBeVisible()
     await mine.getByRole('link', { name: 'See all badges' }).click()

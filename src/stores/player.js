@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
 import { BADGES, gameBadges, winBadges } from '../lib/badges'
-import { countryAt } from '../lib/places'
+import { countryFound } from '../lib/places'
 
 /**
  * Your streak and badges (players/UID in the database), and the badges just
@@ -43,10 +43,10 @@ export const usePlayerStore = defineStore('player', () => {
     } catch {} // a badge is never worth an error on screen
   }
 
-  /** After a finished challenge: badges for its rounds, the countries its places are in, and the daily streak. */
+  /** After a finished challenge: badges for its rounds, the countries it pinned right, and the daily streak. */
   async function recordGame({ rounds, total, locations, daily }) {
     if (!currentUser.value) return
-    const countries = await Promise.all(locations.slice(0, rounds.length).map((l) => countryAt(l).catch(() => null)))
+    const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
     await whenLoaded()
     const earned = gameBadges({ rounds, total, countries, daily }, saved.value)
     const changes = {}

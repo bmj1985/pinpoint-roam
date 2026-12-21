@@ -87,7 +87,7 @@ Challenges from before `myChallenges` existed are added once with `node scripts/
 
 **Share** (`src/lib/shareResult.js`): a finished player can share their place and round scores as text (no places or distances).
 
-**Streaks and badges** (`src/lib/badges.js`, `src/stores/player.js`, `/badges`): each player's daily streak, continents played and badges are saved under `players/UID`, written and read only by that player (others can read the streak), each badge once. Wins count when a closed board is seen.
+**Streaks and badges** (`src/lib/badges.js`, `src/stores/player.js`, `/badges`): each player's daily streak, countries guessed right and badges are saved under `players/UID`, written and read only by that player (others can read the streak), each badge once. A country counts when it was the answer and the player's pin was in it too. Wins count when a closed board is seen.
 
 **Settings** (`/settings`, the gear on the start card, `src/components/account/SettingsPage.vue`):
 

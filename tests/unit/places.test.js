@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { PICK_AREAS, pickAreaConfig } from '../../src/lib/pickAreas'
-import { comparePlaces, preparePlaces } from '../../src/lib/places'
+import { comparePlaces, countryFound, preparePlaces } from '../../src/lib/places'
 import { playable, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { randomPointIn, REGIONS } from '../../src/lib/regions'
 import { serveOutlines } from '../support/outlines'
@@ -10,6 +10,17 @@ beforeEach(serveOutlines)
 const at = (lat, lng) => ({ lat, lng })
 const COLUMBUS = at(40, -83)
 const result = (rightContinent, rightCountry) => ({ rightContinent, rightCountry })
+
+describe('the country a round counts for on the country badges', () => {
+  test.each([
+    ['a pin in the same country', at(34, -118), COLUMBUS, 'United States of America'],
+    ['a pin in the country next door', at(45, -78), COLUMBUS, null],
+    ['a pin at sea', at(40, -40), COLUMBUS, null],
+    ['Paris for French Guiana', at(48.8, 2.3), at(4, -53), null],
+    ['no pin, as time ran out', { timedOut: true, score: 0 }, COLUMBUS, null],
+    ['an answer at sea', COLUMBUS, at(40, -40), null],
+  ])('%s', async (_, guess, answer, expected) => expect(await countryFound(guess, answer)).toBe(expected))
+})
 
 describe('the right country and continent', () => {
   test.each([
@@ -105,7 +116,6 @@ describe('the country a place is in, for the country badges', () => {
     [at(17.12, -61.85), 'Antigua and Barb.'],
     [at(0, -150), null],
   ])('%j', async (point, country) => {
-    const { countryAt } = await import('../../src/lib/places')
-    expect(await countryAt(point)).toBe(country)
+    expect(await countryFound(point, point)).toBe(country)
   })
 })

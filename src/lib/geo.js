@@ -1,3 +1,4 @@
+import { units } from './settings'
 import { FAMOUS } from './famousPlaces'
 import { comparePlaces } from './places'
 import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
@@ -140,15 +141,23 @@ export async function judgeGuess(guess, answer, settings, seconds) {
   return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, { ...places, latitudeOff: Math.abs(guess.lat - answer.lat) }) }
 }
 
-/** Distances are worked out, scored and saved in kilometres, and only shown in miles. */
+/** Distances are worked out, scored and saved in kilometres, and shown in the player's units (settings.js). */
 export const KM_PER_MILE = 1.609344
 const FEET_PER_MILE = 5280
 
-/** A distance as players see it: feet up to 1,000, then miles. */
+/** One decimal below 100, whole after that. */
+const rounded = (n) => (n < 99.95 ? n.toFixed(1) : Math.round(n).toLocaleString())
+
+/** A distance as players see it: feet up to 1,000 then miles, or meters up to 1 km then kilometers. */
 export function formatDistance(km) {
+  if (units.value === 'km') {
+    const meters = Math.round(km * 1000)
+    return meters < 1000 ? `${meters} m` : `${rounded(km)} km`
+  }
   const miles = km / KM_PER_MILE
   const feet = Math.round(miles * FEET_PER_MILE)
-  if (feet <= 1000) return `${feet.toLocaleString()} ft`
-  if (miles < 99.95) return `${miles.toFixed(1)} mi`
-  return `${Math.round(miles).toLocaleString()} mi`
+  return feet <= 1000 ? `${feet.toLocaleString()} ft` : `${rounded(miles)} mi`
 }
+
+/** How close counts as spot on (about 200 m), in words. */
+export const spotOnDistance = () => (units.value === 'km' ? '200 meters' : '650 feet')

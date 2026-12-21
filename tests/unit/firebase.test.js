@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const auth = vi.hoisted(() => ({ currentUser: null, authStateReady: async () => {}, tell: null, popup: null, redirect: null, signOut: null }))
+const auth = vi.hoisted(() => ({ currentUser: null, authStateReady: async () => {}, tell: null, popup: null, redirect: null, signOut: null, updateProfile: null }))
 vi.mock('firebase/app', () => ({ initializeApp: vi.fn(() => ({})) }))
 const { initializeApp } = await import('firebase/app')
 vi.mock('firebase/database', () => ({ getDatabase: () => 'db' }))
@@ -11,6 +11,7 @@ vi.mock('firebase/auth', () => ({
   signInWithPopup: (...args) => auth.popup(...args),
   signInWithRedirect: (...args) => auth.redirect(...args),
   signOut: (...args) => auth.signOut(...args),
+  updateProfile: (...args) => auth.updateProfile(...args),
 }))
 
 /** The game's Firebase module, with the library itself fetched too unless `fetched` is false. */
@@ -25,7 +26,11 @@ async function load(configured = true, fetched = configured) {
 const user = (extra) => ({ uid: 'u1', displayName: 'Ana de Armas', photoURL: 'photo', email: 'ana@example.com', providerData: [{ providerId: 'google.com' }], ...extra })
 
 beforeEach(() => {
-  Object.assign(auth, { currentUser: null, tell: null, popup: vi.fn(), redirect: vi.fn(), signOut: vi.fn() })
+  Object.assign(auth, { currentUser: null, tell: null, popup: vi.fn(), redirect: vi.fn(), signOut: vi.fn(),
+    updateProfile: vi.fn(async (who, { displayName }) => { who.displayName = displayName }),
+  })
+  const kept = {}
+  vi.stubGlobal('localStorage', { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v), removeItem: (k) => delete kept[k] })
   initializeApp.mockClear()
 })
 
@@ -108,5 +113,49 @@ describe('signing in', () => {
     await expect(signInWithGoogle()).resolves.toBeUndefined()
     auth.popup.mockRejectedValue(new Error('offline'))
     await expect(signInWithGoogle()).rejects.toThrow('offline')
+  })
+})
+
+describe('choosing a name in Settings', () => {
+  const google = [{ providerId: 'google.com', displayName: 'Ana de Armas' }]
+  const signedIn = async () => {
+    const firebase = await load()
+    auth.currentUser = user({ providerData: google, getIdToken: vi.fn() })
+    auth.tell(auth.currentUser)
+    return firebase
+  }
+  test("it's saved with the account, and the sign-in renewed: the database checks names against it", async () => {
+    const { currentUser, saveName } = await signedIn()
+    await saveName('Annie A.')
+    expect(auth.updateProfile).toHaveBeenCalledWith(auth.currentUser, { displayName: 'Annie A.' })
+    expect(auth.currentUser.getIdToken).toHaveBeenCalledWith(true)
+    expect(currentUser.value).toMatchObject({ uid: 'u1', name: 'Annie A.', firstName: 'Annie' })
+  })
+  test("a name that couldn't be saved changes nothing", async () => {
+    const { currentUser, saveName } = await signedIn()
+    auth.updateProfile.mockRejectedValue(new Error('offline'))
+    await expect(saveName('Annie A.')).rejects.toThrow('offline')
+    expect(currentUser.value.name).toBe('Ana de Armas')
+  })
+  test('if signing in again brings the Google name back, the chosen one is put back', async () => {
+    const { currentUser, saveName, signInWithGoogle } = await signedIn()
+    await saveName('Annie A.')
+    auth.popup.mockImplementation(async () => {
+      auth.currentUser.displayName = 'Ana de Armas'
+      auth.tell(auth.currentUser)
+    })
+    await signInWithGoogle()
+    expect(currentUser.value.name).toBe('Annie A.')
+    await saveName('Ana de Armas') // back to the Google name: nothing left to put back
+    auth.updateProfile.mockClear()
+    await signInWithGoogle()
+    expect(auth.updateProfile).not.toHaveBeenCalled()
+  })
+  test('the email address and Google name are only handed to the page that asks', async () => {
+    const { accountDetails, saveName } = await signedIn()
+    await saveName('Annie A.')
+    expect(accountDetails()).toEqual({ email: 'ana@example.com', googleName: 'Ana de Armas' })
+    auth.currentUser = null
+    expect(accountDetails()).toBeNull()
   })
 })

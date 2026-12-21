@@ -1,3 +1,4 @@
+import { units } from '../../src/lib/settings'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { formatDistance, gameHint, hasSum, judgeGuess } from '../../src/lib/geo'
@@ -57,6 +58,17 @@ test.each([
   [160.9, '100 mi'], [1234.5, '767 mi'], [5020, '3,119 mi'],
 ])('%d km reads "%s"', (km, text) =>
   expect(formatDistance(km)).toBe(text))
+// In Settings a player can pick kilometres: meters below 1 km, then km the same way.
+test.each([
+  [0, '0 m'], [0.0254, '25 m'], [0.9994, '999 m'], [0.9996, '1.0 km'], [1, '1.0 km'], [99.94, '99.9 km'], [99.96, '100 km'], [5020.4, '5,020 km'],
+])('%d km reads "%s" in kilometers', (km, text) => {
+  units.value = 'km'
+  try {
+    expect(formatDistance(km)).toBe(text)
+  } finally {
+    units.value = 'miles'
+  }
+})
 test.each([[0, '0:00'], [65, '1:05'], [300, '5:00'], [3599, '59:59'], [3600, '1:00:00'], [5405, '1:30:05'], [10800, '3:00:00']])('%d seconds reads "%s"', (s, text) => expect(formatClock(s)).toBe(text))
 test.each([[-5, '0m 00s'], [185_000, '3m 05s'], [18_720_000, '5h 12m'], [180_000_000, '2d 2h']])('%d ms left reads "%s"', (ms, text) =>
   expect(formatCountdown(ms)).toBe(text))

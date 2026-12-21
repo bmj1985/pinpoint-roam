@@ -1,4 +1,5 @@
 import { previousDay } from './daily'
+import { spotOnDistance } from './geo'
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
 import { NO_MOVE_EXTRAS } from './noMoveCountries'
 
@@ -9,7 +10,7 @@ import { NO_MOVE_EXTRAS } from './noMoveCountries'
 export const BADGES = [
   { id: 'first-win', icon: '🥇', name: 'First win', about: 'Come first in a challenge with someone else in it' },
   { id: 'five-wins', icon: '🏆', name: 'Five wins', about: 'Win 5 challenges' },
-  { id: 'spot-on', icon: '🎯', name: 'Spot on', about: 'Guess within 650 feet' },
+  { id: 'spot-on', icon: '🎯', name: 'Spot on', get about() { return `Guess within ${spotOnDistance()}` } },
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
   { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish the daily 7 days in a row' },
   { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish the daily 30 days in a row' },

@@ -38,8 +38,7 @@ export function loadFirebase() {
       currentUser.value = isGoogle(user)
         ? {
             uid: user.uid,
-            name: user.displayName ?? 'Player',
-            firstName: (user.displayName ?? 'Player').split(/\s+/)[0],
+            ...namesOf(user.displayName),
             photoURL: user.photoURL ?? '',
           }
         : null
@@ -60,10 +59,54 @@ export function getDb() {
 /**
  * The signed-in Google user, as { uid, name, firstName, photoURL }, or null.
  * `authReady` turns true once Firebase has restored any earlier sign-in.
- * Email addresses are deliberately left out: they're never stored or shown.
+ * Email addresses are deliberately left out: the game never saves them, and
+ * only Settings shows one, to its owner (accountDetails).
  */
 export const currentUser = ref(null)
 export const authReady = ref(!firebaseConfigured)
+
+const namesOf = (name) => ({ name: name ?? 'Player', firstName: (name ?? 'Player').split(/\s+/)[0] })
+const googleNameOf = (user) => user.providerData.find((p) => p.providerId === 'google.com')?.displayName ?? 'Player'
+
+/** The signed-in player's own { email, googleName }, for Settings only, or null. */
+export function accountDetails() {
+  const user = sdk?.getAuth(app).currentUser
+  return isGoogle(user) ? { email: user.email ?? '', googleName: googleNameOf(user) } : null
+}
+
+/** The name each account chose on this device, in case signing in again brings the Google name back. */
+const nameKey = (uid) => `pinpoint-roam:name:${uid}`
+function rememberName(uid, name) {
+  try {
+    if (name) localStorage.setItem(nameKey(uid), name)
+    else localStorage.removeItem(nameKey(uid))
+  } catch {}
+}
+function rememberedName(uid) {
+  try {
+    return localStorage.getItem(nameKey(uid))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Changes the name the player goes by. It's saved with their Firebase account
+ * and so in their sign-in, which the database rules check every name against.
+ */
+export async function saveName(name) {
+  const user = await ensureUser()
+  await sdk.updateProfile(user, { displayName: name })
+  await user.getIdToken(true) // a sign-in that carries the new name
+  rememberName(user.uid, name === googleNameOf(user) ? null : name)
+  if (currentUser.value?.uid === user.uid) Object.assign(currentUser.value, namesOf(name))
+}
+
+async function restoreName() {
+  const user = sdk.getAuth(app).currentUser
+  const name = user && rememberedName(user.uid)
+  if (name && user.displayName === googleNameOf(user) && name !== user.displayName) await saveName(name).catch(() => {})
+}
 
 function isGoogle(user) {
   return Boolean(user && !user.isAnonymous && user.providerData.some((p) => p.providerId === 'google.com'))
@@ -77,6 +120,7 @@ export async function signInWithGoogle() {
   provider.setCustomParameters({ prompt: 'select_account' })
   try {
     await signInWithPopup(auth, provider)
+    await restoreName()
   } catch (e) {
     if (e.code === 'auth/popup-blocked') return signInWithRedirect(auth, provider)
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return

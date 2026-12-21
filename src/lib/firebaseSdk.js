@@ -5,5 +5,5 @@
  * on its own, after the game is on screen.
  */
 export { initializeApp } from 'firebase/app'
-export { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth'
+export { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, updateProfile } from 'firebase/auth'
 export * as database from 'firebase/database'

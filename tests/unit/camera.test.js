@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cameraFor, MAX_FIT_ZOOM, ONE_POINT_ZOOM } from '../../src/lib/camera'
+import { cameraFor, MAX_FIT_ZOOM, ONE_POINT_ZOOM, zoomStep } from '../../src/lib/camera'
 
 const SIZE = { width: 1000, height: 800 }
 const PAD = { top: 60, left: 40, right: 40, bottom: 60 }
@@ -79,5 +79,29 @@ describe('filling a tall phone map', () => {
   test('points close together are fitted as usual', () => {
     const near = [{ lat: 40, lng: -83 }, { lat: 48, lng: 2 }]
     expect(cameraFor(near, TALL, PAD, { fillHeight: true })).toEqual(cameraFor(near, TALL, PAD))
+  })
+})
+
+describe('zoomStep: one whole zoom level in or out, in a single jump', () => {
+  const size = { width: 800, height: 600 }
+  const at = { center: { lat: 40, lng: -100 }, zoom: 4 }
+  test('from the buttons, the middle stays put', () => {
+    const { center, zoom } = zoomStep(at, 1)
+    expect(zoom).toBe(5)
+    expect(center.lat).toBeCloseTo(40)
+    expect(center.lng).toBeCloseTo(-100)
+  })
+  test('from the wheel, the spot under the pointer stays put', () => {
+    const offset = { x: 200, y: -100 }
+    const next = zoomStep(at, 1, { offset })
+    const px = (camera, lng) => ((lng - camera.center.lng) / 360) * 256 * 2 ** camera.zoom
+    const under = -100 + (200 / (256 * 16)) * 360
+    expect(px(next, under)).toBeCloseTo(200)
+    expect(next.center.lat).toBeGreaterThan(40)
+  })
+  test('lands on whole levels and stops at the ends', () => {
+    expect(zoomStep({ ...at, zoom: 2.4 }, 1).zoom).toBe(3)
+    expect(zoomStep({ ...at, zoom: 2.4 }, -1, { min: 1.7 }).zoom).toBe(1.7)
+    expect(zoomStep({ ...at, zoom: 21 }, 1).zoom).toBe(21)
   })
 })

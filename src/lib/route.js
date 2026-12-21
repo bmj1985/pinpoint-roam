@@ -11,6 +11,7 @@ export const SINGLE = '/single'
 export const BADGES_PAGE = '/badges'
 /** Closed challenges and the all-time standings. */
 export const PAST = '/past'
+export const SETTINGS = '/settings'
 export const challengePath = (code) => `/c/${code}`
 export const playPath = (code, round) => `/play/${code}/${round}`
 
@@ -25,6 +26,7 @@ export function parseRoute({ pathname, search }) {
   // Any other address shows the Challenge tab.
   if (/^\/badges\/?$/.test(pathname)) return { page: 'badges', code: '' }
   if (/^\/past\/?$/.test(pathname)) return { page: 'past', code: '' }
+  if (/^\/settings\/?$/.test(pathname)) return { page: 'settings', code: '' }
   return { page: /^\/single\/?$/.test(pathname) ? 'single' : 'challenges', code: '' }
 }
 

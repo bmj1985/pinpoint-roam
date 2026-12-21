@@ -39,6 +39,7 @@ class Map extends Listens {
     if (options.mapTypeId) this.mapTypeId = options.mapTypeId
     if ('streetViewControl' in options) this.streetViewControl = options.streetViewControl
     if ('minZoom' in options) this.minZoom = options.minZoom
+    for (const key of ['zoomControl', 'disableDoubleClickZoom']) if (key in options) this[key] = options[key]
     if ('streetViewControlOptions' in options) this.streetViewCorner = options.streetViewControlOptions?.position
   }
   /** The map's own Street View, opened by dropping the figure on the map. Tests open it with setVisible(true). */
@@ -51,6 +52,13 @@ class Map extends Listens {
     },
   })
   getStreetView() { return this.streetView }
+  get(key) { return this[key] }
+  /** Buttons the game adds in a corner, drawn over the map as Google does. */
+  controls = { RIGHT_BOTTOM: { push: (el) => {
+    el.style.cssText += ';position:absolute;right:10px;bottom:24px'
+    el.addEventListener('click', (e) => e.stopPropagation()) // not a click on the map
+    this.element.append(el)
+  } } }
   /** Map, satellite and so on: 'roadmap' until the game picks another. */
   mapTypeId = 'roadmap'
   getMapTypeId() { return this.mapTypeId }
@@ -116,14 +124,18 @@ class StreetViewPanorama extends Listens {
     loads.viewers++
     this.element = element
     element.dataset.testid = 'street-view'
+    // For tests that act as the player walking.
+    window.testViewer = this
     this.setOptions(options)
   }
-  setOptions({ pano, pov }) {
+  setOptions({ pano, pov, ...rest }) {
+    this.options = { ...this.options, ...rest }
     if (pov) this.setPov(pov)
     if (pano) this.setPano(pano)
   }
   setPano(pano) {
     this.element.dataset.pano = pano
+    this.fire('pano_changed')
     this.fire('position_changed')
   }
   getPano() { return this.element.dataset.pano }
@@ -171,7 +183,7 @@ class LatLngBounds { extend = nothing }
 const maps = {
   Map, StreetViewPanorama, StreetViewService, Polyline: Drawn, AdvancedMarkerElement: Drawn, PinElement, LatLngBounds,
   StreetViewSource: {}, StreetViewPreference: {},
-  ControlPosition: { LEFT_TOP: 'LEFT_TOP', LEFT_CENTER: 'LEFT_CENTER', RIGHT_TOP: 'RIGHT_TOP' },
+  ControlPosition: { LEFT_TOP: 'LEFT_TOP', LEFT_CENTER: 'LEFT_CENTER', RIGHT_TOP: 'RIGHT_TOP', RIGHT_BOTTOM: 'RIGHT_BOTTOM' },
   spherical: { computeDistanceBetween: () => 0 },
 }
 /** A test can make one of Google's libraries slow to arrive, as on a poor connection: testMaps.slow = { marker: 300 } (ms). */

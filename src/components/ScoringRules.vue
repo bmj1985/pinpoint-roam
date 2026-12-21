@@ -2,9 +2,10 @@
 import { computed } from 'vue'
 import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, hasBonuses, hasLatitudeBonus,
-  hasPenalties, hasSum, KM_PER_MILE, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION,
+  hasPenalties, hasSum, KM_PER_MILE, LATITUDE, latitudePoints, MAX_ROUND_SCORE, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION, spotOnDistance,
 } from '../lib/geo'
 import { formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, speedLoss, speedCounts, speedMultiplier, GUIDE_LIMITS } from '../lib/movement'
+import { units } from '../lib/settings'
 import { ui } from '../lib/ui'
 import SpeedScore from './SpeedScore.vue'
 
@@ -31,8 +32,10 @@ const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
 const limit = computed(() => rules.value.timeLimit)
 
-/** In miles, like every distance players see; the scoring code takes kilometres. */
-const DISTANCES = [0, 50, 250, 500, 1000, 3000]
+/** In the player's units, like every distance they see; the scoring code takes kilometres. */
+const unit = computed(() => (units.value === 'km'
+  ? { name: 'km', km: 1, distances: [0, 100, 500, 1000, 2000, 5000], example: 500, degree: 111 }
+  : { name: 'miles', km: KM_PER_MILE, distances: [0, 50, 250, 500, 1000, 3000], example: 300, degree: 69 }))
 const speeds = computed(() => [
   { when: `Free look (first ${FREE_LOOK_SECONDS} seconds)`, at: 0 },
   { when: `${formatClock(limit.value / 2)} left`, at: FREE_LOOK_SECONDS + limit.value / 2 },
@@ -51,14 +54,13 @@ const formula = computed(() => {
   const kept = penalties.value ? `max(0, ${sped} − Penalties)` : sped
   return latitude.value ? `${kept} + Latitude` : kept
 })
-/** What 1,000 miles further away leaves of the distance points, as a percentage. */
-const KEPT = Math.round(Math.exp((-1000 * KM_PER_MILE) / DISTANCE_SCALE_KM) * 100)
-const SCALE_MILES = Math.round(DISTANCE_SCALE_KM / KM_PER_MILE)
-const EXAMPLE_MILES = 300
+/** What 1,000 miles (or km) further away leaves of the distance points, as a percentage. */
+const kept = computed(() => Math.round(Math.exp((-1000 * unit.value.km) / DISTANCE_SCALE_KM) * 100))
+const scale = computed(() => Math.round(DISTANCE_SCALE_KM / unit.value.km))
 const EXAMPLE_SECONDS = 40
 const EXAMPLE_LATITUDE = 2
 const example = computed(() =>
-  scoreGuess(EXAMPLE_MILES * KM_PER_MILE, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value, latitudeOff: EXAMPLE_LATITUDE }),
+  scoreGuess(unit.value.example * unit.value.km, rules.value, EXAMPLE_SECONDS, { rightContinent: world.value, rightCountry: !penalties.value, latitudeOff: EXAMPLE_LATITUDE }),
 )
 </script>
 
@@ -71,9 +73,9 @@ const example = computed(() =>
       </p>
       <table class="mt-1 w-full text-[0.9rem]">
         <tbody>
-          <tr v-for="miles in DISTANCES" :key="miles">
-            <td :class="ui.td">{{ miles ? `${miles.toLocaleString()} miles away` : 'Spot on (within about 650 feet)' }}</td>
-            <td :class="ui.tdNum">{{ scoreForDistance(miles * KM_PER_MILE).toLocaleString() }}</td>
+          <tr v-for="far in unit.distances" :key="far">
+            <td :class="ui.td">{{ far ? `${far.toLocaleString()} ${unit.name} away` : `Spot on (within about ${spotOnDistance()})` }}</td>
+            <td :class="ui.tdNum">{{ scoreForDistance(far * unit.km).toLocaleString() }}</td>
           </tr>
         </tbody>
       </table>
@@ -159,7 +161,7 @@ const example = computed(() =>
       </table>
       <p :class="[ui.small, 'mt-1']">
         So it's at most {{ COUNTRY_PENALTY }} for the wrong country, or {{ COUNTRY_PENALTY + CONTINENT_PENALTY }} if the continent is wrong too. It slides evenly
-        in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about 69 miles. It doesn't matter how far
+        in between, and there's nothing past {{ LATITUDE.range }}°. One degree is about {{ unit.degree }} {{ unit.name }}. It doesn't matter how far
         off you are east or west. It's added last, so it counts even when penalties took everything.
       </p>
     </section>
@@ -170,7 +172,7 @@ const example = computed(() =>
         <dt class="font-bold">Score</dt>
         <dd>= {{ formula }}</dd>
         <dt class="font-bold">Distance</dt>
-        <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−miles ÷ {{ SCALE_MILES.toLocaleString() }}</sup>)</dd>
+        <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−{{ unit.name }} ÷ {{ scale.toLocaleString() }}</sup>)</dd>
         <template v-if="fast">
           <dt class="font-bold">Speed</dt>
           <dd>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
@@ -185,7 +187,7 @@ const example = computed(() =>
         </template>
       </dl>
       <p :class="[ui.small, 'mt-1']">
-        <i>e</i> is about 2.718, so every extra 1,000 miles leaves about {{ KEPT }}% of the distance points.
+        <i>e</i> is about 2.718, so every extra 1,000 {{ unit.name }} leaves about {{ kept }}% of the distance points.
         <template v-if="fast">
           Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it
           ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
@@ -198,7 +200,7 @@ const example = computed(() =>
     </section>
 
     <div :class="[ui.note, ui.small]">
-      <b>Example:</b> {{ EXAMPLE_MILES }} miles away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
+      <b>Example:</b> {{ unit.example }} {{ unit.name }} away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
       <SpeedScore v-if="hasSum(example)" :round="example" :region="rules.region" />
       <template v-else>{{ example.score.toLocaleString() }} points, however long you took</template>
     </div>

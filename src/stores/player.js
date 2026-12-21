@@ -65,7 +65,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (!currentUser.value) return
     await whenLoaded()
     const { win, badges } = winBadges(code, board, saved.value)
-    if (win) await save({ [`wins/${code}`]: true }, badges)
+    if (win) await save({ [`wins/${code}`]: board.players }, badges)
   }
 
   /** Other players' streaks, for the daily leaderboard: { uid: streak }. */

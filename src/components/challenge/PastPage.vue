@@ -10,7 +10,9 @@ import { useChallengeStore } from '../../stores/challenge'
 import { usePastStore } from '../../stores/past'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
+import HiddenNote from './HiddenNote.vue'
 import PickOne from './PickOne.vue'
+import RemoveChallenge from './RemoveChallenge.vue'
 
 /** Closed challenges, each opening its final leaderboard, and the all-time standings. */
 const ch = useChallengeStore()
@@ -62,11 +64,18 @@ function outcome({ winners, finished, myPlace }) {
                 </span>
                 <span aria-hidden="true" :class="[ui.muted, 'text-[1.3rem]']">›</span>
               </button>
+              <RemoveChallenge
+                v-if="c.removal"
+                :code="c.code" :name="c.name || c.about" :removal="c.removal" :played="c.played"
+                :class="[ui.muted, ui.small, '-mt-2 block pb-1']"
+                @deleted="past.forget"
+              />
             </li>
           </ul>
           <p v-else-if="!past.loading && !past.failed" :class="[ui.muted, 'text-center']">
             {{ past.filter === 'daily' ? 'No past dailies yet.' : 'Nothing here yet. Challenges you create or join show up here once they close.' }}
           </p>
+          <HiddenNote />
           <button v-if="past.more && !past.loading" :class="ui.btn" @click="past.showMore()">Show more</button>
         </template>
 

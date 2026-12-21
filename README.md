@@ -81,6 +81,8 @@ It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google
 
 Challenges from before `myChallenges` existed are added once with `node scripts/fill-my-challenges.mjs` (see the file).
 
+**Deleting and hiding** (`src/lib/removeChallenge.js`, `src/stores/hidden.js`, `RemoveChallenge.vue`): on both lists, a challenge you created has Delete until someone else starts it, and Hide after that. Deleting removes the challenge for everyone, for good. The rules only allow it once there are no results, as they can't tell whose are there, so the creator's own result is removed first. Hiding (`hiddenChallenges/UID/CODE`, which only that player can read) takes it off your own lists only: its link still works and it counts in All-time. Dailies have neither.
+
 **Your daily** (`src/lib/soloDaily.js`, `src/stores/soloDaily.js`, `SoloDailyCard.vue`): a single player daily for signed-in players, against their own scores only: average, best, streak and the last 7 days. It has the group daily's settings but its own places, the same for everyone, saved and hidden until their day like the group's (`soloDaily/CODE`). Each round is saved as it's played (`soloResults/UID/CODE`, which only that player can read), so there's one go a day on any device. Its address is `/play/DAILY/ROUND`.
 
 **Share** (`src/lib/shareResult.js`): a finished player can share their place and round scores as text (no places or distances).

@@ -149,6 +149,11 @@ export const useChallengeStore = defineStore('challenge', () => {
   function subscribe() {
     unsubscribers.push(
       onValue(challengeRef(), (snap) => {
+        if (!snap.exists()) { // its creator deleted it
+          close()
+          error.value = 'This challenge was deleted.'
+          return
+        }
         challenge.value = snap.val()
       }),
     )

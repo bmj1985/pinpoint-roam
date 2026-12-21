@@ -10,7 +10,7 @@ export function pathsOf(uid, codes, today = dayIn()) {
   const all = new Set(codes)
   for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) all.add(dailyCode(day))
   return [
-    ...['players', 'myChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
+    ...['players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
     ...[...all].map((code) => `challenges/${code}/results/${uid}`),
   ]
 }

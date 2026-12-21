@@ -1,6 +1,7 @@
 import { dailyCode, dayIn, dayStarts, FIRST_DAILY, nextDay } from './daily'
 import { MAX_ROUND_SCORE, maxRoundScore } from './geo'
 import { describeSettings } from './openChallenges'
+import { removalFor } from './removeChallenge'
 import { finalRanking, hasFinished } from './roundRankings'
 
 /** Closed challenges and the standings over all of them, for the Past challenges page. */
@@ -42,6 +43,8 @@ export function pastRow(code, c, uid) {
     finished: players.length,
     winners: players.filter((p) => p.place === 1).map(({ id, name }) => ({ id, name })),
     myPlace: players.find((p) => p.id === uid)?.place ?? null,
+    played: Boolean(c.results[uid]),
+    removal: removalFor(code, c, uid),
   }
 }
 

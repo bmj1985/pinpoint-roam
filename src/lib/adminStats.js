@@ -102,10 +102,11 @@ const challengeRow = (c) => ({
 
 /**
  * `singleData` is the signed-in players' single player games. They're also in
- * the daily counters, so only the player list uses them.
+ * the daily counters, so only the player list and the count of players use them.
+ * `soloData` is everyone's "Your daily" results, only for the count of players.
  * `span` is a number of days up to today, or 0 for everything.
  */
-export function summarise(challengeData, dailyData, singleData, span, now = Date.now()) {
+export function summarise(challengeData, dailyData, singleData, span, now = Date.now(), soloData = null) {
   const today = dayOf(now)
   const daily = Object.entries(dailyData ?? {})
     .map(([day, counts]) => ({ day, ...counts }))
@@ -135,7 +136,11 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     })),
   )
 
-  const everyDay = [...[...daily, ...signedIn].map((d) => d.day), ...challenges.flatMap((c) => [c.day, ...c.plays.map((p) => p.day)])]
+  const solo = Object.entries(soloData ?? {}).flatMap(([id, results]) =>
+    Object.values(results).map((r) => ({ id, day: dayOf(r.startedAt), played: list(r.rounds).length })),
+  )
+
+  const everyDay = [...[...daily, ...signedIn, ...solo].map((d) => d.day), ...challenges.flatMap((c) => [c.day, ...c.plays.map((p) => p.day)])]
   const first = span ? addDays(today, 1 - span) : everyDay.reduce((a, b) => (a < b ? a : b), today)
   const inSpan = (x) => x.day >= first && x.day <= today
 
@@ -150,7 +155,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
   const buckets = new Map()
   for (let i = 0; i < length; i++) {
     const key = bucketOf(addDays(first, i))
-    if (!buckets.has(key)) buckets.set(key, { key, single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0 })
+    if (!buckets.has(key)) buckets.set(key, { key, single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0, players: new Set() })
   }
   for (const d of counts) {
     const b = buckets.get(bucketOf(d.day))
@@ -163,6 +168,9 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     b.challenge++
     if (p.device === 'phone' || p.device === 'wide') b[p.device]++
   }
+  // Each account once per bar, however many games it played a round of.
+  for (const g of [...signedIn, ...solo, ...plays.map((p) => ({ ...p, played: p.rounds.length }))])
+    if (g.played && inSpan(g)) buckets.get(bucketOf(g.day)).players.add(g.id)
 
   /** Games per choice of one setting, single player and challenges together. */
   const usage = (prefix, setting, choices) =>
@@ -221,7 +229,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
   return {
     first,
     unit,
-    buckets: [...buckets.values()],
+    buckets: [...buckets.values()].map((b) => ({ ...b, players: b.players.size })),
     visits: sum(counts, (d) => d.visits),
     games: singleGames + plays.length,
     singleGames,

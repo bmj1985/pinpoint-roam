@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { authReady, accountDetails, currentUser, firebaseConfigured, signOutUser } from '../../lib/firebase'
 import { BADGES } from '../../lib/badges'
 import { BADGES_PAGE, leave, push } from '../../lib/route'
-import { reduceMotion, units } from '../../lib/settings'
+import { units } from '../../lib/settings'
 import { usePlayerStore } from '../../stores/player'
 import { ui } from '../../lib/ui'
 import AccountBar from './AccountBar.vue'
@@ -34,15 +34,6 @@ const google = computed(() => currentUser.value && accountDetails())
             :class="[ui.tab, units === value && ui.tabOn]"
             @click="units = value"
           >{{ label }}</button>
-        </div>
-        <div>
-          <label class="flex items-center gap-2 font-semibold">
-            <input v-model="reduceMotion" type="checkbox" class="size-4 accent-brand" aria-describedby="motion-about" />
-            Reduce motion
-          </label>
-          <p id="motion-about" :class="[ui.muted, ui.small]">
-            Maps zoom in jumps, and each step in Street View cuts to the next spot instead of gliding.
-          </p>
         </div>
         <p :class="[ui.muted, ui.small]">Remembered on this device.</p>
       </fieldset>

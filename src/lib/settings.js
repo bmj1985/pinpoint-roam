@@ -27,13 +27,3 @@ export const units = computed({
   get: () => (saved.value.units === 'km' ? 'km' : 'miles'),
   set: (units) => save({ units }),
 })
-
-const query = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-const deviceReduces = ref(Boolean(query?.matches))
-query?.addEventListener('change', (e) => (deviceReduces.value = e.matches))
-
-/** Whether maps jump instead of gliding. Follows the device's own setting until the player picks. */
-export const reduceMotion = computed({
-  get: () => saved.value.reduceMotion ?? deviceReduces.value,
-  set: (reduceMotion) => save({ reduceMotion }),
-})

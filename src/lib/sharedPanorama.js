@@ -1,7 +1,5 @@
-import { calmSteps } from './calmMotion'
 import { loadGoogleMaps } from './googleMaps'
 import { haversineKm } from './geo'
-import { reduceMotion } from './settings'
 import { count } from './usage'
 
 /**
@@ -38,7 +36,6 @@ function create(StreetViewPanorama, options) {
   panoramaLoads.count++
   count({ viewers: 1 })
   panorama = new StreetViewPanorama(element, options)
-  calmSteps(panorama, element)
   panorama.addListener('position_changed', () => {
     const at = panorama.getPosition()
     if (!current || !at) return
@@ -96,7 +93,7 @@ export async function takePanorama(container, { start, locked = false, options =
   const { StreetViewPanorama } = await maps.importLibrary('streetView')
   if (!session.active) return session
 
-  const all = { ...options, pano: start.panoId, linksControl: !locked, clickToGo: !locked, scrollwheel: !reduceMotion.value, disableDoubleClickZoom: reduceMotion.value }
+  const all = { ...options, pano: start.panoId, linksControl: !locked, clickToGo: !locked }
   if (!panorama) create(StreetViewPanorama, all)
   else {
     // Keep the last round's picture hidden until the new one arrives.

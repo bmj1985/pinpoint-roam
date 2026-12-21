@@ -121,7 +121,7 @@ test.describe('left open while a new version comes out', () => {
     const page = await route.fetch()
     await route.fulfill({ response: page, body: (await page.text()).replace(/\/assets\/index-[\w-]+\.js/, '/assets/index-NEWER.js') })
   })
-  const loadedAgain = (page) => page.evaluate(() => !window.stillHere)
+  const loadedAgain = (page) => page.evaluate(() => !window.stillHere).catch(() => false) // mid-reload: ask again
 
   test.beforeEach(async ({ page }) => {
     await page.clock.install()

@@ -89,7 +89,7 @@ Challenges from before `myChallenges` existed are added once with `node scripts/
 
 **Settings** (`/settings`, the gear on the start card, `src/components/account/SettingsPage.vue`):
 
-- Units and Reduce motion are kept in the browser (`src/lib/settings.js`), so they work signed out. Every distance shown goes through `formatDistance` in `src/lib/geo.js`; scoring and saved distances stay in kilometres. Reduce motion starts as the device has it, and `src/lib/calmMotion.js` then replaces Google's gliding zoom with jumps and covers each step in Street View.
+- Units are kept in the browser (`src/lib/settings.js`), so they work signed out. Every distance shown goes through `formatDistance` in `src/lib/geo.js`; scoring and saved distances stay in kilometres.
 - The name on leaderboards is saved as the Firebase account's display name, which is what the database rules check names against. Finished challenges keep the old one.
 - "What we store" lists what is saved and who sees it. Update it (`PrivacyBox.vue`) whenever the game starts saving something new.
 - Delete my data (`src/lib/deleteData.js`) removes everything under the player's account ID in one write, their results in challenges included, then their Firebase account. A new place that stores player data must be added to `pathsOf`, with a rule that lets its owner delete it. It finds challenges through `myChallenges/UID`. An admin who uses it loses admin access.

@@ -79,20 +79,3 @@ export function cameraFor(points, size, padding, { fillHeight = false } = {}) {
     },
   }
 }
-
-/** Google's closest zoom for a plain map. */
-const MAX_ZOOM = 21
-
-/**
- * The camera one whole zoom level in (1) or out (-1) from `camera`, for a
- * single jump. The spot `offset` ({ x, y }, pixels right of and below the
- * middle) stays where it is.
- */
-export function zoomStep({ center, zoom }, by, { offset = { x: 0, y: 0 }, min = MIN_ZOOM } = {}) {
-  const next = Math.max(min, Math.min(MAX_ZOOM, Math.round(zoom + by)))
-  const shift = 1 / (TILE * 2 ** zoom) - 1 / (TILE * 2 ** next)
-  return {
-    zoom: next,
-    center: { lat: latOf(mercatorY(center.lat) + offset.y * shift), lng: lngOf(mercatorX(center.lng) + offset.x * shift) },
-  }
-}

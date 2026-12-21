@@ -1,4 +1,3 @@
-import { calmOptions, calmSteps, calmZoom } from './calmMotion'
 import { loadGoogleMaps } from './googleMaps'
 import { MAP_ID } from './mapHelpers'
 import { count } from './usage'
@@ -31,7 +30,6 @@ export const mapLoads = { count: 0 }
 
 let mapPromise
 let element
-let showZoomButtons
 let current = null
 let drawn = []
 let listeners = []
@@ -42,14 +40,10 @@ function getMap() {
     element.style.cssText = 'position:absolute;inset:0'
     mapPromise = loadGoogleMaps()
       .then((maps) => maps.importLibrary('maps'))
-      .then(async ({ Map }) => {
-        const { ControlPosition } = await coreLibrary()
+      .then(({ Map }) => {
         mapLoads.count++
         count({ maps: 1 })
-        const map = new Map(element, DEFAULTS)
-        showZoomButtons = calmZoom(map, element, ControlPosition.RIGHT_BOTTOM)
-        calmSteps(map.getStreetView(), element)
-        return map
+        return new Map(element, DEFAULTS)
       })
     mapPromise.catch(() => (mapPromise = undefined))
   }
@@ -128,12 +122,11 @@ export async function takeMap(container, options = {}) {
   if (session.active) {
     clear(session.map)
     // Back to the whole world with a jump: given to setOptions, the zoom and centre could glide there.
-    const { center, zoom, streetViewCorner = 'RIGHT_TOP', ...rest } = { ...DEFAULTS, ...calmOptions(), ...options }
+    const { center, zoom, streetViewCorner = 'RIGHT_TOP', ...rest } = { ...DEFAULTS, ...options }
     // The figure goes in a corner the screen keeps free of its own buttons.
     if (rest.streetViewControl) rest.streetViewControlOptions = { position: (await coreLibrary()).ControlPosition?.[streetViewCorner] }
     if (!session.active) return session
     session.map.setOptions(rest)
-    showZoomButtons()
     session.map.moveCamera({ center, zoom })
     container.append(element)
   }

@@ -1,4 +1,4 @@
-import { answer, database, expect, expectFits, guess, pano, path, placePin, startGame, tab, test } from '../support/game.js'
+import { answer, database, expect, expectFits, guess, path, startGame, tab, test } from '../support/game.js'
 import { dailyCode, dayIn, previousDay } from '../../src/lib/daily.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -176,69 +176,12 @@ test.describe('signed out', () => {
       await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
     await expect(button(page, 'Delete my data')).toHaveCount(0)
   })
-  test('units and motion still work', async ({ page }) => {
+  test('units still work', async ({ page }) => {
     await open(page, '/single')
     await expect(button(page, 'Sign in with Google')).toBeVisible()
     await button(page, 'Kilometers').click()
-    await page.getByRole('checkbox', { name: 'Reduce motion' }).check()
     await page.reload()
     await expect(button(page, 'Kilometers')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('checkbox', { name: 'Reduce motion' })).toBeChecked()
-  })
-})
-
-test.describe('Reduce motion', () => {
-  const zoom = (page) => page.evaluate(() => window.testMap.getZoom())
-  const google = (page) => page.evaluate(() => [window.testMap.zoomControl, window.testMap.disableDoubleClickZoom])
-  const cover = (page) => page.getByTestId('step-cover')
-  const step = (page) => page.evaluate(() => window.testViewer.setPano('41,-83'))
-
-  test('off: Google’s own zoom buttons, and steps as Google draws them', async ({ page }) => {
-    await page.goto('/single')
-    await startGame(page)
-    await step(page)
-    await expect(cover(page)).toHaveCount(0)
-    await page.getByTitle('Click to enlarge the map').click()
-    expect(await google(page)).toEqual([true, false])
-    await expect(button(page, 'Zoom the map in')).toBeHidden()
-  })
-
-  test('on: the map zooms in jumps, by button and by wheel', async ({ page }) => {
-    await open(page, '/single')
-    await page.getByRole('checkbox', { name: 'Reduce motion' }).check()
-    await button(page, 'Back to menu').click()
-    await startGame(page)
-    await placePin(page, { lat: 40, lng: -83 })
-    expect(await google(page)).toEqual([false, true])
-    const before = Math.round(await zoom(page))
-    await button(page, 'Zoom the map in').click()
-    expect(await zoom(page)).toBe(before + 1)
-    await button(page, 'Zoom the map out').click()
-    expect(await zoom(page)).toBe(before)
-    await page.getByTestId('map').hover()
-    await page.mouse.wheel(0, -120)
-    await expect.poll(() => zoom(page)).toBe(before + 1)
-    expect(await page.evaluate(() => window.testMaps.animated ?? [])).toEqual([])
-  })
-
-  test('on: a step in Street View is covered while Google glides, then shown', async ({ page }) => {
-    await open(page, '/single')
-    await page.getByRole('checkbox', { name: 'Reduce motion' }).check()
-    await button(page, 'Back to menu').click()
-    await startGame(page)
-    await expect(cover(page)).toHaveCount(0)
-    await step(page)
-    await expect(cover(page)).toHaveCount(1)
-    await expect(cover(page)).toHaveCount(0)
-    expect(await pano(page)).toBe('41,-83')
-  })
-
-  test.describe('on a device set to reduce motion', () => {
-    test.use({ contextOptions: { reducedMotion: 'reduce' } })
-    test('starts switched on', async ({ page }) => {
-      await page.goto('/settings')
-      await expect(page.getByRole('checkbox', { name: 'Reduce motion' })).toBeChecked()
-    })
   })
 })
 

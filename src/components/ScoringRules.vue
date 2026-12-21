@@ -66,7 +66,7 @@ const example = computed(() =>
 </script>
 
 <template>
-  <div :class="['grid content-start gap-4', wide && 'lg:grid-cols-2 lg:gap-x-8']">
+  <div :class="['grid content-start gap-4', wide && 'lg:grid-cols-2 lg:gap-x-8 lg:[&_td]:py-0.5']">
     <div class="grid min-w-0 content-start gap-4">
       <section>
         <h3 class="font-bold">1. Distance</h3>

@@ -29,12 +29,11 @@ function open() {
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
   <dialog ref="dialog" :class="[ui.dialog, choose && ui.dialogHome, wide && ui.dialogColumns]" aria-label="How scoring works" @click.self="dialog.close()">
     <div class="flex max-h-[90dvh] flex-col">
-      <div class="grid gap-4 px-6 pt-6 pb-4">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="text-[1.4rem] font-bold">How scoring works</h2>
-          <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
-        </div>
-        <div v-if="choose" :class="ui.tabs">
+      <!-- The choices go under the title, or beside it when wide, which keeps the window shorter than the start card. -->
+      <div :class="['grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 px-6 pt-6 pb-4', wide && 'lg:grid-cols-[1fr_400px_1fr]']">
+        <h2 class="text-[1.4rem] font-bold">How scoring works</h2>
+        <button type="button" :class="[ui.closeBtn, wide && 'lg:col-start-3 lg:row-start-1 lg:justify-self-end']" aria-label="Close" @click="dialog.close()">✕</button>
+        <div v-if="choose" :class="[ui.tabs, 'col-span-2', wide && 'lg:col-span-1 lg:col-start-2 lg:row-start-1']">
           <button
             v-for="[value, label] in SCORING_CHOICES"
             :key="label"

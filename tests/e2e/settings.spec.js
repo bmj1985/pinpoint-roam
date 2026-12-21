@@ -314,3 +314,22 @@ test.describe('on a computer', () => {
     })
   })
 })
+
+/** The start card at its shortest, with no challenges in it: the windows over it stay inside it on every side. */
+test.describe('with a short start card', () => {
+  const badges = Object.fromEntries(['first-win', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'right-bronze', 'countries-bronze', 'wins-bronze', 'close-100-bronze', 'close-10-bronze', 'close-1-bronze'].map((id) => [id, 1])) // all 11
+  test.use({ viewport: { width: 1440, height: 790 }, data: { challenges: {}, myChallenges: {}, players: { me: { badges, streak: { count: 3, best: 5, lastDay: previousDay(dayIn()) } } } } })
+  for (const address of ['/', '/single'])
+    for (const name of ['How scoring works', 'Settings'])
+      test(`${name} stays inside it on ${address}`, async ({ page }) => {
+        await page.goto(address)
+        await expect(page.getByText(address === '/' ? /Playing as/ : 'Your daily').first()).toBeVisible()
+        await button(page, name).click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        // Polled, as the card grows while it loads.
+        await expect.poll(() => page.evaluate(() => {
+          const [card, at] = ['main > div', 'dialog[open]'].map((s) => document.querySelector(s).getBoundingClientRect())
+          return Math.min(at.top - card.top, card.bottom - at.bottom, at.left - card.left, card.right - at.right)
+        })).toBeGreaterThanOrEqual(12)
+      })
+})

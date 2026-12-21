@@ -32,7 +32,7 @@ async function remove() {
 </script>
 
 <template>
-  <fieldset :class="ui.box">
+  <fieldset :class="[ui.box, columns && 'lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start']">
     <legend :class="ui.legend">Privacy</legend>
     <details>
       <summary class="cursor-pointer font-semibold">What we store</summary>

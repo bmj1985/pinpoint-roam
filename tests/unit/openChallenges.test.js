@@ -23,3 +23,9 @@ test('the open list: soonest to close first, without players or scores', () => {
   expect(JSON.stringify(list)).not.toMatch(/ana|4000/)
   expect(openChallenges(null, 'me', 100)).toEqual([])
 })
+
+test('the daily has its own card, so it is left out of the open list', () => {
+  const settings = { region: 'world', rounds: 5, timeLimit: 300 }
+  const list = openChallenges({ '9AAAB': { closesAt: 10, settings }, ABCDE: { closesAt: 20, settings } }, 'me', 0)
+  expect(list.map((c) => c.code)).toEqual(['ABCDE'])
+})

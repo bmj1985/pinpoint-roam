@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
+import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
+import { BADGES, CONTINENTS } from '../../src/lib/badges'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 const { hosting } = json('firebase.json')
@@ -12,7 +14,7 @@ describe('hosting', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
   })
-  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/admin', '/index.html'])('%s always checks for a new version', (source) => {
+  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/admin', '/index.html'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])
   })
@@ -38,6 +40,93 @@ describe('database rules', () => {
     expect(accepts(rule, 'wide')).toBe(true)
     expect(accepts(rule, 'tablet')).toBe(false)
     expect(accepts(rule, 1)).toBe(false)
+  })
+  test("anyone may read today's map and Street View loads, and no other counter", () => {
+    const rule = rules.stats.daily.$date.$key['.read']
+    const reads = (key) => new Function('$key', `return ${rule}`)(key)
+    expect(reads('maps')).toBe(true)
+    expect(reads('viewers')).toBe(true)
+    expect(['visits', 'games', 'tz-America|Denver', 'points-move'].some(reads)).toBe(false)
+  })
+  describe('a daily challenge (a code starting with 9)', () => {
+    const NOW = 1_800_000_000_000
+    const HOUR = 3_600_000
+    /** The challenge rule, run on a new challenge the way the database would. */
+    const accepts = (code, value) => {
+      const node = (v) => ({
+        val: () => v,
+        isString: () => typeof v === 'string',
+        child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
+        hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
+      })
+      const $code = { matches: (re) => re.test(code), beginsWith: (p) => code.startsWith(p) }
+      return new Function('$code', 'newData', 'now', `return ${rules.challenges.$code['.validate']}`)($code, node(value), NOW)
+    }
+    const daily = (change = {}) => ({
+      createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
+    })
+    test('takes the day\'s settings, closing within a day', () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test.each([
+      ['another region', daily({ settings: { ...DAILY_SETTINGS, region: 'usa' } })],
+      ['No move', daily({ settings: { ...DAILY_SETTINGS, movement: 'none' } })],
+      ['3 rounds', daily({ settings: { ...DAILY_SETTINGS, rounds: 3 } })],
+      ['a longer limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 600 } })],
+      ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
+      ['open for days', daily({ closesAt: NOW + 48 * HOUR })],
+      ['no day', daily({ daily: undefined })],
+    ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
+    describe("tomorrow's places, saved ahead", () => {
+      const ahead = rules.dailyAhead.$code
+      const run = (rule, { code = dailyCode('2026-12-22'), saved, value, uid = 'me' } = {}) => {
+        const node = (v) => ({
+          val: () => v ?? null,
+          exists: () => v != null,
+          isNumber: () => typeof v === 'number',
+          child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
+          hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
+        })
+        const $code = { matches: (re) => re.test(code), beginsWith: (p) => code.startsWith(p) }
+        const auth = { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
+        return new Function('$code', 'data', 'newData', 'now', 'auth', `return ${rule}`)($code, node(saved), node(value), NOW, auth)
+      }
+      const places = (change = {}) => ({ createdBy: 'me', opensAt: NOW + 5 * HOUR, locations: [{}], ready: true, ...change })
+      test('are hidden until their day starts', () => {
+        expect(run(ahead['.read'], { saved: places() })).toBe(false)
+        expect(run(ahead['.read'], { saved: places({ opensAt: NOW - 1 }) })).toBe(true)
+      })
+      test('anyone signed in can see whether they are ready', () => expect(run(ahead.ready['.read'])).toBe(true))
+      test('saved once, for the next day only', () => {
+        expect(run(ahead['.write'], { value: places() })).toBe(true)
+        expect(run(ahead['.write'], { saved: places(), value: places() })).toBe(false)
+        expect(run(ahead['.validate'], { value: places() })).toBe(true)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW - HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW + 30 * HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ createdBy: 'luke' }) })).toBe(false)
+        expect(run(ahead['.validate'], { code: 'ABCDE', value: places() })).toBe(false)
+      })
+    })
+    test('other codes can have any settings', () =>
+      expect(accepts('ABCDE', daily({ daily: undefined, settings: { ...DAILY_SETTINGS, region: 'usa' }, closesAt: NOW + 48 * HOUR }))).toBe(true))
+  })
+  describe("a player's streak and badges", () => {
+    const player = rules.players.$uid
+    const pattern = (rule) => new RegExp(rule.match(/\$\w+\.matches\(\/(.*?)\/\)/)[1])
+    test('only the player writes them, and anyone signed in reads them', () => {
+      expect(player['.write']).toContain('auth.uid === $uid')
+      expect(player['.read']).toContain("sign_in_provider === 'google.com'")
+    })
+    test('every badge the game gives, and nothing else', () => {
+      const ids = pattern(player.badges.$id['.validate'])
+      for (const { id } of BADGES) expect(id).toMatch(ids)
+      expect('made-up').not.toMatch(ids)
+      expect(player.badges.$id['.validate']).toContain('!data.exists()')
+    })
+    test('the six continents', () => {
+      const names = pattern(player.continents.$c['.validate'])
+      for (const c of CONTINENTS) expect(c).toMatch(names)
+      expect('antarctica').not.toMatch(names)
+    })
+    test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))

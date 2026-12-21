@@ -185,3 +185,8 @@ export async function comparePlaces(regionKey, guess, answer) {
     rightCountry: !!there && there.name === here.name && (there === here || onContinent || here.name === 'Russia'),
   }
 }
+
+/** The continents a point is on ('europe', 'northAmerica', …), or none at sea. For the Every continent badge. */
+export async function continentsAt(point) {
+  return landAt(await loadCountryPieces(), point)?.continents ?? []
+}

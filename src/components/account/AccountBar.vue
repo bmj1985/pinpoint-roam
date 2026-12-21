@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { authReady, currentUser, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import PlayerBadge from './PlayerBadge.vue'
 import { ui } from '../../lib/ui'
+import { BADGES_PAGE, push, route } from '../../lib/route'
 
 const error = ref('')
 
@@ -22,7 +23,15 @@ async function signIn() {
     <span class="min-w-0">
       Playing as <PlayerBadge :name="currentUser.name" :photo-u-r-l="currentUser.photoURL" class="font-semibold" />
     </span>
-    <button class="flex-none text-[0.8rem] text-[#6b7280] underline" @click="signOutUser()">Sign out</button>
+    <span class="flex flex-none gap-3">
+      <a
+        v-if="route.page !== 'badges'"
+        :href="BADGES_PAGE"
+        class="text-[0.8rem] text-[#6b7280] underline"
+        @click.prevent="push(BADGES_PAGE)"
+      >Badges</a>
+      <button class="text-[0.8rem] text-[#6b7280] underline" @click="signOutUser()">Sign out</button>
+    </span>
   </div>
   <template v-else>
     <button :class="[ui.btnPrimary, 'flex items-center justify-center gap-2']" @click="signIn">

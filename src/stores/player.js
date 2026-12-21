@@ -1,0 +1,79 @@
+import { defineStore } from 'pinia'
+import { ref, watch } from 'vue'
+import { currentUser, database, getDb } from '../lib/firebase'
+import { BADGES, gameBadges, winBadges } from '../lib/badges'
+import { continentsAt } from '../lib/places'
+
+/**
+ * Your streak and badges (players/UID in the database), and the badges just
+ * earned, for the note at the top of the screen. Writes only add: the rules
+ * refuse a badge twice.
+ */
+export const usePlayerStore = defineStore('player', () => {
+  const saved = ref({})
+  const loaded = ref(false)
+  const justEarned = ref([])
+  let stop = null
+  let waiting = []
+
+  const playerRef = (uid = currentUser.value?.uid) => database.ref(getDb(), `players/${uid}`)
+
+  watch(currentUser, (user) => {
+    stop?.()
+    stop = null
+    saved.value = {}
+    loaded.value = false
+    if (!user) return
+    stop = database.onValue(playerRef(user.uid), (snap) => {
+      saved.value = snap.val() ?? {}
+      loaded.value = true
+      waiting.splice(0).forEach((go) => go())
+    }, () => {})
+  }, { immediate: true })
+
+  /** Runs once what's saved has arrived, so nothing is worked out from an empty record. */
+  const whenLoaded = () => (loaded.value ? Promise.resolve() : new Promise((go) => waiting.push(go)))
+
+  async function save(changes, badges) {
+    if (!Object.keys(changes).length && !badges.length) return
+    for (const id of badges) changes[`badges/${id}`] = database.serverTimestamp()
+    try {
+      await database.update(playerRef(), changes)
+      justEarned.value = [...justEarned.value, ...BADGES.filter((b) => badges.includes(b.id))]
+    } catch {} // a badge is never worth an error on screen
+  }
+
+  /** After a finished challenge: badges for its rounds, the continents its places are on, and the daily streak. */
+  async function recordGame({ rounds, total, locations, daily }) {
+    if (!currentUser.value) return
+    const continents = await Promise.all(locations.slice(0, rounds.length).map((l) => continentsAt(l).catch(() => [])))
+    await whenLoaded()
+    const earned = gameBadges({ rounds, total, continents, daily }, saved.value)
+    const changes = {}
+    for (const c of earned.continents) changes[`continents/${c}`] = true
+    const before = saved.value.streak
+    if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
+      changes.streak = earned.streak
+    }
+    await save(changes, earned.badges)
+  }
+
+  /** After seeing a closed challenge's final board: a win if you came first. */
+  async function recordBoard(code, board) {
+    if (!currentUser.value) return
+    await whenLoaded()
+    const { win, badges } = winBadges(code, board, saved.value)
+    if (win) await save({ [`wins/${code}`]: true }, badges)
+  }
+
+  /** Other players' streaks, for the daily leaderboard: { uid: streak }. */
+  async function streaksOf(uids) {
+    const all = await Promise.all(uids.map((uid) =>
+      database.get(database.ref(getDb(), `players/${uid}/streak`)).then((s) => [uid, s.val()], () => [uid, null])))
+    return Object.fromEntries(all)
+  }
+
+  const dismiss = () => (justEarned.value = [])
+
+  return { saved, justEarned, recordGame, recordBoard, streaksOf, dismiss }
+})

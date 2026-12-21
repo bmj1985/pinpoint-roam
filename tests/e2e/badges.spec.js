@@ -1,0 +1,94 @@
+import { database, expect, test } from '../support/game.js'
+import { DAILY_SETTINGS, dailyCloses, dailyCode, dailyName, dayIn, previousDay } from '../../src/lib/daily.js'
+
+const HOUR = 3_600_000
+const PARIS = { panoId: 'paris', lat: 48.85, lng: 2.35 }
+const today = dayIn()
+const yesterday = previousDay(today)
+const near = { lat: 48.851, lng: 2.35, distanceKm: 0.11, score: 5000 }
+const far = { lat: 40, lng: 2, distanceKm: 980, score: 3000 }
+const result = (name, rounds) => ({ name, startedAt: 1, finishedAt: 2, total: rounds.reduce((s, r) => s + r.score, 0), rounds })
+const dailyToday = (results) => ({
+  [dailyCode(today)]: {
+    name: dailyName(today), daily: today, createdBy: 'luke', closesAt: dailyCloses(),
+    settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PARIS), results,
+  },
+})
+const toast = (page) => page.getByRole('status').filter({ hasText: 'New badge' })
+const player = async (page) => (await database(page)).data.players?.me
+
+test.describe('finishing the daily', () => {
+  test.use({
+    data: {
+      challenges: dailyToday({ me: result('Test Player', [near, far, far, far, far]), luke: result('Luke Smith', Array(5).fill(far)) }),
+      players: { me: { streak: { count: 6, best: 6, lastDay: yesterday } }, luke: { streak: { count: 3, best: 4, lastDay: today } } },
+    },
+  })
+
+  test('adds a day to your streak and gives the badges it earned, once', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect(toast(page)).toContainText('Spot on')
+    await expect(toast(page)).toContainText('Week streak')
+    await expect.poll(() => player(page)).toMatchObject({
+      streak: { count: 7, best: 7, lastDay: today },
+      badges: { 'spot-on': expect.any(Number), 'streak-7': expect.any(Number) },
+      continents: { europe: true },
+    })
+    await toast(page).getByRole('button', { name: 'Close' }).click()
+    await expect(toast(page)).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
+    await expect(toast(page)).toHaveCount(0)
+    expect((await player(page)).streak.count).toBe(7)
+  })
+
+  test('the daily leaderboard shows streaks of 2 days or more beside names', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥3')
+    await expect(page.getByRole('row', { name: /Test P\./ })).toContainText('🔥7') // with today's added
+  })
+})
+
+test.describe('the Daily card', () => {
+  test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday } } } } })
+  test('shows your streak while today can keep it going', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('group', { name: "Today's daily" })).toContainText('🔥 3 days in a row')
+  })
+})
+
+test.describe('winning', () => {
+  test.use({
+    data: {
+      challenges: {
+        WON22: {
+          name: 'Won one', createdAt: Date.now() - 5 * HOUR, closesAt: Date.now() - HOUR,
+          settings: { region: 'world', movement: 'move', rounds: 1, timeLimit: 0, speed: false, scoring: 7 }, locations: [PARIS],
+          results: { me: result('Test Player', [far]), luke: result('Luke Smith', [{ ...far, score: 100, distanceKm: 5000 }]) },
+        },
+      },
+    },
+  })
+  test('coming first in a closed challenge with others counts a win', async ({ page }) => {
+    await page.goto('/c/WON22')
+    await expect(toast(page)).toContainText('First win')
+    await expect.poll(async () => (await player(page))?.wins).toEqual({ WON22: true })
+  })
+})
+
+test.describe('the Badges page', () => {
+  test.use({
+    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z') } } } },
+  })
+  test('opens from Playing as, with your streak and every badge, earned or not', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Badges' }).click()
+    await expect(page).toHaveURL('/badges')
+    await expect(page.getByText('🔥 3 days in a row · best 5')).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText('Earned Dec 20')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
+    await expect(page.getByRole('listitem')).toHaveCount(7)
+    await page.getByRole('button', { name: 'Back to menu' }).click()
+    await expect(page).toHaveURL('/')
+  })
+})

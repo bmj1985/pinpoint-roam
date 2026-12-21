@@ -94,3 +94,18 @@ describe('regions', () => {
     expect(randomPointIn('europe').lng).toBe(17.5) // the middle of the Nordics
   })
 })
+
+describe('the continents a place is on, for the Every continent badge', () => {
+  test.each([
+    [at(40, -83), ['northAmerica']],
+    [at(48.85, 2.35), ['europe']],
+    [at(-33.9, 151.2), ['oceania']],
+    [at(-23.5, -46.6), ['southAmerica']],
+    [at(-1.3, 36.8), ['africa']],
+    [at(35.7, 139.7), ['asia']],
+    [at(0, -150), []],
+  ])('%j', async (point, continents) => {
+    const { continentsAt } = await import('../../src/lib/places')
+    expect((await continentsAt(point)).sort()).toEqual([...continents].sort())
+  })
+})

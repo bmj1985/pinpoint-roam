@@ -5,6 +5,7 @@
       "daily": {
         "$date": {
           "$key": {
+            ".read": "$key === 'maps' || $key === 'viewers'",
             ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
           }
         }
@@ -36,13 +37,43 @@
         }
       }
     },
+    "players": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+        "streak": {
+          ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+        },
+        "badges": {
+          "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|five-wins|spot-on|perfect|streak-7|streak-30|every-continent)$/)" }
+        },
+        "continents": {
+          "$c": { ".validate": "newData.val() === true && $c.matches(/^(africa|asia|europe|northAmerica|oceania|southAmerica)$/)" }
+        },
+        "wins": {
+          "$code": { ".validate": "newData.val() === true && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)" }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "dailyAhead": {
+      "$code": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() <= now",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
+        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now && newData.child('opensAt').val() <= now + 24 * 60 * 60 * 1000 + 60000",
+        "ready": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
     "challenges": {
       ".indexOn": "closesAt",
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 'closesAt' && query.startAt >= now - 24 * 60 * 60 * 1000))",
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.child('createdBy').val() === auth.uid",
-        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations'])",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 24 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && newData.child('settings/timeLimit').val() === 300 && newData.child('settings/speed').val() === false))",
         "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
         "closesAt": {
           ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 7 * 24 * 60 * 60 * 1000 + 60000"

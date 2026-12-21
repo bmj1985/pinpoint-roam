@@ -14,6 +14,10 @@ import { ui } from '../../lib/ui'
 import { compact } from '../../lib/compact'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
+import ShareResultButton from './ShareResultButton.vue'
+import { usePlayerStore } from '../../stores/player'
+import { streakNow } from '../../lib/badges'
+import { dayIn } from '../../lib/daily'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
@@ -146,6 +150,23 @@ watch([withMap, phoneMap], async () => {
 })
 // Live: redraw when another player finishes or a different round is picked.
 watch(() => [shownRound.value, ch.standings.length], draw)
+
+// Streaks and badges: your finished game, a win once it has closed, and on a daily everyone's streak.
+const player = usePlayerStore()
+const streaks = ref({})
+const meDone = computed(() => ch.standings.some((p) => p.id === ch.uid))
+watch(meDone, (done) => {
+  if (done) player.recordGame({ rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.challenge?.daily })
+}, { immediate: true })
+watch(() => ch.closed && ch.standings.length, (count) => {
+  if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place })
+}, { immediate: true })
+// Read again when your own streak changes, so yours shows the day just added.
+watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.streak?.count], async ([ids]) => {
+  if (!ids) return
+  const saved = await player.streaksOf(ids.split(','))
+  streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, dayIn())]))
+}, { immediate: true })
 </script>
 
 <template>
@@ -218,6 +239,7 @@ watch(() => [shownRound.value, ch.standings.length], draw)
             <span class="flex min-w-0 items-center gap-1">
               <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
               <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+              <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} dailies in a row`">🔥{{ streaks[p.id] }}</span>
             </span>
           </td>
           <template v-if="showsFinal">
@@ -265,11 +287,15 @@ watch(() => [shownRound.value, ch.standings.length], draw)
       -->
       <div v-if="!withMap" class="flex-[1_1_16px]"></div>
       <div
+        data-testid="board-buttons"
         :class="[
           ui.row,
+          'flex-wrap',
           withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
         ]"
       >
+        <ShareResultButton :class="[ui.btnPrimary, !withMap && 'basis-full']" />
+        <button v-if="!ch.isDaily" :class="ui.btn" @click="ch.rematch()">Rematch</button>
         <button :class="ui.btn" @click="ch.close()">Back to menu</button>
       </div>
       <div v-if="!withMap" class="flex-[2_1_0px]"></div>

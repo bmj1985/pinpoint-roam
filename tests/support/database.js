@@ -64,6 +64,11 @@ export async function update(path, values) {
   await pause()
   write(path, values)
 }
+export async function set(path, value) {
+  await pause()
+  const [, parent, key] = path.match(/^(.*)\/([^/]+)$/)
+  write(parent, { [key]: value })
+}
 export async function runTransaction(path, change) {
   await pause()
   const value = change(at(path))

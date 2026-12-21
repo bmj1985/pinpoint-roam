@@ -7,6 +7,12 @@ const open = async (page, from = '/') => {
   await page.goto(from)
   await button(page, 'Settings').click()
   await expect(page).toHaveURL('/settings')
+  await expect(settings(page)).toBeVisible()
+}
+const settings = (page) => page.getByRole('dialog', { name: 'Settings' })
+const shut = async (page) => {
+  await button(settings(page), 'Close').click()
+  await expect(settings(page)).toHaveCount(0)
 }
 
 test('the gear is big enough to tap, and level with the "i"', async ({ page }) => {
@@ -19,14 +25,56 @@ test('the gear is big enough to tap, and level with the "i"', async ({ page }) =
   expect(gear.y + gear.height / 2).toBeCloseTo(info.y + info.height / 2, 0)
 })
 
-test('opens from both tabs, and goes back to the one it came from', async ({ page }) => {
-  await open(page, '/single')
-  await button(page, 'Home').click()
-  await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
-  expect(path(page)).toBe('/single')
+for (const [address, name] of [['/', 'Challenge'], ['/single', 'Single player']])
+  test(`opens over the ${name} tab, and every way of closing goes back to it`, async ({ page }) => {
+    const ways = {
+      'the ✕': () => shut(page),
+      Escape: () => page.keyboard.press('Escape'),
+      'a click outside': () => page.mouse.click(5, 5),
+      Back: () => page.goBack(),
+    }
+    await page.goto(address)
+    const steps = await page.evaluate(() => history.length)
+    for (const [way, close] of Object.entries(ways)) {
+      await test.step(way, async () => {
+        await button(page, 'Settings').click()
+        await expect(settings(page)).toBeVisible()
+        await expect(page).toHaveURL('/settings')
+        await expect(page.getByRole('tab', { name, includeHidden: true })).toHaveAttribute('aria-selected', 'true')
+        await close()
+        await expect(settings(page)).toHaveCount(0)
+        await expect(page).toHaveURL(address)
+        await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
+        expect(await page.evaluate(() => history.length)).toBe(steps + 1)
+      })
+    }
+  })
+
+test('what was chosen on the start card is still there after closing', async ({ page }) => {
+  await page.goto('/single')
+  await page.getByLabel('Rounds').selectOption('10')
+  await button(page, 'Settings').click()
+  await shut(page)
+  await expect(page.getByLabel('Rounds')).toHaveValue('10')
+})
+
+test('the /settings link opens it over the start screen, and closing stays in the game', async ({ page }) => {
   await page.goto('/settings')
-  await button(page, 'Home').click()
-  expect(path(page)).toBe('/')
+  await expect(settings(page)).toBeVisible()
+  await shut(page)
+  await expect(page).toHaveURL('/')
+  await expect(tab(page, 'Challenge')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('dragging from a name to outside the window keeps it open', async ({ page }) => {
+  await open(page)
+  const at = await page.getByLabel('First name').boundingBox()
+  await page.mouse.move(at.x + 20, at.y + at.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(5, 5)
+  await page.mouse.up()
+  await expect(settings(page)).toBeVisible()
+  await expect(page).toHaveURL('/settings')
 })
 
 test('kilometers show everywhere, and are remembered', async ({ page }) => {
@@ -35,7 +83,7 @@ test('kilometers show everywhere, and are remembered', async ({ page }) => {
   await button(page, 'Kilometers').click()
   await page.reload()
   await expect(button(page, 'Kilometers')).toHaveAttribute('aria-pressed', 'true')
-  await button(page, 'Home').click()
+  await shut(page)
 
   await button(page, 'How scoring works').click()
   const guide = page.getByRole('dialog')
@@ -68,7 +116,7 @@ test.describe('your name', () => {
     await expect(name.getByText('Shows as Mary Ann K.')).toBeVisible()
     await button(page, 'Save name').click()
     await expect(name.getByRole('status')).toHaveText('Saved')
-    await button(page, 'Home').click()
+    await shut(page)
     await expect(page.getByText(/Playing as/)).toContainText('Mary Ann K.')
     await page.goto('/c/NEW22')
     await page.getByRole('button', { name: 'Start', exact: true }).click()
@@ -109,7 +157,7 @@ test.describe('badges and streak', () => {
     await expect(page).toHaveURL('/badges')
     await button(page, 'Back').click()
     await expect(page).toHaveURL('/settings')
-    await expect(button(page, 'Home')).toBeVisible()
+    await expect(settings(page)).toBeVisible()
   })
 })
 
@@ -117,8 +165,8 @@ test('the account: who is signed in, and Sign out', async ({ page }) => {
   await open(page)
   await expect(box(page, 'Account')).toContainText('Test Player')
   await expect(box(page, 'Account')).toContainText('test@example.com')
-  await button(page, 'Sign out').click()
-  await expect(button(page, 'Sign in with Google')).toBeVisible()
+  await button(settings(page), 'Sign out').click()
+  await expect(button(settings(page), 'Sign in with Google')).toBeVisible()
   await expect(box(page, 'Name on leaderboards')).toHaveCount(0)
 })
 
@@ -138,7 +186,7 @@ test.describe('Delete my data', () => {
   const start = async (page) => {
     await open(page)
     await button(page, 'Delete my data').click()
-    await expect(page.getByRole('dialog')).toContainText('You can still play afterwards')
+    await expect(page.getByRole('dialog', { name: 'Delete my data' })).toContainText('You can still play afterwards')
   }
 
   test('removes everything saved under you, and nothing of anyone else', async ({ page }) => {
@@ -149,7 +197,7 @@ test.describe('Delete my data', () => {
     })
     await button(page, 'Delete everything').click()
     await expect(page.getByRole('status')).toHaveText('Your data has been deleted. Sign back in any time to start again as a new player.')
-    await expect(button(page, 'Sign in with Google')).toBeVisible()
+    await expect(button(settings(page), 'Sign in with Google')).toBeVisible()
     const { data } = await database(page)
     for (const list of ['players', 'singlePlayer', 'soloResults', 'myChallenges']) expect(data[list]?.me).toBeUndefined()
     for (const [code, c] of Object.entries(data.challenges)) expect(c.results?.me, code).toBeUndefined()
@@ -165,7 +213,8 @@ test.describe('Delete my data', () => {
   test('nothing goes if you cancel, or close Google’s window', async ({ page }) => {
     await start(page)
     await button(page, 'Cancel').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Delete my data' })).toBeHidden()
+    await expect(settings(page)).toBeVisible()
     await page.evaluate(() => sessionStorage.setItem('test:close-popup', 'yes'))
     await button(page, 'Delete my data').click()
     await button(page, 'Delete everything').click()
@@ -196,7 +245,7 @@ test.describe('signed out', () => {
   })
   test('units still work', async ({ page }) => {
     await open(page, '/single')
-    await expect(button(page, 'Sign in with Google')).toBeVisible()
+    await expect(button(settings(page), 'Sign in with Google')).toBeVisible()
     await button(page, 'Kilometers').click()
     await page.reload()
     await expect(button(page, 'Kilometers')).toHaveAttribute('aria-pressed', 'true')
@@ -206,10 +255,18 @@ test.describe('signed out', () => {
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
   test.describe(`a ${viewport.width}px phone`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true })
-    test('the page fits', async ({ page }) => {
+    test('the window fits', async ({ page }) => {
       await open(page)
-      await expect(button(page, 'Sign out')).toBeVisible()
+      await expect(button(settings(page), 'Sign out')).toBeVisible()
       await expectFits(page)
+      const at = await settings(page).boundingBox()
+      expect(at.x).toBeGreaterThanOrEqual(0)
+      expect(at.x + at.width).toBeLessThanOrEqual(viewport.width)
+      expect(at.y).toBeGreaterThanOrEqual(0)
+      expect(at.y + at.height).toBeLessThanOrEqual(viewport.height)
+      expect(await settings(page).evaluate((d) => [...d.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').length)).toBe(0)
+      await button(page, 'Delete my data').scrollIntoViewIfNeeded()
+      await expect(button(settings(page), 'Close')).toBeInViewport()
     })
   })
 }

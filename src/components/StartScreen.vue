@@ -8,7 +8,7 @@ import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
-import { CHALLENGES, push, replace, route, SETTINGS, SINGLE } from "../lib/route";
+import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import PausedGames from "./PausedGames.vue";
@@ -25,7 +25,7 @@ const settings = computed(() => {
 });
 useUsualTimeLimit(form);
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
-const mode = computed(() => (["single", "play"].includes(route.value.page) ? "single" : "family"));
+const mode = homeTab;
 const menu = ref(null); // the family tab, which has its own settings form
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.

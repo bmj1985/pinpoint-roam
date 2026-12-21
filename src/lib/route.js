@@ -45,6 +45,13 @@ export function replace(path) {
   route.value = parseRoute(window.location)
 }
 
+/** The start screen's tab, 'single' or 'family'. Settings opens over the tab it was opened from. */
+export const homeTab = computed(() => {
+  const { page } = route.value
+  const shown = page === 'settings' ? window.history.state?.from : page
+  return ['single', 'play'].includes(shown) ? 'single' : 'family'
+})
+
 /** The menu each page goes back to. */
 export const menuOf = (page) => ({ play: SINGLE })[page] ?? CHALLENGES
 

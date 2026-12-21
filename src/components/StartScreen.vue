@@ -44,7 +44,10 @@ function play() {
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow]">
       <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">
-        <span aria-hidden="true">⚙&#xFE0E;</span>
+        <!-- Drawn, as the ⚙ character is small and off-centre on iPhones. -->
+        <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" fill-rule="evenodd" aria-hidden="true">
+          <path d="M10.16 4.63L10.31 1.33L13.69 1.33L13.84 4.63L15.91 5.49L18.35 3.26L20.74 5.65L18.51 8.09L19.37 10.16L22.67 10.31L22.67 13.69L19.37 13.84L18.51 15.91L20.74 18.35L18.35 20.74L15.91 18.51L13.84 19.37L13.69 22.67L10.31 22.67L10.16 19.37L8.09 18.51L5.65 20.74L3.26 18.35L5.49 15.91L4.63 13.84L1.33 13.69L1.33 10.31L4.63 10.16L5.49 8.09L3.26 5.65L5.65 3.26L8.09 5.49ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z" />
+        </svg>
       </button>
       <h1 :class="ui.title">luke is n00b</h1>
       <h2 class="-mt-2 text-center text-lg font-medium text-brand">

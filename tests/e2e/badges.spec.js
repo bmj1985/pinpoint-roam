@@ -115,7 +115,26 @@ test.describe('winning', () => {
   test('coming first in a closed challenge with others counts a win', async ({ page }) => {
     await page.goto('/c/WON22')
     await expect(toast(page)).toContainText('First win')
-    await expect.poll(async () => (await player(page))?.wins).toEqual({ WON22: true })
+    await expect.poll(async () => (await player(page))?.wins).toEqual({ WON22: 2 })
+  })
+  test.describe('with two others in it', () => {
+    test.use({
+      data: {
+        challenges: {
+          WON23: {
+            name: 'Won three', createdAt: Date.now() - 5 * HOUR, closesAt: Date.now() - HOUR,
+            settings: { region: 'world', movement: 'move', rounds: 1, timeLimit: 0, speed: false, scoring: 7 }, locations: [PARIS],
+            results: Object.fromEntries([['me', 'Test Player', 3000], ['luke', 'Luke Smith', 100], ['ann', 'Ann Lee', 50]].map(([id, name, score]) => [id, result(name, [{ ...far, score }])])),
+          },
+        },
+        players: { me: { badges: { 'first-win': 1 }, wins: { OLD22: 3, OLD23: 3, OLD24: 4, OLD25: 5, OLD26: 2 } } },
+      },
+    })
+    test('the fifth such win earns Bronze', async ({ page }) => {
+      await page.goto('/c/WON23')
+      await expect(toast(page)).toContainText('New badge: Wins: Bronze')
+      expect((await player(page)).wins.WON23).toBe(3)
+    })
   })
 })
 
@@ -139,6 +158,7 @@ test.describe('the Badges page', () => {
     await expect(right).toContainText(/Right guesses: Bronze.*57 of 200 to Silver.*Earned Dec 19/s)
     await expect(right.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '57')
     await expect(page.getByRole('listitem').filter({ hasText: 'Different countries' })).toContainText('2 of 25 to Bronze')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Come first in a challenge with 3 or more players' })).toContainText('0 of 5 to Bronze')
     await expect(page.getByText('2 of 212 countries guessed right')).toBeVisible()
     await page.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL('/')

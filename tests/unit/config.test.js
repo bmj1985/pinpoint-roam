@@ -138,6 +138,12 @@ describe('database rules', () => {
       for (const { range } of CLOSE_TRACKS) expect(ok('9ABCD', range, 10)).toBe(true)
       for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi25', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
     })
+    test('wins per challenge: how many players it had, or true from an older version', () => {
+      const rule = new Function('$code', 'newData', `return ${player.wins.$code['.validate']}`)
+      const ok = (code, n) => rule({ matches: (re) => re.test(code) }, { isNumber: () => typeof n === 'number', val: () => n })
+      for (const n of [2, 14, true]) expect(ok('ABCDE', n)).toBe(true)
+      for (const [code, n] of [['ABCDE', 1], ['ABCDE', 2.5], ['ABCDE', '3'], ['nope', 3]]) expect(ok(code, n)).toBe(false)
+    })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })
   describe('challenges are found by their link or code', () => {

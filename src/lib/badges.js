@@ -10,7 +10,6 @@ import { NO_MOVE_EXTRAS } from './noMoveCountries'
  */
 export const BADGES = [
   { id: 'first-win', icon: '🥇', name: 'First win', about: 'Come first in a challenge with someone else in it' },
-  { id: 'five-wins', icon: '🏆', name: 'Five wins', about: 'Win 5 challenges' },
   { id: 'spot-on', icon: '🎯', name: 'Spot on', get about() { return `Guess within ${spotOnDistance()}` } },
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
   { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish the daily 7 days in a row' },
@@ -54,6 +53,10 @@ const closeTrack = ([from, to]) => {
 }
 export const CLOSE_TRACKS = [[10, 100], [1, 10], [0, 1]].map(closeTrack)
 
+/** How many players a challenge needs for a win to count for the Wins badge. First win needs only one other. */
+const WIN_PLAYERS = 3
+const bigWins = (saved) => Object.values(saved?.wins ?? {}).filter((players) => players >= WIN_PLAYERS && players !== true).length
+
 /** The badges with levels, each shown as one badge that moves up. */
 export const TRACKS = [
   levels({
@@ -62,6 +65,9 @@ export const TRACKS = [
   levels({
     id: 'countries', icon: '🗺️', name: 'Different countries', about: `Put your pin in the right country, for up to all ${PICKABLE_COUNTRIES.size} the game picks`, count: countriesFound,
   }, [25, 50, 100, PICKABLE_COUNTRIES.size]),
+  levels({
+    id: 'wins', icon: '🏆', name: 'Wins', about: `Come first in a challenge with ${WIN_PLAYERS} or more players`, count: bigWins,
+  }, [5, 20, 50, 100]),
   ...CLOSE_TRACKS,
 ]
 /** Every badge that can be saved, each level on its own. */
@@ -117,9 +123,11 @@ export function gameBadges({ code, rounds, total, countries = [], daily }, saved
  * badges it earns. A win is coming first with at least one other player.
  */
 export function winBadges(code, { closed, players, myPlace }, saved) {
-  const win = closed && players >= 2 && myPlace === 1 && !saved.wins?.[code]
+  // An older version saved true, without the number of players: that one is saved again.
+  const win = closed && players >= 2 && myPlace === 1 && typeof saved.wins?.[code] !== 'number'
   if (!win) return { win: false, badges: [] }
-  const wins = Object.keys(saved.wins ?? {}).length + 1
-  const badges = ['first-win', wins >= 5 && 'five-wins'].filter((id) => id && !saved.badges?.[id])
+  const track = TRACKS.find((t) => t.id === 'wins')
+  const count = track.count({ wins: { ...saved.wins, [code]: players } })
+  const badges = ['first-win', ...track.tiers.filter((t) => count >= t.at).map((t) => t.id)].filter((id) => !saved.badges?.[id])
   return { win: true, badges }
 }

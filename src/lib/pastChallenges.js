@@ -8,7 +8,7 @@ import { finalRanking, hasFinished } from './roundRankings'
 
 const asList = (rounds) => (Array.isArray(rounds) ? rounds : Object.values(rounds ?? {}))
 /** Everyone who finished a challenge, best first, each with a place. */
-const board = (c) =>
+export const board = (c) =>
   finalRanking(
     Object.entries(c?.results ?? {})
       .filter(([, r]) => hasFinished(r, c.settings?.rounds))

@@ -114,24 +114,35 @@ describe('wins', () => {
     expect(winBadges('ABCDE', board(1, 1), none).win).toBe(false)
     expect(winBadges('ABCDE', board(2), none).win).toBe(false)
   })
-  test('Five wins, counting each challenge once', () => {
-    const four = { ...none, badges: { 'first-win': 1 }, wins: { A: true, B: true, C: true, D: true } }
-    expect(winBadges('E', board(1), four)).toEqual({ win: true, badges: ['five-wins'] })
+  test('the Wins badge counts wins over two or more others, each challenge once', () => {
+    const four = { ...none, badges: { 'first-win': 1 }, wins: { A: 3, B: 4, C: 14, D: 3 } }
+    expect(winBadges('E', board(1), four)).toEqual({ win: true, badges: ['wins-bronze'] })
+    expect(winBadges('E', board(1, 2), four)).toEqual({ win: true, badges: [] })
     expect(winBadges('D', board(1), four)).toEqual({ win: false, badges: [] })
+  })
+  test.each([[19, 'silver'], [49, 'gold'], [99, 'platinum']])('one more after %i earns %s', (before, tier) => {
+    const saved = { badges: { 'first-win': 1, 'wins-bronze': 1, 'wins-silver': 1, 'wins-gold': 1 }, wins: Object.fromEntries(Array.from({ length: before }, (_, i) => [`W${i}`, 3])) }
+    delete saved.badges[`wins-${tier}`]
+    if (tier === 'silver') delete saved.badges['wins-gold']
+    expect(winBadges('E', board(1), saved).badges).toEqual([`wins-${tier}`])
+  })
+  test('a win saved without its number of players, by an older version, is saved again with it', () => {
+    expect(winBadges('A', board(1), { ...none, badges: { 'first-win': 1 }, wins: { A: true } })).toEqual({ win: true, badges: [] })
   })
 })
 
 describe('the badges with levels', () => {
-  const [right, countries] = TRACKS
-  test('right guesses and different countries', () => {
+  const [right, countries, wins] = TRACKS
+  test('right guesses, different countries and wins', () => {
     expect(right.tiers.map((t) => [t.id, t.at])).toEqual([['right-bronze', 50], ['right-silver', 200], ['right-gold', 500], ['right-platinum', 1000]])
     expect(countries.tiers.map((t) => [t.id, t.at])).toEqual([['countries-bronze', 25], ['countries-silver', 50], ['countries-gold', 100], ['countries-platinum', 212]])
+    expect(wins.tiers.map((t) => [t.id, t.at])).toEqual([['wins-bronze', 5], ['wins-silver', 20], ['wins-gold', 50], ['wins-platinum', 100]])
   })
   afterEach(() => (units.value = 'miles'))
   test('three for close guesses, the same levels each, named in your units', () => {
     expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['10 to 100 miles', '1 to 10 miles', 'Within 1 mile'])
     for (const t of CLOSE_TRACKS) expect(t.tiers.map((x) => x.at)).toEqual([10, 50, 200, 500])
-    expect(TRACKS.slice(2)).toEqual(CLOSE_TRACKS)
+    expect(TRACKS.slice(3)).toEqual(CLOSE_TRACKS)
     expect(trackLevel(CLOSE_TRACKS[0], { close: { A: { mi100: 9 }, B: { mi100: 2, mi10: 1 } } }).count).toBe(11)
     units.value = 'km'
     expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['16 to 161 km', '1.6 to 16 km', 'Within 1.6 km'])
@@ -142,12 +153,13 @@ describe('the badges with levels', () => {
     expect(trackLevel(right, { right: { A: 50, B: 7 }, badges: { 'right-bronze': 1 } })).toMatchObject({ count: 57, tier: { level: 'Bronze' }, next: { level: 'Silver', at: 200 } })
     const all = Object.fromEntries(right.tiers.map((t) => [t.id, 1]))
     expect(trackLevel(right, { right: { A: 1001 }, badges: all })).toMatchObject({ count: 1001, tier: { level: 'Platinum' }, next: undefined })
+    expect(trackLevel(wins, { wins: { A: 3, B: 2, C: true, D: 7 } }).count).toBe(2)
     expect(trackLevel(countries, { countries: { France: true, Atlantis: true } }).count).toBe(1)
   })
 })
 
 test('every badge has an icon, a name and what it takes', () => {
-  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30'])
+  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'spot-on', 'perfect', 'streak-7', 'streak-30'])
   expect(ALL_BADGES.map((b) => b.id)).toEqual([...BADGES, ...TRACKS.flatMap((t) => t.tiers)].map((b) => b.id))
   for (const b of ALL_BADGES) expect(b).toMatchObject({ id: expect.any(String), icon: expect.any(String), name: expect.any(String) })
   expect(ALL_BADGES.find((b) => b.id === 'right-silver').name).toBe('Right guesses: Silver')

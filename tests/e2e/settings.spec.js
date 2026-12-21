@@ -124,7 +124,7 @@ test.describe('Delete my data', () => {
   const start = async (page) => {
     await open(page)
     await button(page, 'Delete my data').click()
-    await expect(page.getByRole('dialog')).toContainText('This can’t be undone')
+    await expect(page.getByRole('dialog')).toContainText('You can still play afterwards')
   }
 
   test('removes everything saved under you, and nothing of anyone else', async ({ page }) => {
@@ -134,7 +134,7 @@ test.describe('Delete my data', () => {
       localStorage.setItem('pinpoint-roam:settings', '{"units":"km"}')
     })
     await button(page, 'Delete everything').click()
-    await expect(page.getByRole('status')).toHaveText('Your data has been deleted.')
+    await expect(page.getByRole('status')).toHaveText('Your data has been deleted. Sign back in any time to start again as a new player.')
     await expect(button(page, 'Sign in with Google')).toBeVisible()
     const { data } = await database(page)
     for (const list of ['players', 'singlePlayer', 'soloResults', 'myChallenges']) expect(data[list]?.me).toBeUndefined()

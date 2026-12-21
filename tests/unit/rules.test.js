@@ -51,7 +51,11 @@ test('a round shows its sum only when more than distance counted', () => {
   expect([{ multiplier: 1 }, { countryPenalty: 200 }, { continentPenalty: 300 }, { latitudeBonus: 5 }].every(hasSum)).toBe(true)
 })
 
-test.each([[0.0254, '25 m'], [0.9994, '999 m'], [1, '1.0 km'], [99.94, '99.9 km'], [1234.5, '1,235 km']])('%d km reads "%s"', (km, text) =>
+// Feet up to 1,000, then miles: a decimal below 100, whole after that.
+test.each([
+  [0, '0 ft'], [0.0254, '83 ft'], [0.2, '656 ft'], [0.3047, '1,000 ft'], [0.305, '0.2 mi'], [1, '0.6 mi'], [160, '99.4 mi'],
+  [160.9, '100 mi'], [1234.5, '767 mi'], [5020, '3,119 mi'],
+])('%d km reads "%s"', (km, text) =>
   expect(formatDistance(km)).toBe(text))
 test.each([[0, '0:00'], [65, '1:05'], [300, '5:00'], [3599, '59:59'], [3600, '1:00:00'], [5405, '1:30:05'], [10800, '3:00:00']])('%d seconds reads "%s"', (s, text) => expect(formatClock(s)).toBe(text))
 test.each([[-5, '0m 00s'], [185_000, '3m 05s'], [18_720_000, '5h 12m'], [180_000_000, '2d 2h']])('%d ms left reads "%s"', (ms, text) =>

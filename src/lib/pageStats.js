@@ -13,10 +13,13 @@ export const VIEW_SPANS = [7, 30]
 /** The first day of a span of `days` up to today. */
 export const firstDay = (days, now = Date.now()) => addDays(dayOf(now), 1 - days)
 
-const NEXT = ['Home', 'Single player', "Today's daily", 'Another page', 'Closed the game']
+/** The button on the daily's card (NextDailyCard.vue), apart from the ordinary Home button. */
+const VIA_CARD = 'Home via daily card'
+const NEXT = ['Home', VIA_CARD, 'Single player', 'Another page', 'Closed the game']
 const nextOf = (view) => {
   if (!view || view.from === ENTRY) return 'Closed the game' // no further page, or not until another visit
-  return { '/': 'Home', '/single': 'Single player', '/daily': "Today's daily" }[view.path] ?? 'Another page'
+  if (view.card) return VIA_CARD
+  return { '/': 'Home', '/single': 'Single player' }[view.path] ?? 'Another page'
 }
 
 const KINDS = [

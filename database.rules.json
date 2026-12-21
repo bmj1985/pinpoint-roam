@@ -169,6 +169,7 @@
             "from": { ".validate": "newData.isString() && newData.val().matches(/^(entry|\\/|\\/single|\\/past|\\/badges|\\/settings|\\/play\\/(:code|daily)(\\/summary)?|\\/(c\\/:code|daily)(\\/(play|leaderboard))?)$/)" },
             "device": { ".validate": "newData.isString() && (newData.val() === 'phone' || newData.val() === 'wide')" },
             "invited": { ".validate": "newData.val() === true" },
+            "card": { ".validate": "newData.val() === true" },
             "at": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }
           }

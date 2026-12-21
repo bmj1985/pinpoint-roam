@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { database, getDb } from '../../lib/firebase'
 import { DAILY_SETTINGS, dailyCode, dayIn, nextMidnight, previousDay } from '../../lib/daily'
+import { takePointer } from '../../lib/dailyPointer'
 import { describeSettings } from '../../lib/openChallenges'
 import { hasFinished } from '../../lib/roundRankings'
 import { formatCountdown } from '../../lib/time'
@@ -12,6 +13,8 @@ import { streakNow } from '../../lib/badges'
 
 /** Today's daily challenge at the top of the Challenge tab, and yesterday's board. */
 const ch = useChallengeStore()
+/** Outlined for someone a finished challenge's card sent here to find it. Never animated: motion makes some people sick. */
+const outlined = takePointer()
 const now = ref(Date.now())
 const today = ref(dayIn())
 const todays = ref(null)
@@ -58,7 +61,7 @@ const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min
 </script>
 
 <template>
-  <fieldset :class="[ui.box, ui.dailyBox, 'lg:content-center lg:gap-6']">
+  <fieldset :class="[ui.box, ui.dailyBox, 'lg:content-center lg:gap-6', outlined && 'outline-4 outline-offset-2 outline-brand']">
     <legend :class="[ui.legend, ui.dailyLegend]">Today's daily</legend>
     <div :class="[ui.small, ui.dailyText]">
       <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(DAILY_SETTINGS) }}</p>

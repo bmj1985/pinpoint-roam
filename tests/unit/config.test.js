@@ -390,10 +390,10 @@ describe('database rules', () => {
       expect(run(mine.$id.from['.validate'], { value: 'entry' })).toBe(true)
       for (const bad of ['entry', '/c/ABCDE', '/?c=ABCDE', '/admin', '/singles', '', 5]) expect(run(mine.$id.path['.validate'], { value: bad }), String(bad)).toBe(false)
     })
-    test("the device, whether they were invited, and the database's clock", () => {
+    test("the device, whether they were invited or came from the daily's card, and the database's clock", () => {
       const ok = (key, value) => run(mine.$id[key]['.validate'], { value })
-      expect(ok('device', 'phone') && ok('device', 'wide') && ok('invited', true) && ok('at', NOW)).toBe(true)
-      expect(ok('device', 'tablet') || ok('invited', false) || ok('invited', 'yes') || ok('at', 5)).toBe(false)
+      expect(ok('device', 'phone') && ok('device', 'wide') && ok('invited', true) && ok('card', true) && ok('at', NOW)).toBe(true)
+      expect(ok('device', 'tablet') || ok('invited', false) || ok('invited', 'yes') || ok('card', false) || ok('at', 5)).toBe(false)
     })
   })
   describe('your daily (single player)', () => {

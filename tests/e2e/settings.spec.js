@@ -286,6 +286,20 @@ test.describe('on a computer', () => {
       await expect(button(page, 'Delete my data')).toBeInViewport({ ratio: 1 })
       expect(await settings(page).evaluate((d) => [...d.querySelectorAll('*')].filter((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
     })
+  for (const address of ['/', '/single'])
+    test(`How scoring works matches it on ${address}, with both choices showing without scrolling`, async ({ page }) => {
+      await page.goto(address)
+      await expect(page.locator('main > div')).toHaveCSS('width', '960px')
+      await button(page, 'How scoring works').click()
+      const guide = page.getByRole('dialog', { name: 'How scoring works' })
+      expect((await guide.boundingBox()).width).toBe(900)
+      for (const choice of ['Accuracy only', 'Speed counts']) {
+        await button(guide, choice).click()
+        const heading = (name) => guide.getByRole('heading', { name }).filter({ visible: true }).boundingBox()
+        expect((await heading(/Distance/)).x + 400).toBeLessThan((await heading(/The formula/)).x)
+        await expect(guide.getByText('Borders:').filter({ visible: true })).toBeInViewport({ ratio: 1 })
+      }
+    })
   test.describe('signed out', () => {
     test.use({ as: 'signed-out' })
     test('one column, no wider than the start card, as there is less to show', async ({ page }) => {
@@ -294,6 +308,9 @@ test.describe('on a computer', () => {
       const at = await settings(page).boundingBox()
       expect(at.width).toBeLessThan(card.width)
       expect(at.width).toBeGreaterThan(card.width * 0.85)
+      await shut(page)
+      await button(page, 'How scoring works').click()
+      expect((await page.getByRole('dialog').boundingBox()).width).toBe(at.width)
     })
   })
 })

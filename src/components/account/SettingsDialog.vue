@@ -36,7 +36,7 @@ const google = computed(() => currentUser.value && accountDetails())
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
   <dialog
     ref="dialog"
-    :class="[ui.dialog, 'sm:w-[540px]', columns && 'lg:w-[900px]']"
+    :class="[ui.dialog, ui.dialogHome, columns && ui.dialogColumns]"
     aria-label="Settings"
     @pointerdown="pressedOutside = $event.target === dialog"
     @click.self="pressedOutside && dialog.close()"

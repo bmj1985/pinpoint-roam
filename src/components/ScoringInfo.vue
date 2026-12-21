@@ -8,9 +8,9 @@ import ScoringRules from './ScoringRules.vue'
  * The "i" button in a card's top right corner, and the "How scoring works"
  * window it opens. With `choose` (before a game) players can compare both
  * Scoring choices; otherwise it explains just the rules of the game being
- * played. `family` adds a note on challenges.
+ * played. `family` adds a note on challenges, and `wide` gives it two columns on computers.
  */
-const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean })
+const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean, wide: Boolean })
 
 const dialog = ref(null)
 const speed = ref(false)
@@ -27,7 +27,7 @@ function open() {
     i
   </button>
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
-  <dialog ref="dialog" :class="ui.dialog" aria-label="How scoring works" @click.self="dialog.close()">
+  <dialog ref="dialog" :class="[ui.dialog, choose && ui.dialogHome, wide && ui.dialogColumns]" aria-label="How scoring works" @click.self="dialog.close()">
     <div class="flex max-h-[90dvh] flex-col">
       <div class="grid gap-4 px-6 pt-6 pb-4">
         <div class="flex items-center justify-between gap-3">
@@ -58,6 +58,7 @@ function open() {
           :speed="value"
           :choose="choose"
           :family="family"
+          :wide="wide"
         />
       </div>
     </div>

@@ -46,7 +46,7 @@ function play() {
 <template>
   <main :class="ui.screen">
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow, columns && ui.cardColumns]">
-      <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :family="mode === 'family'" />
+      <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :wide="!!columns" :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">
         <!-- Drawn, as the ⚙ character is small and off-centre on iPhones. -->
         <svg class="size-7" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" fill-rule="evenodd" aria-hidden="true">

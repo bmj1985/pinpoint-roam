@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 /**
  * Each screen's address: "/" is the Challenge tab ("/challenge", its old
@@ -35,7 +35,7 @@ export const route = ref(parseRoute(globalThis.location ?? { pathname: CHALLENGE
 /** Goes to an address, adding a step for the browser's Back button. */
 export function push(path) {
   if (path === window.location.pathname) return replace(path)
-  window.history.pushState({ fromApp: true }, '', path)
+  window.history.pushState({ fromApp: true, from: route.value.page }, '', path)
   route.value = parseRoute(window.location)
 }
 
@@ -54,6 +54,15 @@ export function leave(page) {
   if (window.history.state?.fromApp) window.history.back()
   else replace(menuOf(page))
 }
+
+/** The pages that aren't the home screen, which `leave` can step back to. */
+const INNER_PAGES = ['past', 'badges', 'settings', 'challenge']
+
+/** What the button that leaves this page says: "Home" if it goes to the home screen (either tab), "Back" if to another page. */
+export const leaveLabel = computed(() => {
+  void route.value // the browser's history isn't reactive, but the route changes with it
+  return INNER_PAGES.includes(window.history.state?.from) ? 'Back' : 'Home'
+})
 
 /** Calls `fn` with the new page after the browser's Back or Forward button. */
 export function onBackOrForward(fn) {

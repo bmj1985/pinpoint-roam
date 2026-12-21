@@ -30,7 +30,7 @@ describe('what each address shows', () => {
   })
 })
 
-test('"Back to menu" goes to the Challenge tab from a challenge, and to single player from a game', () => {
+test('"Home" goes to the Challenge tab from a challenge, and to single player from a game', () => {
   expect(menuOf('challenge')).toBe('/')
   expect(menuOf('play')).toBe('/single')
 })

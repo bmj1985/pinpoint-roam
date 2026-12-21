@@ -35,7 +35,7 @@ test('the address follows the round, with one map and one Street View viewer for
   await button(page, 'See summary').click()
   await expect(button(page, 'Play again')).toBeVisible()
   expect(await page.evaluate(() => window.testMaps)).toMatchObject({ maps: 1, viewers: 1 })
-  await button(page, 'Menu').click()
+  await button(page, 'Home').click()
   await onStartScreen(page)
 })
 
@@ -182,7 +182,7 @@ test.describe("when the next place can't be found", () => {
     await expect(page.getByText(`Score ${scored}`)).toBeVisible()
   })
 
-  test('"Back to menu" asks first, because it ends the game', async ({ page }) => {
+  test('"Home" asks first, because it ends the game', async ({ page }) => {
     await startGame(page)
     await lookupsSettled(page)
     await noPhotos(page, true)
@@ -192,11 +192,11 @@ test.describe("when the next place can't be found", () => {
     await button(page, 'Next round').click()
     await expect(sorry(page)).toBeVisible()
     page.once('dialog', (d) => d.dismiss())
-    await button(page, 'Back to menu').click()
+    await button(page, 'Home').click()
     await expect(sorry(page)).toBeVisible()
     expect(await savedGames(page)).toHaveLength(1)
     page.once('dialog', (d) => d.accept())
-    await button(page, 'Back to menu').click()
+    await button(page, 'Home').click()
     await onStartScreen(page)
     expect(await savedGames(page)).toEqual([])
   })

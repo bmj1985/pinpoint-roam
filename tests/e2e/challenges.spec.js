@@ -31,12 +31,12 @@ test('"Playing as" shows your first name and last initial', async ({ page }) => 
   await expect(page.locator('span', { hasText: 'Playing as' }).first()).toHaveText(/^\s*Playing as\s*T\s*Test P\.$/)
 })
 
-test('"Back to menu" on a leaderboard returns to the Challenge tab', async ({ page }) => {
+test('"Home" on a leaderboard returns to the Challenge tab', async ({ page }) => {
   await page.goto('/challenge')
   await page.getByRole('button', { name: 'See scores: Finished one' }).click()
   await expect(leaderboard(page)).toBeVisible()
   await expect(page).toHaveURL('/c/DNE22')
-  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
   await onChallengeTab(page)
 })
 
@@ -58,10 +58,24 @@ test.describe('opening an address directly', () => {
     await page.goto('/challenge')
     await onChallengeTab(page)
   })
-  test('a shared link opens the challenge, and "Back to menu" goes to the Challenge tab', async ({ page }) => {
+  test('a shared link opens the challenge, and "Home" goes to the Challenge tab', async ({ page }) => {
     await page.goto('/c/DNE22')
     await expect(leaderboard(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Back to menu' }).click()
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await onChallengeTab(page)
+  })
+  test('Badges on a challenge you haven\'t started opens your badges, and Back returns to the challenge', async ({ page }) => {
+    const title = page.getByRole('heading', { name: 'New one' })
+    await page.goto('/c/NEW22')
+    await expect(title).toBeVisible()
+    await page.getByRole('link', { name: 'Badges' }).click()
+    await expect(page).toHaveURL('/badges')
+    await expect(page.getByRole('heading', { name: 'Badges' })).toBeVisible()
+    await expect(title).toHaveCount(0)
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await expect(page).toHaveURL('/c/NEW22')
+    await expect(title).toBeVisible()
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
     await onChallengeTab(page)
   })
   test('an old ?c= link still works', async ({ page }) => {
@@ -124,7 +138,7 @@ test('creating a named challenge gives it its own address and link', async ({ pa
   await expect(page.locator('input[readonly]')).toHaveValue(new RegExp(`/c/${code}$`))
   const saved = (await database(page)).data.challenges[code]
   expect(saved).toMatchObject({ name: 'Friday Night', createdBy: 'me', settings: { scoring: 7 } })
-  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
   await onChallengeTab(page)
   await expect(page.getByRole('button', { name: 'Play: Friday Night' })).toBeVisible()
 })
@@ -332,8 +346,8 @@ test.describe('the leaderboard on a phone', () => {
       // The card fills the width, and the page scrolls to its end.
       const card = await page.getByText('Leaderboard', { exact: true }).locator('xpath=ancestor::section').boundingBox()
       expect(card.width).toBeGreaterThan(Math.min(viewport.width, 460) - 2)
-      await page.getByRole('button', { name: 'Back to menu', exact: true }).scrollIntoViewIfNeeded()
-      await expect(page.getByRole('button', { name: 'Back to menu', exact: true })).toBeInViewport({ ratio: 0.95 }) // less a part pixel
+      await page.getByRole('button', { name: 'Home', exact: true }).scrollIntoViewIfNeeded()
+      await expect(page.getByRole('button', { name: 'Home', exact: true })).toBeInViewport({ ratio: 0.95 }) // less a part pixel
       await expectFits(page)
     })
   }
@@ -428,11 +442,11 @@ test.describe('the leaderboard on a phone', () => {
   }
 
   for (const [size, viewport] of [['upright', { width: 390, height: 844 }], ['a wide screen', { width: 1440, height: 900 }]]) {
-    test(`${size}: Back to menu has room above it, clear of Share this challenge`, async ({ page }) => {
+    test(`${size}: Home has room above it, clear of Share this challenge`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/c/LNG22')
       const share = await page.getByText('Share this challenge').boundingBox()
-      const back = await page.getByRole('button', { name: 'Back to menu', exact: true }).boundingBox()
+      const back = await page.getByRole('button', { name: 'Home', exact: true }).boundingBox()
       expect(back.y - (share.y + share.height)).toBeGreaterThanOrEqual(12)
     })
   }
@@ -441,7 +455,7 @@ test.describe('the leaderboard on a phone', () => {
     test(`on a phone the buttons sit at the very bottom of the screen, under ${list}`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/c/LNG22')
-      for (const name of ['Share my result', 'Back to menu']) {
+      for (const name of ['Share my result', 'Home']) {
         const box = await page.getByRole('button', { name, exact: true }).boundingBox()
         const below = viewport.height - (box.y + box.height)
         expect(below).toBeGreaterThanOrEqual(8)
@@ -488,10 +502,10 @@ test.describe('the leaderboard on a phone', () => {
   })
 
   for (const width of [320, 360, 390, 430]) {
-    test(`on a ${width}px phone, Share my result and Back to menu sit side by side, with no Rematch`, async ({ page }) => {
+    test(`on a ${width}px phone, Share my result and Home sit side by side, with no Rematch`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/c/LNG22')
-      const [share, menu] = await Promise.all(['Share my result', 'Back to menu'].map(
+      const [share, menu] = await Promise.all(['Share my result', 'Home'].map(
         (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
       expect(menu.y).toBeCloseTo(share.y, 0)
       expect(menu.height).toBeCloseTo(share.height, 0)

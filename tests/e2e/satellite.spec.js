@@ -175,13 +175,13 @@ test.describe('a long leaderboard on a small phone', () => {
     const name = await page.getByText('Lots of players').boundingBox()
     expect(toggle.y).toBeLessThanOrEqual(16)
     expect(name.y - (toggle.y + toggle.height)).toBeLessThanOrEqual(40)
-    // Back to menu stays pinned at the bottom while the list scrolls above it.
-    await expect(button(page, 'Back to menu')).toBeInViewport({ ratio: 1 })
-    const pinned = await button(page, 'Back to menu').boundingBox()
+    // Home stays pinned at the bottom while the list scrolls above it.
+    await expect(button(page, 'Home')).toBeInViewport({ ratio: 1 })
+    const pinned = await button(page, 'Home').boundingBox()
     await page.getByRole('row').last().scrollIntoViewIfNeeded()
     await page.getByText('Share this challenge').scrollIntoViewIfNeeded()
     await expect(page.getByRole('row').last()).toBeInViewport({ ratio: 1 })
-    expect((await button(page, 'Back to menu').boundingBox()).y).toBeCloseTo(pinned.y, 0)
+    expect((await button(page, 'Home').boundingBox()).y).toBeCloseTo(pinned.y, 0)
     // Nothing scrolls under it: the last line ends above the button's bar.
     const share = await page.getByText('Share this challenge').boundingBox()
     expect(share.y + share.height).toBeLessThanOrEqual(pinned.y - 8)

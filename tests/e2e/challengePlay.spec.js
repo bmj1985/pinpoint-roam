@@ -65,7 +65,7 @@ test('a whole challenge, with the scores hidden until you finish', async ({ page
   await expect(page.getByRole('row', { name: /Luke/ })).toContainText('timed out')
   await page.getByText('How your score adds up').click()
   await expect(page.getByRole('columnheader', { name: 'Speed' })).toBeVisible()
-  await button(page, 'Back to menu').click()
+  await button(page, 'Home').click()
   await expect(page.getByRole('button', { name: 'See scores: Race' })).toBeVisible()
 })
 

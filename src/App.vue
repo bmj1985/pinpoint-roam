@@ -53,7 +53,8 @@ onBackOrForward(follow)
 </script>
 
 <template>
-  <ChallengeGame v-if="challenge.active" />
+  <!-- A challenge stays loaded while its Badges link shows the Badges page. -->
+  <ChallengeGame v-if="challenge.active && route.page === 'challenge'" />
   <BadgesPage v-else-if="route.page === 'badges'" />
   <PastPage v-else-if="route.page === 'past'" />
   <SettingsPage v-else-if="route.page === 'settings'" />
@@ -67,7 +68,7 @@ onBackOrForward(follow)
       <p>{{ game.error }}</p>
       <div :class="ui.row">
         <button :class="ui.btn" @click="game.tryAgain()">Try again</button>
-        <button :class="ui.btn" @click="backToMenu">Back to menu</button>
+        <button :class="ui.btn" @click="backToMenu">Home</button>
       </div>
     </div>
   </template>

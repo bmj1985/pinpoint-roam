@@ -11,11 +11,11 @@ const open = async (page, from = '/') => {
 
 test('opens from both tabs, and goes back to the one it came from', async ({ page }) => {
   await open(page, '/single')
-  await button(page, 'Back to menu').click()
+  await button(page, 'Home').click()
   await expect(tab(page, 'Single player')).toHaveAttribute('aria-selected', 'true')
   expect(path(page)).toBe('/single')
   await page.goto('/settings')
-  await button(page, 'Back to menu').click()
+  await button(page, 'Home').click()
   expect(path(page)).toBe('/')
 })
 
@@ -25,7 +25,7 @@ test('kilometers show everywhere, and are remembered', async ({ page }) => {
   await button(page, 'Kilometers').click()
   await page.reload()
   await expect(button(page, 'Kilometers')).toHaveAttribute('aria-pressed', 'true')
-  await button(page, 'Back to menu').click()
+  await button(page, 'Home').click()
 
   await button(page, 'How scoring works').click()
   const guide = page.getByRole('dialog')
@@ -58,7 +58,7 @@ test.describe('your name', () => {
     await expect(name.getByText('Shows as Mary Ann K.')).toBeVisible()
     await button(page, 'Save name').click()
     await expect(name.getByRole('status')).toHaveText('Saved')
-    await button(page, 'Back to menu').click()
+    await button(page, 'Home').click()
     await expect(page.getByText(/Playing as/)).toContainText('Mary Ann K.')
     await page.goto('/c/NEW22')
     await page.getByRole('button', { name: /^(Start|Play)/ }).click()
@@ -97,6 +97,7 @@ test.describe('badges and streak', () => {
     await expect(page).toHaveURL('/badges')
     await button(page, 'Back').click()
     await expect(page).toHaveURL('/settings')
+    await expect(button(page, 'Home')).toBeVisible()
   })
 })
 

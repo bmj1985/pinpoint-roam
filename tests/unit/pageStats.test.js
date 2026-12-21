@@ -40,15 +40,16 @@ describe('pages', () => {
 describe('after finishing a challenge', () => {
   const day = '2026-12-21'
   const board = '/c/:code/leaderboard'
-  test('home, single player, somewhere else, or nowhere', () => {
+  test('home, single player, the daily, somewhere else, or nowhere', () => {
     const stats = wherePlayersGo(saved(
       visit('ana', day, [...finish, ['/', board]]),
       visit('bo', day, [...finish, ['/single', board]]),
       visit('cy', day, [...finish, ['/badges', board]]),
       visit('di', day, finish),
+      visit('flo', day, [...finish, ['/daily', board]]), // from the card on the leaderboard
       visit('ed', day, [...finish, ['/', 'entry']]), // closed it, and came back later
     ), 7, NOW)
-    expect(next(stats, 'Challenges they were invited to')).toEqual({ Home: 1, 'Single player': 1, 'Another page': 1, 'Closed the game': 2 })
+    expect(next(stats, 'Challenges they were invited to')).toEqual({ Home: 1, 'Single player': 1, "Today's daily": 1, 'Another page': 1, 'Closed the game': 2 })
     expect(stats.after).toHaveLength(1)
   })
   test('challenges they created and dailies are counted on their own', () => {

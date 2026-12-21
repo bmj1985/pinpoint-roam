@@ -19,6 +19,7 @@ import ShareResultButton from './ShareResultButton.vue'
 import { usePlayerStore } from '../../stores/player'
 import { streakNow } from '../../lib/badges'
 import { dayIn, earliestDay } from '../../lib/daily'
+import NextDailyCard from './NextDailyCard.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
@@ -291,6 +292,8 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         them, and a long list scrolls behind them.
       -->
       <div v-if="!withMap" class="flex-1"></div>
+      <!-- A taller card covers more of the map, so its points are fitted again. -->
+      <NextDailyCard v-if="ch.myResult && !ch.isDaily" :class="withMap ? 'mt-4' : 'mt-3'" @toggle="draw" />
       <!-- Side by side; the smallest phones get less padding so both fit. -->
       <div
         data-testid="board-buttons"

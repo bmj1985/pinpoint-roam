@@ -213,7 +213,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     })
   }
 
-  async function load(c, turn) {
+  /** `step` adds a step for the Back button even from another challenge, to return to it. */
+  async function load(c, turn, { step = false } = {}) {
     if (c.length !== CODE_LENGTH) throw new Error(`Challenge codes are ${CODE_LENGTH} characters.`)
     if (!currentUser.value) {
       pendingCode.value = c
@@ -231,7 +232,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     code.value = c
     challenge.value = snap.val()
     now.value = Date.now()
-    if (route.value.page === 'challenge') replace(challengePath(c))
+    if (route.value.page === 'challenge' && !step) replace(challengePath(c))
     else push(challengePath(c))
     // One you joined before there were lists, or whose listing didn't get through.
     if (challenge.value.createdBy === uid.value || myResult.value) listChallenge(uid.value, c, closesAt.value)
@@ -311,7 +312,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const day = dayIn(serverNow())
       const c = dailyCode(day)
       try {
-        if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn)
+        if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn, { step: true })
         // Saved yesterday by whoever opened that day's daily, and readable by now.
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
@@ -319,7 +320,7 @@ export const useChallengeStore = defineStore('challenge', () => {
           closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: SCORING_VERSION },
         }
         if (!ahead) busy.value = 'Finding locations…'
-        if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
+        if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn, { step: true })
       } finally {
         prepareTomorrow(user.uid)
       }

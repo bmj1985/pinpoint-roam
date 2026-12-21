@@ -112,10 +112,7 @@ describe('database rules', () => {
   describe("a player's streak and badges", () => {
     const player = rules.players.$uid
     const pattern = (rule) => new RegExp(rule.match(/\$\w+\.matches\(\/(.*?)\/\)/)[1])
-    test('only the player writes them, and anyone signed in reads them', () => {
-      expect(player['.write']).toContain('auth.uid === $uid')
-      expect(player['.read']).toContain("sign_in_provider === 'google.com'")
-    })
+    test('only the player writes them', () => expect(player['.write']).toContain('auth.uid === $uid'))
     test('every badge the game gives, and nothing else', () => {
       const ids = pattern(player.badges.$id['.validate'])
       for (const { id } of BADGES) expect(id).toMatch(ids)
@@ -129,6 +126,44 @@ describe('database rules', () => {
       expect(rule('France', { val: () => 1 })).toBe(false)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
+  })
+  describe('challenges are found by their link or code', () => {
+    /** A rule run the way the database would: `saved` is the whole database before the write. */
+    const run = (rule, { saved = {}, data, value, uid = 'me', admin = false, provider = 'google.com', $uid = 'me', $code = 'ABCDE' } = {}) => {
+      const node = (v) => ({
+        val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number', isString: () => typeof v === 'string',
+        child: (path) => node(String(path).split('/').reduce((o, k) => o?.[k], v)),
+      })
+      const auth = uid && { uid, token: { firebase: { sign_in_provider: provider } } }
+      const key = { matches: (re) => re.test($code), beginsWith: (p) => $code.startsWith(p), toString: () => $code }
+      return new Function('$uid', '$code', 'root', 'data', 'newData', 'auth', 'now', 'query', `return ${rule}`)(
+        $uid, key, node({ admins: admin ? { [uid]: true } : {}, ...saved }), node(data), node(value), auth, 1000, { orderByChild: 'closesAt', startAt: 2000 })
+    }
+    const mine = rules.myChallenges.$uid
+    test('nobody but an admin can list them all', () => {
+      expect(run(rules.challenges['.read'])).toBe(false)
+      expect(run(rules.challenges['.read'], { admin: true })).toBe(true)
+    })
+    test('anyone signed in can still open one by its code', () => expect(run(rules.challenges.$code['.read'])).toBe(true))
+    test("a player's list is theirs alone", () => {
+      expect(run(mine['.read'])).toBe(true)
+      expect(run(mine['.read'], { uid: 'luke' })).toBe(false)
+      expect(run(mine['.read'], { uid: null })).toBeFalsy()
+      expect(run(mine.$code['.write'], { value: 5 })).toBe(true)
+      expect(run(mine.$code['.write'], { value: 5, uid: 'luke' })).toBe(false)
+    })
+    test('it holds real challenges with their closing time, and no dailies', () => {
+      const saved = { challenges: { ABCDE: { closesAt: 5 }, '9AAAB': { closesAt: 5 } } }
+      expect(run(mine.$code['.validate'], { saved, value: 5 })).toBe(true)
+      expect(run(mine.$code['.validate'], { saved, value: 6 })).toBe(false)
+      expect(run(mine.$code['.validate'], { saved, value: 5, $code: 'ZZZZZ' })).toBe(false)
+      expect(run(mine.$code['.validate'], { saved, value: 5, $code: '9AAAB' })).toBe(false)
+    })
+    test("a player's wins hold challenge codes, so others see only their streak", () => {
+      expect(run(rules.players.$uid['.read'])).toBe(true)
+      expect(run(rules.players.$uid['.read'], { uid: 'luke' })).toBe(false)
+      expect(run(rules.players.$uid.streak['.read'], { uid: 'luke' })).toBe(true)
+    })
   })
   test('every region can be counted and saved, famous places too', () => {
     const saved = new RegExp(rules.singlePlayer.$uid.$game.region['.validate'].match(/matches\(\/(.*?)\/\)/)[1])

@@ -1,8 +1,7 @@
 /**
  * Stands in for firebase/database: the parts the game uses, kept in the tab's
  * session storage so that it survives a reload. `log` lists every write. Like
- * the real rules, it gives whole lists only to admins, apart from the open
- * challenges, and refuses those too if the start time is a whole number.
+ * the real rules, it gives whole lists only to admins.
  */
 const KEY = 'test:database'
 const read = () => JSON.parse(sessionStorage.getItem(KEY) ?? '{"data":{},"log":[]}')
@@ -13,9 +12,8 @@ const snapshot = (value) => ({ val: () => copy(value), exists: () => value != nu
 const pause = () => new Promise((r) => setTimeout(r, 20))
 
 const LISTS = ['challenges', 'stats/daily', 'singlePlayer']
-function checkAllowed(path, start) {
+function checkAllowed(path) {
   if (!LISTS.includes(path) || sessionStorage.getItem('test:admin') === 'yes') return
-  if (path === 'challenges' && start != null && !Number.isInteger(start)) return
   throw new Error('Permission denied')
 }
 
@@ -36,9 +34,6 @@ function write(path, values) {
 
 export const getDatabase = () => ({})
 export const ref = (_, path = '') => path
-export const orderByChild = () => null
-export const startAt = (start) => start
-export const query = (path, _, start) => ({ path, start })
 export const serverTimestamp = () => Date.now()
 export const push = () => ({ key: `game${read().log.length}` })
 export async function get(path) {
@@ -46,11 +41,10 @@ export async function get(path) {
   checkAllowed(path)
   return snapshot(at(path))
 }
-export function onValue(target, fn, refused = () => {}) {
-  const { path, start } = typeof target === 'string' ? { path: target } : target
+export function onValue(path, fn, refused = () => {}) {
   const send = () => {
     try {
-      checkAllowed(path, start)
+      checkAllowed(path)
     } catch (e) {
       return refused(e)
     }

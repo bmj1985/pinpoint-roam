@@ -11,13 +11,16 @@ const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 4000, ro
 /** The challenges every test starts out with. */
 const challenges = () => ({
   DNE22: { name: 'Finished one', closesAt: Date.now() + HOUR, settings, locations: [PLACE], results: { me: finished('Test Player'), luke: finished('Luke') } },
-  NEW22: { name: 'New one', closesAt: Date.now() + 2 * HOUR, settings, locations: [PLACE] },
+  NEW22: { name: 'New one', createdBy: 'me', closesAt: Date.now() + 2 * HOUR, settings, locations: [PLACE] },
   MDW22: {
     name: 'Halfway there', closesAt: Date.now() + 3 * HOUR, settings: { ...settings, rounds: 2, timeLimit: 300 }, locations: [PLACE, PLACE],
     results: { me: { name: 'Test Player', startedAt: 1, total: 4000, roundStartedAt: Date.now() - 60_000, rounds: [round] } },
   },
   SHT22: { name: 'Closed one', closesAt: Date.now() - HOUR, settings, locations: [PLACE], results: { luke: finished('Luke') } },
 })
+/** The list of challenges a player created or joined, as the game and the one-time fill save it. */
+const listOf = (uid, all) => Object.fromEntries(
+  Object.entries(all).filter(([code, c]) => !code.startsWith('9') && (c.createdBy === uid || c.results?.[uid])).map(([code, c]) => [code, c.closesAt]))
 
 export const test = base.extend({
   /** Who's playing: 'player', 'admin' or 'signed-out'. Set with test.use. */
@@ -50,7 +53,10 @@ export const test = base.extend({
       if (sessionStorage.getItem('test:database')) return // a reload
       sessionStorage.setItem('test:database', JSON.stringify({ data, log: [] }))
       sessionStorage.setItem(`test:${as}`, 'yes')
-    }, { as, data: { ...data, challenges: { ...challenges(), ...data.challenges } } })
+    }, { as, data: (() => {
+      const all = { ...challenges(), ...data.challenges }
+      return { myChallenges: { me: listOf('me', all) }, ...data, challenges: all }
+    })() })
     await use(page)
     expect(errors).toEqual([])
   },

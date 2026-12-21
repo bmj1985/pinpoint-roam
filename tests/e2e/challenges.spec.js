@@ -4,7 +4,7 @@ const leaderboard = (page) => page.getByText('Leaderboard', { exact: true })
 const onChallengeTab = async (page) => {
   await expect(page).toHaveURL('/')
   await expect(tab(page, 'Challenge')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('Open challenges')).toBeVisible()
+  await expect(page.getByText('Your open challenges')).toBeVisible()
 }
 
 test('the game opens on Challenge, with Single player on the right-hand tab', async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe('signed out', () => {
     await page.goto('/challenge')
     await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
     await expect(page.getByText('Only your name and photo are shared.')).toBeVisible()
-    await expect(page.getByText('Open challenges')).toHaveCount(0)
+    await expect(page.getByText('Your open challenges')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Create challenge' })).toHaveCount(0)
   })
 })
@@ -126,7 +126,7 @@ test('creating a named challenge gives it its own address and link', async ({ pa
   expect(saved).toMatchObject({ name: 'Friday Night', createdBy: 'me', settings: { scoring: 7 } })
   await page.getByRole('button', { name: 'Back to menu' }).click()
   await onChallengeTab(page)
-  await expect(page.getByRole('button', { name: 'Join: Friday Night' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play: Friday Night' })).toBeVisible()
 })
 
 test('"Open for" offers only times long enough to play every round', async ({ page }) => {

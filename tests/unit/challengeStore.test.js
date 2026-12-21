@@ -70,6 +70,20 @@ describe('playing a challenge', () => {
     await ch.start()
     expect(mine().device).toBe('wide')
   })
+  test('starting puts the challenge on your own list, so you can find it again', async () => {
+    await ch.open('GAME2')
+    await ch.start()
+    await vi.waitFor(() => expect(database().myChallenges).toEqual({ me: { GAME2: ch.closesAt } }))
+  })
+  test('creating one puts it on your list too', async () => {
+    await ch.create({ name: '', ...settings, windowHours: 24 })
+    await vi.waitFor(() => expect(database().myChallenges).toEqual({ me: { [ch.code]: ch.closesAt } }))
+  })
+  test('opening one you played before there were lists adds it', async () => {
+    store({ results: { me: done('Test Player', 4000, 9) } })
+    await ch.open('GAME2')
+    await vi.waitFor(() => expect(database().myChallenges).toEqual({ me: { GAME2: ch.closesAt } }))
+  })
   test('carrying on keeps the device the game started on', async () => {
     store({ results: { me: { name: 'Test Player', startedAt: 1, total: 4000, device: 'phone', rounds: [{ score: 4000 }] } } })
     await ch.open('GAME2')

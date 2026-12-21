@@ -20,22 +20,22 @@ test.use({ data: { challenges: {
       abe: { name: 'Abe', startedAt: 4, total: 5000, rounds: [{ lat: 40, lng: -83, distanceKm: 0, score: 5000 }] },
     },
   },
-  OLD22: { closesAt: Date.now() + 5 * HOUR, settings: { ...settings, scoring: 2, rounds: 1 }, locations: [locations[0]] },
+  OLD22: { createdBy: 'me', closesAt: Date.now() + 5 * HOUR, settings: { ...settings, scoring: 2, rounds: 1 }, locations: [locations[0]] },
 } } })
 
-test('the open list: soonest first, with what you can do in each', async ({ page }) => {
+test('the open list: only challenges you created or joined, soonest first, with what you can do in each', async ({ page }) => {
   await page.goto('/challenge')
-  const list = page.getByRole('group', { name: 'Open challenges' })
-  await expect(list.getByRole('listitem')).toHaveCount(5)
-  expect((await list.getByRole('button').allInnerTexts())).toEqual(expect.arrayContaining(['See scores', 'Join', 'Join', 'Carry on', 'Join']))
-  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Join: World · No move · 1 rounds · 1 min per round · speed counts')
+  const list = page.getByRole('group', { name: 'Your open challenges' })
+  await expect(list.getByRole('listitem')).toHaveCount(4)
+  expect(await list.getByRole('button').allInnerTexts()).toEqual(['See scores', 'Play', 'Carry on', 'Play'])
+  await expect(list).not.toContainText('Race') // Luke's: its link or code opens it
+  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Play: World · No move · 1 rounds · 1 min per round · speed counts')
   await expect(list).not.toContainText('Closed one')
   await expect(list).not.toContainText('6,321')
 })
 
 test('a whole challenge, with the scores hidden until you finish', async ({ page }) => {
-  await page.goto('/challenge')
-  await button(page, 'Join: Race').click()
+  await page.goto('/c/PLAY2')
   await expect(page.getByRole('heading', { name: 'Race' })).toBeVisible()
   await expect(page.getByText('1 person has finished.')).toBeVisible()
   await expect(page.getByText("Who's playing")).toBeVisible()
@@ -148,9 +148,31 @@ test('an older challenge explains and uses its own rules', async ({ page }) => {
   await expect(page.getByText('5,200 points')).toBeVisible()
 })
 
-test('"Have a code?" opens any challenge, however it is typed', async ({ page }) => {
+test('joining a challenge by its code puts it on your list', async ({ page }) => {
+  await page.goto('/')
+  const list = page.getByRole('group', { name: 'Your open challenges' })
+  await expect(list.getByRole('listitem')).toHaveCount(4)
+  await page.getByLabel('Challenge code').fill('PLAY2')
+  await button(page, 'Open').click()
+  await button(page, 'Start').click()
+  await expect(page.getByText('Round 1 / 2')).toBeVisible()
+  const { data } = await database(page)
+  expect(data.myChallenges.me.PLAY2).toBe(data.challenges.PLAY2.closesAt)
+  await page.goBack()
+  await expect(list.getByRole('listitem')).toHaveCount(5)
+  await expect(button(page, 'Carry on: Race')).toBeVisible()
+})
+
+test.describe('with nothing on your list', () => {
+  test.use({ data: { myChallenges: {} } })
+  test('it says how to join one', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('group', { name: 'Your open challenges' })).toContainText('None right now. Open one with its link or code, or start one below.')
+  })
+})
+
+test('a code opens any challenge, however it is typed', async ({ page }) => {
   await page.goto('/challenge')
-  await page.getByText('Have a code?').click()
   await expect(button(page, 'Open')).toBeDisabled()
   await page.getByLabel('Challenge code').fill('sht22')
   await button(page, 'Open').click()

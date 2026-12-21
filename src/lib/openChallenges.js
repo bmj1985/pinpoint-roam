@@ -29,7 +29,7 @@ export function describeSettings(saved) {
 }
 
 /**
- * The challenges anyone can join right now, soonest to close first, apart
+ * Which of a player's challenges are still open, soonest to close first, apart
  * from the daily, which has its own card. Leaves out
  * players and scores, which stay hidden until you've played. `mine` is how far
  * this player has got: 'new', 'started' or 'finished'.

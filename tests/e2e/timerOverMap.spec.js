@@ -78,7 +78,7 @@ test.describe('a phone, challenge: the clock stays in view on the map sheet', ()
     hasTouch: true,
     isMobile: true,
     data: { challenges: { TIME2: {
-      name: 'Clock', closesAt: Date.now() + HOUR,
+      name: 'Clock', createdBy: 'me', closesAt: Date.now() + HOUR,
       settings: { rounds: 1, region: 'world', movement: 'none', timeLimit: 300, speed: true, scoring: 6 },
       locations: [{ panoId: '48,2', lat: 48, lng: 2 }],
     } } },
@@ -86,7 +86,7 @@ test.describe('a phone, challenge: the clock stays in view on the map sheet', ()
 
   test('with speed counting, the points left come too', async ({ page }) => {
     await page.goto('/challenge')
-    await button(page, 'Join: Clock').click()
+    await button(page, 'Play: Clock').click()
     await button(page, 'Start').click()
     await page.getByRole('button', { name: /🗺\s*Guess/ }).click()
     await expectClockOnTop(page)

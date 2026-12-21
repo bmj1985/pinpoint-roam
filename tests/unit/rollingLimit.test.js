@@ -87,7 +87,7 @@ describe('running the job', () => {
     expect(patch.options.headers.Authorization).toBe('Bearer cloud-token')
     const [put] = g.sent('PUT', 'game.test')
     expect(put.url.pathname).toBe('/stats/limit.json')
-    expect(put.body).toEqual({ day: '2026-12-21', loads: 755, used: 12, at: { '.sv': 'timestamp' } })
+    expect(put.body).toEqual({ day: '2026-12-21', loads: 755, used: 12, month: 697, at: { '.sv': 'timestamp' } })
     expect(put.options.headers.Authorization).toBe('Bearer database-token')
   })
   test("counts only the Map loads quota, from the month's start to today's", async () => {
@@ -123,6 +123,11 @@ describe('running the job', () => {
   })
   test('with no count from Google, goes no higher than 300', async () => {
     expect(await go(google({ before: null, today: null }))).toMatchObject({ usedBefore: null, usedToday: 0, limit: 300 })
+  })
+  test("without a count for the month, doesn't save a wrong one", async () => {
+    const g = google({ before: null })
+    await go(g)
+    expect(g.sent('PUT', 'game.test')[0].body.month).toBeNull()
   })
   test('a trial run changes nothing', async () => {
     const g = google()

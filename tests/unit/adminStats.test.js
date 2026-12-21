@@ -88,7 +88,7 @@ describe('time zones', () => {
 })
 
 test("Google's limits follow today and this month, whatever the span", () => {
-  expect(stats(7).google).toEqual({ loadsToday: 9, mapsMonth: 12, viewersMonth: 7 })
+  expect(stats(7).google).toEqual({ loadsToday: 9, loadsMonth: 19 })
 })
 
 test('an empty database gives zeros', () => {

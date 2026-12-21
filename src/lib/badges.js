@@ -1,4 +1,6 @@
 import { previousDay } from './daily'
+import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
+import { NO_MOVE_EXTRAS } from './noMoveCountries'
 
 /**
  * Streaks and badges, saved under each player's account (players/UID). They
@@ -11,10 +13,22 @@ export const BADGES = [
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
   { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish the daily 7 days in a row' },
   { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish the daily 30 days in a row' },
-  { id: 'every-continent', icon: '🌍', name: 'Every continent', about: 'Play a round on all six continents' },
 ]
-export const CONTINENTS = ['africa', 'asia', 'europe', 'northAmerica', 'oceania', 'southAmerica']
+/** Every country the game can drop you in, Move around or No move. */
+export const PICKABLE_COUNTRIES = new Set([...STREET_VIEW_COUNTRIES, ...Object.values(NO_MOVE_EXTRAS).flat()])
+export const COUNTRY_STEPS = [50, 100, 150, 200]
+BADGES.push(
+  ...COUNTRY_STEPS.map((n) => ({ id: `countries-${n}`, icon: '🗺️', name: `${n} countries`, about: `Play rounds in ${n} countries` })),
+  { id: 'countries-all', icon: '🌍', name: 'Every country', about: `Play a round in all ${PICKABLE_COUNTRIES.size} countries the game picks` },
+)
+
+/** A country's name as a database key, which can't hold . # $ [ ] / (as in "Antigua and Barb."). */
+export const countryKey = (name) => name.replace(/[.#$[\]/%]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+const PICKABLE_KEYS = new Set([...PICKABLE_COUNTRIES].map(countryKey))
 const SPOT_ON_KM = 0.2
+
+/** How many of the countries the game picks a player has played a round in. */
+export const countriesPlayed = (saved) => Object.keys(saved?.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)).length
 
 /** The streak after finishing the daily for `day`: one more if the last was the day before, else 1. */
 export function nextStreak(streak, day) {
@@ -28,22 +42,26 @@ export const streakNow = (streak, day) =>
   streak && (streak.lastDay === day || streak.lastDay === previousDay(day)) ? streak.count : 0
 
 /**
- * What a finished challenge earns: { badges, continents, streak }. `game` is
- * the player's rounds and total, plus the continents of each round's place and
+ * What a finished challenge earns: { badges, countries, streak }. `game` is
+ * the player's rounds and total, plus the country of each round's place (null at sea) and
  * the daily's day, if it was one. `saved` is what the player has so far.
  */
-export function gameBadges({ rounds, total, continents = [], daily }, saved) {
+export function gameBadges({ rounds, total, countries = [], daily }, saved) {
   const has = (id) => Boolean(saved.badges?.[id])
   const badges = []
   if (rounds.some((r) => !r.timedOut && r.distanceKm != null && r.distanceKm <= SPOT_ON_KM)) badges.push('spot-on')
   if (rounds.length === 5 && total >= 25000) badges.push('perfect')
-  const seen = new Set(Object.keys(saved.continents ?? {}))
-  const added = [...new Set(continents.flat())].filter((c) => CONTINENTS.includes(c) && !seen.has(c))
-  if (added.length && CONTINENTS.every((c) => seen.has(c) || added.includes(c))) badges.push('every-continent')
+  const seen = new Set(Object.keys(saved.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)))
+  const added = [...new Set(countries.filter(Boolean).map(countryKey))].filter((key) => PICKABLE_KEYS.has(key) && !seen.has(key))
+  const played = seen.size + added.length
+  if (added.length) {
+    for (const n of COUNTRY_STEPS) if (played >= n) badges.push(`countries-${n}`)
+    if (played >= PICKABLE_KEYS.size) badges.push('countries-all')
+  }
   const streak = daily ? nextStreak(saved.streak, daily) : null
   if (streak?.count >= 7) badges.push('streak-7')
   if (streak?.count >= 30) badges.push('streak-30')
-  return { badges: badges.filter((id) => !has(id)), continents: added, streak }
+  return { badges: badges.filter((id) => !has(id)), countries: added, streak }
 }
 
 /**

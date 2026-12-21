@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { currentUser } from '../../lib/firebase'
-import { BADGES, streakNow } from '../../lib/badges'
+import { BADGES, countriesPlayed, PICKABLE_COUNTRIES, streakNow } from '../../lib/badges'
 import { dayIn } from '../../lib/daily'
 import { leave } from '../../lib/route'
 import { usePlayerStore } from '../../stores/player'
@@ -26,6 +26,7 @@ const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }
           <template v-if="streak">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row · best {{ best }}</template>
           <template v-else>No daily streak going{{ best ? ` · best ${best}` : '' }}</template>
         </p>
+        <p :class="[ui.muted, 'text-center']">{{ countriesPlayed(player.saved) }} of {{ PICKABLE_COUNTRIES.size }} countries played</p>
         <ul class="grid gap-2">
           <li
             v-for="b in BADGES"

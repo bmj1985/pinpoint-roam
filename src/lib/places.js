@@ -186,7 +186,7 @@ export async function comparePlaces(regionKey, guess, answer) {
   }
 }
 
-/** The continents a point is on ('europe', 'northAmerica', …), or none at sea. For the Every continent badge. */
-export async function continentsAt(point) {
-  return landAt(await loadCountryPieces(), point)?.continents ?? []
+/** The country a point is in, by its Natural Earth name, or null at sea. For the country badges. */
+export async function countryAt(point) {
+  return landAt(await loadCountryPieces(), point)?.name ?? null
 }

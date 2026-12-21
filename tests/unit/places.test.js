@@ -97,17 +97,15 @@ describe('regions', () => {
   })
 })
 
-describe('the continents a place is on, for the Every continent badge', () => {
+describe('the country a place is in, for the country badges', () => {
   test.each([
-    [at(40, -83), ['northAmerica']],
-    [at(48.85, 2.35), ['europe']],
-    [at(-33.9, 151.2), ['oceania']],
-    [at(-23.5, -46.6), ['southAmerica']],
-    [at(-1.3, 36.8), ['africa']],
-    [at(35.7, 139.7), ['asia']],
-    [at(0, -150), []],
-  ])('%j', async (point, continents) => {
-    const { continentsAt } = await import('../../src/lib/places')
-    expect((await continentsAt(point)).sort()).toEqual([...continents].sort())
+    [at(40, -83), 'United States of America'],
+    [at(48.85, 2.35), 'France'],
+    [at(-33.9, 151.2), 'Australia'],
+    [at(17.12, -61.85), 'Antigua and Barb.'],
+    [at(0, -150), null],
+  ])('%j', async (point, country) => {
+    const { countryAt } = await import('../../src/lib/places')
+    expect(await countryAt(point)).toBe(country)
   })
 })

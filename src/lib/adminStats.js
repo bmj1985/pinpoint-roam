@@ -30,7 +30,7 @@ function styleCount(counts, prefix, movement, speed) {
 }
 
 /** Calendar days as text, worked out in UTC so that clock changes can't skip one. */
-const addDays = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10)
+export const addDays = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10)
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
 
 /** Games per time zone, biggest first, with the long tail added up as one row. */

@@ -6,6 +6,8 @@ const props = defineProps({
   title: { type: String, required: true },
   rows: { type: Array, required: true },
   color: { type: String, required: true },
+  /** What the numbers count, for the note on hover. */
+  of: { type: String, default: 'games' },
 })
 const total = computed(() => props.rows.reduce((s, r) => s + r.value, 0))
 const max = computed(() => Math.max(1, ...props.rows.map((r) => r.value)))
@@ -15,7 +17,7 @@ const max = computed(() => Math.max(1, ...props.rows.map((r) => r.value)))
   <div>
     <h3 class="font-semibold">{{ title }}</h3>
     <ul class="mt-2 grid gap-2 text-[0.85rem]">
-      <li v-for="r in rows" :key="r.label" :title="total ? `${Math.round((r.value / total) * 100)}% of games` : ''">
+      <li v-for="r in rows" :key="r.label" :title="total ? `${Math.round((r.value / total) * 100)}% of ${of}` : ''">
         <div class="flex justify-between gap-2">
           <span>{{ r.label }}</span><b class="tabular-nums">{{ r.value.toLocaleString() }}</b>
         </div>

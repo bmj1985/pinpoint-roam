@@ -12,7 +12,7 @@ const at = (path) => path.split('/').reduce((o, k) => o?.[k], read().data) ?? nu
 const snapshot = (value) => ({ val: () => copy(value), exists: () => value != null })
 const pause = () => new Promise((r) => setTimeout(r, 20))
 
-const LISTS = ['checks', 'challenges', 'stats/daily', 'singlePlayer']
+const LISTS = ['pageViews', 'checks', 'challenges', 'stats/daily', 'singlePlayer']
 function checkAllowed(path) {
   if (!LISTS.includes(path) || sessionStorage.getItem('test:admin') === 'yes') return
   throw new Error('Permission denied')
@@ -21,6 +21,9 @@ function checkAllowed(path) {
 function write(path, values) {
   if (sessionStorage.getItem('test:refuse-writes') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   if (path.startsWith('checks/') && sessionStorage.getItem('test:refuse-checks') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
+  // The owner's own page views are refused, though Delete my data still works.
+  if (path.startsWith('pageViews/') && (sessionStorage.getItem('test:admin') === 'yes' || sessionStorage.getItem('test:refuse-pages') === 'yes')) throw new Error('PERMISSION_DENIED: Permission denied')
+  if (path === 'pageViews' && sessionStorage.getItem('test:admin') !== 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   const db = read()
   for (const [key, value] of Object.entries(values)) {
     const keys = `${path}/${key}`.split('/').filter(Boolean)
@@ -40,11 +43,19 @@ function write(path, values) {
 export const getDatabase = () => ({})
 export const ref = (_, path = '') => path
 export const serverTimestamp = () => Date.now()
-export const push = () => ({ key: `game${read().log.length}` })
-export async function get(path) {
+let pushed = 0
+export const push = () => ({ key: `push${Date.now()}${pushed++}` })
+/** Only what the admin page asks for: a list's entries from a key on, or up to one. */
+export const orderByKey = () => null
+export const startAt = (first) => ({ first })
+export const endAt = (last) => ({ last })
+export const query = (path, _, range) => ({ path, ...range })
+export async function get(asked) {
   await pause()
+  const { path, first = '', last = '~' } = typeof asked === 'string' ? { path: asked } : asked
   checkAllowed(path)
-  return snapshot(at(path))
+  const value = at(path)
+  return snapshot(typeof asked === 'object' && value ? Object.fromEntries(Object.entries(value).filter(([key]) => key >= first && key <= last)) : value)
 }
 export function onValue(path, fn, refused = () => {}) {
   const send = () => {

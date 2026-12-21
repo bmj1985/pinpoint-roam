@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { get, ref as dbRef } from 'firebase/database'
+import { get, orderByKey, query, ref as dbRef, startAt } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { worthALook } from '../../lib/cheatFlags'
 import { evenPace, googleLoads, summarise } from '../../lib/adminStats'
+import { firstDay, KEEP_DAYS, removeOldViews, VIEW_SPANS, wherePlayersGo } from '../../lib/pageStats'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
@@ -25,6 +26,7 @@ const SPANS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']]
 const MONTH_LIMIT = 9000
 
 const span = ref(30)
+const viewSpan = ref(VIEW_SPANS[0])
 const data = ref(null)
 const loading = ref(false)
 const denied = ref(false)
@@ -38,15 +40,17 @@ async function load() {
   denied.value = false
   try {
     const read = (path) => get(dbRef(getDb(), path)).then((s) => s.val())
-    const [challenges, daily, single, checks, limit] = await Promise.all([
+    const [challenges, daily, single, checks, limit, views] = await Promise.all([
       ...['challenges', 'stats/daily', 'singlePlayer'].map(read),
       // The rest of the page works without these.
       read('checks').catch(() => null),
       read('stats/limit').catch(() => null),
+      get(query(dbRef(getDb(), 'pageViews'), orderByKey(), startAt(firstDay(Math.max(...VIEW_SPANS))))).then((s) => s.val()).catch(() => null),
     ])
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily, single, checks, limit }
+    data.value = { challenges, daily, single, checks, limit, views }
     updated.value = Date.now()
+    removeOldViews()
   } catch (e) {
     if (currentUser.value?.uid !== user) return
     if (/permission/i.test(e.message)) denied.value = true
@@ -71,6 +75,7 @@ const stats = computed(() => {
   return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
 })
 const google = computed(() => stats.value && googleLoads(stats.value.google, data.value.limit, updated.value))
+const pages = computed(() => data.value && wherePlayersGo(data.value.views, viewSpan.value, updated.value))
 const suspects = computed(() => {
   const d = data.value
   return d ? worthALook(d.challenges, d.checks, span.value ? updated.value - span.value * 86_400_000 : 0) : []
@@ -183,6 +188,54 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Where players go</h2>
+        <p :class="[ui.muted, ui.small]">
+          Pages opened by signed-in players, yours left out. Counted from the day this section went live. Visits older than {{ KEEP_DAYS }} days are removed. Showing the last:
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button
+            v-for="days in VIEW_SPANS"
+            :key="days"
+            :aria-pressed="viewSpan === days"
+            class="rounded-full border px-3 py-1 text-[0.85rem]"
+            :class="viewSpan === days ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white'"
+            @click="viewSpan = days"
+          >
+            {{ days }} days
+          </button>
+        </div>
+      </div>
+      <template v-if="pages.players">
+        <div>
+          <h3 class="font-semibold">After finishing a challenge, players went to</h3>
+          <p :class="[ui.muted, ui.small]">The next page they opened from its leaderboard. "Closed the game" means no further page in that visit.</p>
+        </div>
+        <div v-if="pages.after.length" class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <BarList v-for="a in pages.after" :key="a.title" :title="`${a.title} (${a.games})`" :rows="a.rows" :color="CHALLENGE" of="finished games" />
+        </div>
+        <p v-else :class="ui.muted">No challenges finished in this period.</p>
+        <table class="w-full max-w-md text-[0.85rem]">
+          <thead>
+            <tr class="text-left text-[#6b7280]">
+              <th class="font-normal">Page</th>
+              <th class="text-right font-normal">Times opened</th>
+              <th class="pl-4 text-right font-normal">Players</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in pages.pages" :key="p.path" class="border-t border-[#e5e0cf]">
+              <td class="py-1">{{ p.label }}</td>
+              <td class="py-1 text-right font-semibold tabular-nums">{{ p.opened.toLocaleString() }}</td>
+              <td class="py-1 text-right tabular-nums">{{ p.players }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
+      <p v-else :class="ui.muted">No pages counted in this period.</p>
     </section>
 
     <section :class="card">

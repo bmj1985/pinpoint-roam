@@ -1,16 +1,20 @@
 import { dailyCode, FIRST_DAILY, latestDay, nextDay } from './daily'
 import { currentUser, database, deleteAccount, getDb } from './firebase'
+import { FIRST_VIEWS } from './pageViews'
 
 /**
  * Everything the database holds under a player. Their results sit inside
  * challenges, with their round checks beside them: the ones on their own list, and any daily so far, as those are
- * never listed. Taking away one that isn't there does no harm.
+ * never listed. Their page views are kept by day. Taking away one that isn't there does no harm.
  */
 export function pathsOf(uid, codes, today = latestDay()) {
   const all = new Set(codes)
   for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) all.add(dailyCode(day))
+  const viewDays = []
+  for (let day = FIRST_VIEWS; day <= today; day = nextDay(day)) viewDays.push(day)
   return [
     ...['players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
+    ...viewDays.map((day) => `pageViews/${day}/${uid}`),
     ...[...all].flatMap((code) => [`challenges/${code}/results/${uid}`, `checks/${code}/${uid}`]),
   ]
 }

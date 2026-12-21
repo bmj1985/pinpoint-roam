@@ -79,7 +79,7 @@ test("a reload on a round's result shows it again, and the game goes on", async 
 
 test("a finished game is counted and saved once, even with reloads, and isn't kept in the browser", async ({ page, counted }) => {
   await startGame(page)
-  await expect.poll(async () => (await database(page)).log.length).toBe(1) // its record has been started
+  await expect.poll(async () => (await database(page)).log.filter((w) => w.path.startsWith('singlePlayer')).length).toBe(1) // its record has been started
   for (const last of [false, false, true]) {
     await expect(page.getByTestId('street-view')).toBeVisible() // the round is saved before the reload
     await page.reload()

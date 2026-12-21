@@ -2,9 +2,10 @@ import { expect, test } from 'vitest'
 import { dailyCode } from '../../src/lib/daily'
 import { pathsOf } from '../../src/lib/deleteData'
 
-test("a player's data: five lists of their own, and their result and checks in each challenge and every daily so far", () => {
+test("a player's data: five lists of their own, their page views, and their result and checks in each challenge and every daily so far", () => {
   expect(pathsOf('me', ['ABCDE', 'ABCDE'], '2026-12-21')).toEqual([
     'players/me', 'myChallenges/me', 'hiddenChallenges/me', 'singlePlayer/me', 'soloResults/me',
+    'pageViews/2026-12-21/me',
     'challenges/ABCDE/results/me',
     'checks/ABCDE/me',
     `challenges/${dailyCode('2026-12-20')}/results/me`,

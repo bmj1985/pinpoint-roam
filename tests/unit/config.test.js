@@ -4,6 +4,7 @@ import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { boardCloses, DAILY_SETTINGS, dailyCode, dayStarts, nextDay } from '../../src/lib/daily'
 import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
+import { PAGES } from '../../src/lib/pageNames'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 const { hosting } = json('firebase.json')
@@ -323,6 +324,67 @@ describe('database rules', () => {
         before: db(null, { result: { [key]: before } }), after: db(null, { result: { [key]: value } }) })
       expect(at('startedAt', undefined, NOW) && at('startedAt', 5, 5) && at('finishedAt', undefined, NOW)).toBe(true)
       expect(at('startedAt', undefined, 5) || at('startedAt', 5, NOW) || at('finishedAt', undefined, 5)).toBe(false)
+    })
+  })
+  describe('page views', () => {
+    const NOW = 1000
+    const views = rules.pageViews
+    const mine = views?.$day.$uid
+    const run = (rule, { data, value, parent, uid = 'me', admin = false, provider = 'google.com', $day = '2026-12-21', $id = '-OabcdefghijklmnopQ' + 'r' } = {}) => {
+      const node = (v) => ({
+        val: () => v ?? null, exists: () => v != null, isString: () => typeof v === 'string', isNumber: () => typeof v === 'number', isBoolean: () => typeof v === 'boolean',
+        child: (path) => node(String(path).split('/').reduce((o, k) => o?.[k], v)), parent: () => node(parent),
+        hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
+      })
+      const text = (t) => ({ matches: (re) => re.test(t), toString: () => t })
+      const auth = uid && { uid, token: { firebase: { sign_in_provider: provider } } }
+      // In the rules a value has matches() too; in JavaScript only a string's test is close.
+      const js = rule.replaceAll(/newData\.val\(\)\.matches\((\/.*?\/)\)/g, '$1.test(newData.val())')
+      return Boolean(new Function('$uid', '$day', '$id', 'root', 'data', 'newData', 'auth', 'now', `return ${js}`)(
+        'me', text($day), text($id), node({ admins: admin ? { [uid]: true } : {} }), node(data), node(value), auth, NOW))
+    }
+    const view = { path: '/', from: 'entry', device: 'phone', at: NOW }
+    test('only an admin can read them, not even the player', () => {
+      expect(run(views['.read'])).toBe(false)
+      expect(run(views['.read'], { uid: null })).toBe(false)
+      expect(run(views['.read'], { admin: true })).toBe(true)
+      for (const level of [views.$day, mine, mine.$id]) expect(level['.read']).toBeUndefined()
+    })
+    test('a signed-in player adds their own, which never change, and the owner adds none', () => {
+      const write = mine.$id['.write']
+      expect(run(write, { value: view })).toBe(true)
+      expect(run(write, { value: view, uid: 'luke' })).toBe(false)
+      expect(run(write, { value: view, uid: null })).toBe(false)
+      expect(run(write, { value: view, provider: 'anonymous' })).toBe(false)
+      expect(run(write, { value: view, data: view })).toBe(false)
+      expect(run(write, { data: view })).toBe(false)
+      expect(run(write, { value: view, admin: true })).toBe(false)
+    })
+    test('Delete my data can take all of a day away, and nothing less', () => {
+      expect(run(mine['.write'], { data: { a: view } })).toBe(true)
+      expect(run(mine['.write'], { data: { a: view }, uid: 'luke' })).toBe(false)
+      expect(run(mine['.write'], { data: { a: view }, value: { b: view } })).toBe(false)
+    })
+    test('a real day, a real key and every field', () => {
+      const rule = mine.$id['.validate']
+      expect(run(rule, { value: view })).toBe(true)
+      expect(run(rule, { value: view, $day: 'x' })).toBe(false)
+      expect(run(rule, { value: view, $id: 'x' })).toBe(false)
+      for (const key of Object.keys(view)) expect(run(rule, { value: { ...view, [key]: undefined } })).toBe(false)
+      expect(mine.$id.$other['.validate']).toBe(false)
+    })
+    test('every page the game has, and nothing with a code or question mark in it', () => {
+      for (const path of Object.keys(PAGES)) {
+        expect(run(mine.$id.path['.validate'], { value: path }), path).toBe(true)
+        expect(run(mine.$id.from['.validate'], { value: path }), path).toBe(true)
+      }
+      expect(run(mine.$id.from['.validate'], { value: 'entry' })).toBe(true)
+      for (const bad of ['entry', '/c/ABCDE', '/?c=ABCDE', '/admin', '/singles', '', 5]) expect(run(mine.$id.path['.validate'], { value: bad }), String(bad)).toBe(false)
+    })
+    test("the device, whether they were invited, and the database's clock", () => {
+      const ok = (key, value) => run(mine.$id[key]['.validate'], { value })
+      expect(ok('device', 'phone') && ok('device', 'wide') && ok('invited', true) && ok('at', NOW)).toBe(true)
+      expect(ok('device', 'tablet') || ok('invited', false) || ok('invited', 'yes') || ok('at', 5)).toBe(false)
     })
   })
   describe('your daily (single player)', () => {

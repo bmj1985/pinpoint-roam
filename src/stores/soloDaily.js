@@ -1,0 +1,94 @@
+import { defineStore } from 'pinia'
+import { computed, ref, watch } from 'vue'
+import { authReady, currentUser, database, getDb } from '../lib/firebase'
+import { DAILY_SETTINGS, dailyCode, dayIn, dayStarts, nextDay } from '../lib/daily'
+import { SCORING_VERSION } from '../lib/geo'
+import { findRandomPanorama } from '../lib/randomPanorama'
+import { soloStats } from '../lib/soloDaily'
+
+/**
+ * "Your daily" in the database. Everyone gets the same places, but not the
+ * group daily's, so people can play both: soloDaily/CODE, saved by the first
+ * player and hidden until the day starts. Results are in soloResults/UID/CODE,
+ * which only that player can read. The game store plays it.
+ */
+export const useSoloDailyStore = defineStore('soloDaily', () => {
+  const today = ref(dayIn())
+  const results = ref(null)
+  const stats = computed(() => soloStats(results.value, today.value))
+  /** Today's result as it stands: started, or finished. */
+  const mine = computed(() => results.value?.[dailyCode(today.value)] ?? null)
+
+  const at = (path) => database.ref(getDb(), path)
+  const read = async (path) => (await database.get(at(path))).val()
+  const myPath = (day) => `soloResults/${currentUser.value?.uid}/${dailyCode(day)}`
+
+  // Your results stay up to date while anything shows them.
+  let stop = null
+  let showing = 0
+  function follow() {
+    stop?.()
+    stop = null
+    results.value = null
+    if (!showing || !currentUser.value) return
+    stop = database.onValue(at(`soloResults/${currentUser.value.uid}`), (snap) => (results.value = snap.val() ?? {}), () => {})
+  }
+  watch(currentUser, follow)
+  function show() {
+    today.value = dayIn()
+    if (!showing++) follow()
+    return () => {
+      if (!--showing) follow()
+    }
+  }
+
+  async function findPlaces(day) {
+    const { rounds, region, movement } = DAILY_SETTINGS
+    const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement)))
+    const locations = found.map(({ panoId, lat, lng }) => ({ panoId, lat, lng }))
+    await database.set(at(`soloDaily/${dailyCode(day)}`), { createdBy: currentUser.value.uid, opensAt: dayStarts(day), locations, ready: true })
+    return locations
+  }
+
+  /** The day's places. If someone else saves theirs while this device is still looking, theirs win. */
+  async function placesOf(day) {
+    const saved = () => read(`soloDaily/${dailyCode(day)}/locations`).catch(() => null)
+    return (await saved()) ?? findPlaces(day).catch(async (e) => {
+      const theirs = await saved()
+      if (theirs) return theirs
+      throw e
+    })
+  }
+
+  let preparing = ''
+  /** Finds tomorrow's places in the background, so nobody waits for them. */
+  async function prepareTomorrow() {
+    const day = nextDay(dayIn())
+    if (preparing === day) return
+    preparing = day
+    try {
+      if (!(await read(`soloDaily/${dailyCode(day)}/ready`))) await findPlaces(day)
+    } catch {
+      preparing = '' // someone else got there first, or no connection: tried again next time
+    }
+  }
+
+  /** After a reload it takes a moment to find out who's signed in. */
+  const signInChecked = () =>
+    new Promise((resolve) => watch(authReady, (ready) => ready && resolve(), { immediate: true }))
+
+  /** A day's result as saved, or null if it hasn't been started. */
+  async function resultOf(day) {
+    await signInChecked()
+    if (!currentUser.value) throw new Error('Sign in with Google to play your daily.')
+    return read(myPath(day))
+  }
+
+  /** Saves that a day's game has started, with its first round. Fails if the database refuses. */
+  const start = (day, roundStartedAt) =>
+    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring: SCORING_VERSION, roundStartedAt })
+  const save = (day, values) => database.update(at(myPath(day)), values)
+  const finish = (day) => save(day, { finishedAt: database.serverTimestamp() })
+
+  return { today, results, stats, mine, show, placesOf, prepareTomorrow, resultOf, start, save, finish }
+})

@@ -10,6 +10,7 @@ import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/mov
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, replace, route, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
+import SoloDailyCard from "./SoloDailyCard.vue";
 import CapNotice from "./CapNotice.vue";
 import { capBlocks } from "../lib/capState";
 
@@ -73,6 +74,7 @@ function play() {
       <CapNotice :key="mode" :can-create="mode === 'family'" />
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
       <template v-else>
+        <SoloDailyCard />
         <label :class="ui.label">
           Region
           <select :class="ui.input" v-model="form.region">

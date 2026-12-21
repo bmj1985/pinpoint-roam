@@ -81,7 +81,7 @@ test.describe('on a phone', () => {
 
 test('challenges block grey clicks too', async ({ page }) => {
   await page.goto('/challenge')
-  await button(page, 'Join: New one').click()
+  await button(page, 'Play: New one').click()
   await button(page, 'Start').click()
   await expect(page.getByText('Round 1 / 1')).toBeVisible()
   await placePin(page, CHAD)

@@ -43,8 +43,8 @@ test.describe('once someone has opened it', () => {
 
   test('it is not listed again under open challenges', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Join: New one' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Join: Daily/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Play: New one' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /: Daily/ })).toHaveCount(0)
   })
 
   test("yesterday's final board is a tap away", async ({ page }) => {

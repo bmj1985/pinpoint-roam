@@ -10,6 +10,8 @@ export const DAILY_ZONE = 'America/Chicago'
 export const DAILY_SETTINGS = Object.freeze({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false })
 /** Daily codes start with this; other codes never do. */
 export const DAILY_MARK = '9'
+/** The first day with a daily. */
+export const FIRST_DAILY = '2026-12-20'
 const FIRST_DAY = Date.UTC(2026, 0, 1)
 const DAY = 86_400_000
 
@@ -21,14 +23,16 @@ export const dayIn = (time = Date.now()) => dayFormat.format(time)
 const utcOf = (day) => Date.parse(`${day}T00:00:00Z`)
 const dayOfUtc = (time) => new Date(time).toISOString().slice(0, 10)
 export const previousDay = (day) => dayOfUtc(utcOf(day) - DAY)
-const nextDay = (day) => dayOfUtc(utcOf(day) + DAY)
+export const nextDay = (day) => dayOfUtc(utcOf(day) + DAY)
+
+/** When a day starts: midnight in Chicago. */
+export function dayStarts(day) {
+  // Chicago is 5 or 6 hours behind UTC: the first quarter hour that's that day there.
+  for (let t = utcOf(day) + 4 * 3_600_000; ; t += 900_000) if (dayIn(t) === day) return t
+}
 
 /** When the daily for a moment's day closes: the next midnight in Chicago. */
-export function dailyCloses(time = Date.now()) {
-  const tomorrow = nextDay(dayIn(time))
-  // Chicago is 5 or 6 hours behind UTC: the first quarter hour that's tomorrow there.
-  for (let t = utcOf(tomorrow) + 4 * 3_600_000; ; t += 900_000) if (dayIn(t) === tomorrow) return t
-}
+export const dailyCloses = (time = Date.now()) => dayStarts(nextDay(dayIn(time)))
 
 /** The day's code: the mark, then the number of days since 2026 in four code characters. */
 export function dailyCode(day) {

@@ -7,6 +7,10 @@ import RoundBreakdown from './RoundBreakdown.vue'
 import ScoringInfo from './ScoringInfo.vue'
 import MapTypeSwitch from './MapTypeSwitch.vue'
 import { ui } from '../lib/ui'
+import { SINGLE } from '../lib/route'
+import { soloText } from '../lib/soloDaily'
+import ShareButton from './ShareButton.vue'
+import SoloStats from './SoloStats.vue'
 
 const game = useGameStore()
 const el = ref(null)
@@ -37,6 +41,8 @@ onMounted(async () => {
   }
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
+/** "Your daily", to share. */
+const dailyText = () => soloText({ day: game.daily, total: game.totalScore, rounds: game.rounds }, window.location.origin + SINGLE)
 onBeforeUnmount(() => session?.release())
 </script>
 
@@ -50,10 +56,12 @@ onBeforeUnmount(() => session?.release())
         {{ game.totalScore.toLocaleString() }}
         <span :class="ui.muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
-      <p :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
+      <SoloStats v-if="game.daily" class="mb-2" />
+      <p v-else :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
       <RoundBreakdown :rounds="game.rounds" :settings="game.settings" />
       <div :class="ui.row">
-        <button :class="ui.btnPrimary" @click="game.startGame()">Play again</button>
+        <ShareButton v-if="game.daily" :text="dailyText()" :class="ui.btnPrimary" />
+        <button v-else :class="ui.btnPrimary" @click="game.startGame()">Play again</button>
         <button :class="ui.btn" @click="game.reset()">Menu</button>
       </div>
     </section>

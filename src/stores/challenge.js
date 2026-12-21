@@ -11,6 +11,7 @@ import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/r
 import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
+import { listChallenge } from '../lib/myChallenges'
 import { DAILY_SETTINGS, dailyCloses, dailyCode, dailyName, dayIn, isDailyCode } from '../lib/daily'
 
 export { CODE_LENGTH }
@@ -203,6 +204,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     now.value = Date.now()
     if (route.value.page === 'challenge') replace(challengePath(c))
     else push(challengePath(c))
+    // One you joined before there were lists, or whose listing didn't get through.
+    if (challenge.value.createdBy === uid.value || myResult.value) listChallenge(uid.value, c, closesAt.value)
     watchServerTime()
     subscribe()
   }
@@ -257,6 +260,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         challenge.value = result.snapshot.val()
         justCreated.value = created
         push(challengePath(candidate))
+        listChallenge(uid.value, candidate, closesAt.value)
         subscribe()
         return true
       }
@@ -336,6 +340,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         device: deviceOf(), // where the game started, for the admin page
         roundStartedAt: Math.round(serverNow()),
       })
+      listChallenge(uid.value, code.value, closesAt.value)
       count({ [zoneKey()]: 1 }) // a daily total, not saved with the player
     })
   }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { database, getDb } from '../../lib/firebase'
 import { openChallenges } from '../../lib/openChallenges'
 import { formatCountdown } from '../../lib/time'
@@ -7,50 +7,46 @@ import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 
 /**
- * Every challenge that's still open, for any signed-in player to join. Stays
- * up to date while it's on screen. The database only allows this exact kind of
- * query: challenges by closing time, from now on (see database.rules.json).
- *
- * The half millisecond matters. Firebase refuses everyone but admins when the
- * start time is a whole number: the rule's check on query.startAt fails. Admins
- * skip that check, so test changes here as a player who isn't one.
+ * The open challenges you created or joined. Others are found by their link
+ * or code: the database won't list them (see database.rules.json). Stays up to
+ * date while it's on screen.
  */
-const ACTIONS = { new: 'Join', started: 'Carry on', finished: 'See scores' }
+const ACTIONS = { new: 'Play', started: 'Carry on', finished: 'See scores' }
 
 const ch = useChallengeStore()
-const data = ref(null)
-const loading = ref(true)
+const mine = ref(null) // { code: closesAt }
+const data = ref({}) // the open ones, by code; null for one that couldn't be read
 const failed = ref(false)
 const now = ref(Date.now())
-const list = computed(() => openChallenges(data.value, ch.uid, now.value))
+const open = computed(() => Object.keys(mine.value ?? {}).filter((code) => mine.value[code] > now.value))
+const loading = computed(() => !mine.value || open.value.some((code) => !(code in data.value)))
+const list = computed(() => openChallenges(Object.fromEntries(Object.entries(data.value).filter(([, c]) => c)), ch.uid, now.value))
 
 // This list is only shown to someone signed in, so Firebase and its database functions are loaded (see firebase.js).
-const { onValue, orderByChild, query, ref: dbRef, startAt } = database
-const stop = onValue(
-  query(dbRef(getDb(), 'challenges'), orderByChild('closesAt'), startAt(Date.now() + 0.5)),
-  (snap) => {
-    data.value = snap.val()
-    now.value = Date.now()
-    loading.value = false
-  },
-  () => {
-    failed.value = true
-    loading.value = false
-  },
-)
+const { onValue, ref: dbRef } = database
+const stops = new Map()
+const stop = onValue(dbRef(getDb(), `myChallenges/${ch.uid}`), (snap) => (mine.value = snap.val() ?? {}), () => (failed.value = true))
+watch(open, (codes) => {
+  for (const code of codes) {
+    if (stops.has(code)) continue
+    const keep = (c) => (data.value = { ...data.value, [code]: c })
+    stops.set(code, onValue(dbRef(getDb(), `challenges/${code}`), (snap) => keep(snap.val()), () => keep(null)))
+  }
+})
 const clock = setInterval(() => (now.value = Date.now()), 1000)
 onUnmounted(() => {
   stop()
+  stops.forEach((off) => off())
   clearInterval(clock)
 })
 </script>
 
 <template>
   <fieldset :class="ui.box">
-    <legend :class="ui.legend">Open challenges</legend>
-    <p v-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
-    <p v-else-if="failed" :class="[ui.muted, ui.small]">Couldn't load the open challenges. You can still use a code.</p>
-    <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Start one below.</p>
+    <legend :class="ui.legend">Your open challenges</legend>
+    <p v-if="failed" :class="[ui.muted, ui.small]">Couldn't load your challenges. You can still use a link or code.</p>
+    <p v-else-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
+    <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Open one with its link or code, or start one below.</p>
     <ul v-else class="-my-2 max-h-80 divide-y divide-[#e5e0cf] overflow-y-auto">
       <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0" :class="ui.small">

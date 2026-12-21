@@ -25,6 +25,7 @@ import AccountBar from "../account/AccountBar.vue";
 import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
+import { PAST, push } from "../../lib/route";
 
 const ch = useChallengeStore();
 const form = reactive({
@@ -102,13 +103,11 @@ function create() {
   <template v-if="ch.firebaseConfigured && currentUser">
     <DailyCard :key="`daily-${currentUser.uid}`" />
     <OpenChallenges :key="currentUser.uid" />
+    <button :class="ui.btn" @click="push(PAST)">Past challenges</button>
 
-    <details :class="ui.small">
-      <summary class="cursor-pointer underline">Have a code?</summary>
-      <p :class="[ui.muted, 'mt-2']">
-        Opens any challenge, including one that has closed.
-      </p>
-      <div :class="[ui.joinRow, 'mt-2 text-[1rem]']">
+    <fieldset :class="ui.box">
+      <legend :class="ui.legend">Got a code?</legend>
+      <div :class="ui.joinRow">
         <input
           v-model="form.code"
           :class="[ui.input, ui.codeInput]"
@@ -126,7 +125,7 @@ function create() {
           Open
         </button>
       </div>
-    </details>
+    </fieldset>
 
     <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
@@ -194,7 +193,7 @@ function create() {
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2']">
         {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
-        While it's open, anyone signed in can see and join it here.
+        Only people you send the link or code to can join.
       </p>
       <button
         :class="[ui.btn, 'sm:col-span-2']"

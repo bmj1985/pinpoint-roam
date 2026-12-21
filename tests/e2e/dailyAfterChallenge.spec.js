@@ -1,7 +1,7 @@
 import { expect, expectFits, guess, test } from '../support/game.js'
 import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, previousDay } from '../../src/lib/daily.js'
 
-/** The card on a finished challenge that sends invited players to today's daily. */
+/** The card on a finished challenge that sends everyone who hasn't started today's daily to it. */
 const HOUR = 3_600_000
 const PLACE = { panoId: '40,-83', lat: 40, lng: -83 }
 const round = { lat: 41, lng: -84, distanceKm: 140, score: 4000 }
@@ -38,7 +38,7 @@ async function expectNoCard(page) {
 test.describe("today's daily not started", () => {
   test.use({ data: data({ luke: result('Luke Smith', 5) }) })
 
-  test('an invited player who finishes is sent to it, and its button opens its start page', async ({ page }) => {
+  test('a player who finishes is sent to it, and its button opens its start page', async ({ page }) => {
     await page.goto('/c/NYT22')
     await button(page, 'Start').click()
     await expect(page.getByTestId('street-view')).toBeVisible()
@@ -56,9 +56,9 @@ test.describe("today's daily not started", () => {
     await expect(card(page)).toBeVisible()
   })
 
-  test('its creator never sees it', async ({ page }) => {
+  test("the challenge's creator sees it too", async ({ page }) => {
     await page.goto('/c/MNE22')
-    await expectNoCard(page)
+    await expect(card(page).getByRole('button', { name: "Play today's daily" })).toBeVisible()
   })
 
   test("someone who didn't play the challenge doesn't see it", async ({ page }) => {
@@ -111,52 +111,36 @@ test.describe("today's daily finished", () => {
   })
 })
 
-test.describe("an earlier daily", () => {
-  const yesterday = previousDay(today)
-  test.use({ data: { challenges: { ...daily(yesterday, { me: result('Test Player', 5) }), ...daily(today) } } })
-  test("never shows it, though today's isn't played", async ({ page }) => {
-    await page.goto(`/c/${dailyCode(yesterday)}`)
-    await expectNoCard(page)
-  })
-})
-
-test.describe('every round of it played, but its leaderboard not opened', () => {
-  test.use({ data: data({ me: { ...result('Test Player', 5), finishedAt: undefined } }) })
-  test('counts as finished: no card', async ({ page }) => {
-    await page.goto('/c/GST22')
-    await expectNoCard(page)
-  })
-})
-
-test.describe("today's daily started", () => {
+test.describe("today's daily started, but not finished", () => {
   test.use({ data: data({ me: started }) })
-  test('the button says Finish, and carries on with it', async ({ page }) => {
+  test('no card', async ({ page }) => {
     await page.goto('/c/GST22')
-    await expect(card(page).getByRole('button')).toHaveText("Finish today's daily")
-    await card(page).getByRole('button').click()
-    await expect(page).toHaveURL(`/c/${dailyCode(today)}`)
-    await expect(page.getByText('Round 1 / 5')).toBeVisible()
+    await expectNoCard(page)
   })
 })
 
-test.describe('with a daily streak', () => {
-  const streak = (count, lastDay) => ({ streak: { count, best: count, lastDay } })
-  test.describe('still alive', () => {
-    test.use({ data: data({}, streak(4, previousDay(today))) })
-    test('the card says to keep it going', async ({ page }) => {
-      await page.goto('/c/GST22')
-      await expect(card(page)).toContainText("Keep your 🔥 4-day streak going with today's daily.")
-      await expect(card(page)).not.toContainText('is open')
-      await expect(card(page).getByRole('button', { name: "Play today's daily" })).toBeVisible()
-    })
+test.describe("many past dailies, but not today's", () => {
+  const TODAY = '2027-01-20'
+  const days = [TODAY]
+  while (days.length < 10) days.push(previousDay(days.at(-1)))
+  const past = Object.assign({}, ...days.slice(1).map((day) => daily(day, { me: result('Test Player', 5) })))
+  test.use({ timezoneId: 'America/Denver', data: {
+    challenges: { ...games, ...past, ...daily(TODAY) },
+    players: { me: { streak: { count: 9, best: 9, lastDay: days[1] } } },
+  } })
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2027-01-21T06:30:00Z') }) // 11:30 PM in Denver, still their today
+    await page.clock.resume()
   })
-  test.describe('already lost', () => {
-    test.use({ data: data({}, streak(4, previousDay(previousDay(today)))) })
-    test("the card doesn't mention it", async ({ page }) => {
-      await page.goto('/c/GST22')
-      await expect(card(page)).toContainText("Today's daily is open")
-      await expect(card(page)).not.toContainText('🔥')
-    })
+  test('the card shows, with the same words, and opens the one for their own date', async ({ page }) => {
+    await page.goto('/c/GST22')
+    await expect(card(page)).toContainText("Today's daily is open: 5 rounds, the same places for everyone.")
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await expect(page).toHaveURL(`/c/${dailyCode(TODAY)}`)
+  })
+  test("never on a daily's own board", async ({ page }) => {
+    await page.goto(`/c/${dailyCode(days[1])}`)
+    await expectNoCard(page)
   })
 })
 
@@ -165,19 +149,5 @@ test.describe("with the day's map loads used up", () => {
   test('no card: the daily could not be played', async ({ page }) => {
     await page.goto('/c/GST22')
     await expectNoCard(page)
-  })
-})
-
-test.describe("today is the player's own date", () => {
-  const DAY = '2027-01-12'
-  const EVE = previousDay(DAY)
-  test.use({ timezoneId: 'America/Denver', data: { challenges: { ...games, ...daily(EVE, { me: result('Test Player', 5) }), ...daily(DAY) } } })
-  test('the finished daily counts until their midnight, then the card shows the next one', async ({ page }) => {
-    await page.clock.install({ time: new Date(`${DAY}T06:59:50Z`) }) // 11:59:50 PM in Denver
-    await page.clock.resume()
-    await page.goto('/c/GST22')
-    await expect(button(page, 'Share my result')).toBeVisible()
-    await expect(card(page)).toHaveCount(0)
-    await expect(card(page).getByRole('button', { name: "Play today's daily" })).toBeVisible({ timeout: 15_000 })
   })
 })

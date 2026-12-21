@@ -293,7 +293,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
       -->
       <div v-if="!withMap" class="flex-1"></div>
       <!-- A taller card covers more of the map, so its points are fitted again. -->
-      <NextDailyCard v-if="ch.invited" :class="withMap ? 'mt-4' : 'mt-3'" @toggle="draw" />
+      <NextDailyCard v-if="ch.myResult && !ch.isDaily" :class="withMap ? 'mt-4' : 'mt-3'" @toggle="draw" />
       <!-- Side by side; the smallest phones get less padding so both fit. -->
       <div
         data-testid="board-buttons"

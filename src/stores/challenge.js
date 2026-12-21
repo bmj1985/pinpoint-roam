@@ -85,8 +85,6 @@ export const useChallengeStore = defineStore('challenge', () => {
   const playBy = computed(() => (isDaily.value ? Math.min(nextMidnight(now.value), closesAt.value) : closesAt.value))
   const myResult = computed(() => challenge.value?.results?.[uid.value] ?? null)
   const myRounds = computed(() => asList(myResult.value?.rounds))
-  /** Whether you joined someone else's challenge: not one you made, or a daily, which is everyone's. */
-  const invited = computed(() => Boolean(myResult.value) && !isDaily.value && challenge.value?.createdBy !== uid.value)
   const finished = computed(() => Boolean(myResult.value?.finishedAt))
   /** Index of the round being played (or about to be): the number of rounds already played. */
   const roundIndex = computed(() => myRounds.value.length)
@@ -430,7 +428,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, invited, finished, roundIndex, allRoundsPlayed,
+    active, name, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

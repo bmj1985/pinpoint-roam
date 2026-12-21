@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { currentUser, database, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
+import { FAMOUS, pickFamousSet, rememberSeen } from '../lib/famousPlaces'
 import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
@@ -211,7 +212,8 @@ export const useChallengeStore = defineStore('challenge', () => {
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       let found = 0
       busy.value = `Finding locations… 0 / ${rounds}`
-      const picked = await Promise.all(
+      // Famous places come from a list: no search, and no landmark twice.
+      const picked = region === FAMOUS ? pickFamousSet(rounds) : await Promise.all(
         Array.from({ length: rounds }, () =>
           findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
             busy.value = `Finding locations… ${++found} / ${rounds}`
@@ -277,6 +279,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     const index = roundIndex.value
     const location = locations.value[index]
     if (view.value !== 'playing' || !location) return
+    if (location.place) rememberSeen([location.place])
     let entry = { timedOut: true, score: 0 }
     if (guess) {
       const seconds = (serverNow() - (myResult.value?.roundStartedAt ?? serverNow())) / 1000

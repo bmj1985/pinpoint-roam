@@ -6,6 +6,7 @@ import { takeMap } from '../../lib/sharedMap'
 import { formatDistance, hasSum, maxRoundScore } from '../../lib/geo'
 import ScoringInfo from '../ScoringInfo.vue'
 import SpeedScore from '../SpeedScore.vue'
+import { famousPlace, placeLabel } from '../../lib/famousPlaces'
 import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
@@ -16,6 +17,8 @@ const exploring = ref(false)
 let session
 const index = ch.myRounds.length - 1
 const round = computed(() => ch.myRounds[index])
+/** The landmark, in a Famous places challenge. */
+const landmark = famousPlace(ch.locations[index]?.place)
 
 onMounted(async () => {
   const loc = ch.locations[index]
@@ -47,6 +50,7 @@ function exitGame() {
     <button v-show="!exploring" :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <section v-show="!exploring" ref="card" :class="ui.resultPanel">
       <ScoringInfo :settings="ch.settings" family />
+      <p v-if="landmark" :class="ui.landmark">📍 {{ placeLabel(landmark) }}</p>
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(ch.settings)) * 100 + '%' }"></div></div>
       <p v-if="hasSum(round)" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="ch.settings.region" /></p>

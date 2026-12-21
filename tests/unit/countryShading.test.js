@@ -33,6 +33,11 @@ describe('a click on the guess map', () => {
     expect(await greyCountryAt({ lat: 46, lng: 2 }, { region: 'africa', movement: 'move' })).toBe('France')
     expect(await greyCountryAt(KENYA, { region: 'asia', movement: 'move' })).toBe('Kenya')
   })
+  test('famous places grey nothing out: the landmarks are all over the world', async () => {
+    expect(await greyCountryAt(CHAD, { region: 'famous', movement: 'move' })).toBeNull()
+    expect(await greyCountryAt(CHINA, { region: 'famous', movement: 'none' })).toBeNull()
+    expect(await shadeUnplayableCountries({}, { region: 'famous', movement: 'none' })).toBeNull()
+  })
   test('works across the date line', async () => {
     expect(await greyCountryAt({ lat: 66, lng: -175 }, { region: 'world', movement: 'move' })).toBeNull() // Russia's far east
     expect(await greyCountryAt({ lat: 66, lng: -175 }, { region: 'usa', movement: 'move' })).toBe('Russia')

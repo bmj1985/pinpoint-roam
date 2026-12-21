@@ -3,6 +3,7 @@ import { randomPointIn } from './regions'
 import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
+import { FAMOUS, pickFamous } from './famousPlaces'
 
 const MAX_ATTEMPTS = 48
 // Points tried in one country (or US state) before picking another. Many, so
@@ -154,8 +155,13 @@ export async function createSearch(regionKey, movement) {
  * rounds also take people's 360° photos, so they reach more countries. Move
  * around rounds keep off short, cut-off sections: see findStretch.
  * Resolves with { panoId, lat, lng, description }.
+ *
+ * Famous places come from a list instead, with no search: never one in
+ * `avoid` (ids of places this game has been to). Those resolve with
+ * { panoId, lat, lng, heading, pitch, place }, facing the landmark.
  */
-export async function findRandomPanorama(regionKey = 'world', movement) {
+export async function findRandomPanorama(regionKey = 'world', movement, { avoid } = {}) {
+  if (regionKey === FAMOUS) return pickFamous({ avoid })
   const { area, tryIn } = await createSearch(regionKey, movement)
   let place = null
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {

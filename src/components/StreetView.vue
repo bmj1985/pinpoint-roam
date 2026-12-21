@@ -7,7 +7,7 @@ import { ui } from '../lib/ui'
 import { compact } from '../lib/compact'
 
 const props = defineProps({
-  /** The round's spot: { panoId, lat, lng }. */
+  /** The round's spot: { panoId, lat, lng }, with heading and pitch for a famous place. */
   location: { type: Object, required: true },
   movement: { type: String, default: MOVE },
 })
@@ -20,7 +20,8 @@ onMounted(async () => {
   const { ControlPosition } = await maps.importLibrary('core')
   if (!el.value) return
   const options = {
-    pov: { heading: Math.random() * 360, pitch: 0 },
+    // A famous place faces its landmark; anywhere else starts facing a random way.
+    pov: { heading: props.location.heading ?? Math.random() * 360, pitch: props.location.pitch ?? 0 },
     zoom: 0,
     // Hide everything that would give the answer away.
     addressControl: false,

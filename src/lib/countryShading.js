@@ -1,3 +1,4 @@
+import { FAMOUS } from './famousPlaces'
 import { greyPlaceIds, loadPlaceIds } from './googleBorders'
 import { PICK_AREAS, contains, loadFile, loadPickArea, makePlace, pickAreaConfig } from './pickAreas'
 
@@ -104,6 +105,7 @@ function countryLayer(map) {
  * shading, for flashCountry; its setMap(null) takes it off the map.
  */
 export async function shadeUnplayableCountries(map, { region = 'world', movement, placeIds } = {}, stillWanted = () => true) {
+  if (region === FAMOUS) return null // landmarks are all over the world: greying the rest would give them away
   const layer = countryLayer(map)
   const table = layer && (placeIds ?? (await loadPlaceIds()))
   if (layer && Object.keys(table).length) {
@@ -210,6 +212,7 @@ function nearInPlay(inPlay, point) {
  * a coast the simplified outlines miss). Uses the same shapes the shading draws.
  */
 export async function greyCountryAt(point, { region = 'world', movement } = {}) {
+  if (region === FAMOUS) return null
   const { grey, inPlay } = await loadGreyAreas(region, movement)
   const country = grey.find((place) => contains(place, point))
   if (!country || nearInPlay(inPlay, point)) return null

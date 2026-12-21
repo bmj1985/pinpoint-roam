@@ -8,6 +8,7 @@ import { count, countGame, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
+import { FAMOUS, rememberSeen } from '../lib/famousPlaces'
 
 const BEST_KEY = 'pinpoint-roam:best'
 
@@ -76,11 +77,18 @@ export const useGameStore = defineStore('game', () => {
     return true
   }
 
+  /** Looks for a place. A famous place is never one this game has already been to. */
+  function search({ region, movement }) {
+    if (region !== FAMOUS) return findRandomPanorama(region, movement)
+    const avoid = rounds.value.map((r) => r.location.place).filter(Boolean)
+    return findRandomPanorama(region, movement, { avoid })
+  }
+
   /** Starts looking for a place for games with these settings, unless one is already found or on its way. */
   function lookAhead(wanted) {
     const kind = kindOf(wanted)
     if (ahead?.kind === kind) return
-    const promise = findRandomPanorama(wanted.region, wanted.movement)
+    const promise = search(wanted)
     ahead = { kind, promise }
     // One that fails is forgotten: the search is made again when the place is needed.
     promise.catch(() => ahead?.promise === promise && (ahead = null))
@@ -88,10 +96,9 @@ export const useGameStore = defineStore('game', () => {
 
   /** The place found ahead for these settings, or a new search for one. Each place is used once. */
   function nextPlace(wanted) {
-    const search = () => findRandomPanorama(wanted.region, wanted.movement)
     const found = ahead?.kind === kindOf(wanted) ? ahead.promise : null
     ahead = null
-    return found ? found.catch(search) : search()
+    return found ? found.catch(() => search(wanted)) : search(wanted)
   }
 
   // Counts up with every search, and when the player leaves, so a search that ends after that is dropped.
@@ -116,6 +123,7 @@ export const useGameStore = defineStore('game', () => {
   /** Starts a round at a place. */
   function beginRound(location) {
     rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
+    if (location.place) rememberSeen([location.place])
     currentIndex.value = rounds.value.length - 1
     phase.value = 'playing'
     save()

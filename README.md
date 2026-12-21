@@ -85,6 +85,17 @@ Setup:
 3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisn00b.web.app (with zeros; the earlier addresses are switched off).
 4. Add the hosted addresses (`https://lukeisn00b.web.app/*` and `https://lukeisn00b.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
 
+## Famous places
+
+"Famous places" is a Region choice for single player and challenges, in Move around or No move. Every round is a well-known landmark, seen from Google's own Street View and facing it, and the round result names it. No country is greyed out on the guess map. A game never repeats a landmark, and each browser steers clear of the ones it has shown lately.
+
+To change the landmarks:
+
+1. Edit `src/lib/famousLandmarks.json`. Each landmark needs an `id` (lower case, dashes), `name`, `city`, `country` (may be empty), and the landmark's own `lat` and `lng`. Optional: `min`, how many metres away to stand at least so the whole thing is in view (default 30); `view`, a `[lat, lng]` spot to stand on instead, such as a lookout or the far bank; `target`, a `[lat, lng]` to face instead of the landmark's point; `pitch`, degrees to look up at the start (negative looks down).
+2. With the dev server running on localhost:5173, run `node scripts/build-famous-places.mjs`. It looks up only new landmarks and ones whose position, `min`, `view` or `target` changed (`--all` checks every one again, `--only id,id` just those), and rewrites `src/lib/famousPlaces.json`, which the game plays from. The lookups are free and count against no quota. With `STREET_VIEW_KEY=...` set it uses Google's metadata service instead of the dev server.
+3. A landmark with no photo of Google's own nearby is listed at the end and left out of the game: try another `min`, or a `view` spot where Google has driven or walked.
+4. `npm test` checks the list. Play a few rounds to see the views, then deploy as usual.
+
 ## Scripts
 
 - `npm run dev` starts the dev server with hot reload.
@@ -92,6 +103,7 @@ Setup:
 - `npm run preview` serves the production build locally.
 - `node scripts/build-borders.mjs <folder>` rebuilds `public/geo/borders/`, the exact country borders a photo near a land border is checked against, so a round picked in Monaco or Laos doesn't land in France or Thailand. The steps to download the source (geoBoundaries CGAZ, about 100 MB zipped) are at the top of the script.
 - `node scripts/build-coverage.mjs` rebuilds `public/geo/coverage.json`, the coverage map Move around rounds draw their random points from: which squares of each Street View country have Google's own photos. It makes about 56,000 Street View metadata requests (free, and they count against no quota) with a separate key that allows only the **Street View Static API**, given as `STREET_VIEW_KEY=... node scripts/build-coverage.mjs`. Keep that key out of `.env` and out of git. `--dry-run` only counts the squares. A stopped run carries on from `.coverage-cache.json`. Without the file the game picks points anywhere in a country, as before.
+- `node scripts/build-famous-places.mjs` finds the Street View photo for each famous landmark: see [Famous places](#famous-places).
 - `npm test` runs the unit tests (`tests/unit`) of everything in `src/lib` and `src/stores`: scoring, picking places, addresses, saved games, challenges, the admin numbers, and the hosting and database settings. Run it after every change. `npm run test:coverage` also shows which lines they miss.
 - `npm run test:e2e` goes through every screen in your installed Chrome (`tests/e2e`), phone sizes included. `npm run test:all` runs both.
 - Google Maps, sign-in and the database are replaced by the stand-ins in `tests/support`, and no `.env` file is read, so tests use no map loads and can't touch real challenges. They can't show that the real services accept what the game sends: after changing `database.rules.json` or a Maps setting, try it for real too.

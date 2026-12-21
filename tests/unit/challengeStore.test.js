@@ -194,6 +194,13 @@ describe('creating', () => {
     ch.dismissCreated()
     expect(ch.view).toBe('intro')
   })
+  test('famous places: every round a different landmark, facing it, with no search', async () => {
+    await ch.create({ ...options, rounds: 5, region: 'famous' })
+    const { locations } = created()
+    expect(findRandomPanorama).not.toHaveBeenCalled()
+    expect(new Set(locations.map((l) => l.place)).size).toBe(5)
+    for (const l of locations) expect(Object.keys(l).sort()).toEqual(['heading', 'lat', 'lng', 'panoId', 'pitch', 'place'])
+  })
   test('without a name, none is saved', async () => {
     await ch.create({ ...options, name: '   ' })
     expect(created()).not.toHaveProperty('name')

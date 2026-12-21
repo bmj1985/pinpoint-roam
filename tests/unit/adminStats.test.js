@@ -55,7 +55,7 @@ test('each way of playing has its own average, older No move counters being spee
 
 test('settings used', () => {
   const rows = (title) => Object.fromEntries(stats(7).settings.find((s) => s.title === title).rows.map((r) => [r.label, r.value]))
-  expect(rows('Region')).toEqual({ World: 4, 'United States': 0, Europe: 0, Asia: 0, Africa: 0 })
+  expect(rows('Region')).toEqual({ World: 4, 'United States': 0, Europe: 0, Asia: 0, Africa: 0, 'Famous places': 0 })
   expect(rows('Time per round')).toEqual({ 'No limit': 1, '2 minutes': 2, '5 minutes': 1, '90 minutes': 1 })
   expect(rows('Rounds')).toEqual({ '3 rounds': 2, '5 rounds': 2, '10 rounds': 0 })
   expect(rows('Movement')).toEqual({ 'Move around': 1, 'No move': 3 })

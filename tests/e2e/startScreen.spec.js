@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('every setting and its choices', async ({ page }) => {
-  expect(await options(field(page, 'Region'))).toEqual(['World', 'United States', 'Europe', 'Asia', 'Africa'])
+  expect(await options(field(page, 'Region'))).toEqual(['World', 'United States', 'Europe', 'Asia', 'Africa', 'Famous places'])
   expect(await options(field(page, 'Movement'))).toEqual(['Move around', 'No move'])
   expect(await options(field(page, 'Rounds'))).toEqual(['3', '5', '10'])
   await expect(noLimit(page)).not.toBeChecked()

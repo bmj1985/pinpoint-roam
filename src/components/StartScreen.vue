@@ -8,7 +8,7 @@ import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
-import { CHALLENGES, push, replace, route, SETTINGS, SINGLE } from "../lib/route";
+import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
 import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
@@ -26,7 +26,7 @@ const settings = computed(() => {
 });
 useUsualTimeLimit(form);
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
-const mode = computed(() => (["single", "play"].includes(route.value.page) ? "single" : "family"));
+const mode = homeTab;
 /** Signed out, the Challenge tab is only a sign-in button, which needs no columns. */
 const columns = computed(() => mode.value === "single" || currentUser.value || !authReady.value);
 const menu = ref(null); // the family tab, which has its own settings form
@@ -46,7 +46,7 @@ function play() {
 <template>
   <main :class="ui.screen">
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow, columns && ui.cardColumns]">
-      <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :family="mode === 'family'" />
+      <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :wide="!!columns" :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">
         <!-- Drawn, as the ⚙ character is small and off-centre on iPhones. -->
         <svg class="size-7" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" fill-rule="evenodd" aria-hidden="true">

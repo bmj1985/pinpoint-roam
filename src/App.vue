@@ -10,7 +10,7 @@ import ChallengeGame from './components/challenge/ChallengeGame.vue'
 import BadgeToast from './components/account/BadgeToast.vue'
 import PastPage from './components/challenge/PastPage.vue'
 import BadgesPage from './components/account/BadgesPage.vue'
-import SettingsPage from './components/account/SettingsPage.vue'
+import SettingsDialog from './components/account/SettingsDialog.vue'
 import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
 import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
@@ -57,12 +57,12 @@ onBackOrForward(follow)
   <ChallengeGame v-if="challenge.active && route.page === 'challenge'" />
   <BadgesPage v-else-if="route.page === 'badges'" />
   <PastPage v-else-if="route.page === 'past'" />
-  <SettingsPage v-else-if="route.page === 'settings'" />
   <template v-else>
     <StartScreen v-if="game.phase === 'menu'" />
     <PlayScreen v-else-if="game.phase === 'playing'" :key="game.currentIndex" />
     <RoundResult v-else-if="game.phase === 'result'" :key="'r' + game.currentIndex" />
     <GameSummary v-else-if="game.phase === 'summary'" />
+    <SettingsDialog v-if="route.page === 'settings' && game.phase === 'menu'" />
     <div v-if="game.loading" :class="ui.overlay">Finding a place to drop you…</div>
     <div v-if="game.error && game.phase !== 'menu'" :class="ui.overlayError">
       <p>{{ game.error }}</p>

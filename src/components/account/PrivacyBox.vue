@@ -4,7 +4,8 @@ import { confirmGoogle, currentUser } from '../../lib/firebase'
 import { deleteMyData } from '../../lib/deleteData'
 import { ui } from '../../lib/ui'
 
-/** What the game stores and who can see it, for anyone to read, and Delete my data for signed-in players. */
+/** What the game stores and who can see it, for anyone to read, and Delete my data for signed-in players. With `columns` the list has two on computers. */
+defineProps({ columns: Boolean })
 const dialog = ref(null)
 const busy = ref(false)
 const done = ref(false)
@@ -35,7 +36,7 @@ async function remove() {
     <legend :class="ui.legend">Privacy</legend>
     <details>
       <summary class="cursor-pointer font-semibold">What we store</summary>
-      <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5']">
+      <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5', columns && 'lg:grid-cols-2 lg:gap-x-8']">
         <li><b>Google name, Google profile photo and account ID</b> (or the name you chose here): saved with each challenge you play. Other signed-in players can see them there.</li>
         <li><b>Scores, guesses and round times in challenges:</b> shown to the others in the challenge. Anyone signed in with its link or code can open it, and daily challenges are open to every player.</li>
         <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. Your daily's results are shown only to you.</li>

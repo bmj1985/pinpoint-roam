@@ -22,6 +22,9 @@ export const ui = {
   closeBtn: 'grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink',
   dialog:
     'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
+  /** The windows over the start card are a little narrower than it: dialogHome on tablets, and dialogColumns too when the card has two columns. */
+  dialogHome: 'sm:w-[540px]',
+  dialogColumns: 'lg:w-[900px]',
   cardNarrow: 'max-w-[420px]',
   /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',

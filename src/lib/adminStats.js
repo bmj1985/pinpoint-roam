@@ -1,3 +1,4 @@
+import { DEFAULT_LIMIT } from './dailyCap'
 import { describeLimit, MOVEMENTS, SCORING_CHOICES, speedCounts } from './movement'
 import { REGIONS } from './regions'
 import { hasFinished } from './roundRankings'
@@ -257,5 +258,25 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       loadsToday: sum(daily.filter((d) => d.day === today), (d) => (d.maps ?? 0) + (d.viewers ?? 0)),
       loadsMonth: sum(month, (d) => (d.maps ?? 0) + (d.viewers ?? 0)),
     },
+  }
+}
+
+/**
+ * Today's and this month's loads. The total is Google's own count, saved every
+ * hour by the job in Google Cloud. What the live site didn't count itself is
+ * development: the game run on this computer and its tests. `dev` is null
+ * while there's no count from Google to compare with.
+ */
+export function googleLoads(own, saved, now = Date.now()) {
+  const day = dayOf(now)
+  const split = (live, counted) => ({
+    total: Math.max(live, counted ?? 0),
+    live,
+    dev: counted == null ? null : Math.max(0, counted - live),
+  })
+  return {
+    limit: saved?.loads ?? DEFAULT_LIMIT,
+    today: split(own.loadsToday, saved?.day === day ? saved.used : null),
+    month: split(own.loadsMonth, saved?.day?.slice(0, 7) === day.slice(0, 7) ? saved.month : null),
   }
 }

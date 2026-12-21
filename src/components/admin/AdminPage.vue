@@ -3,9 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { get, ref as dbRef } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { worthALook } from '../../lib/cheatFlags'
-import { summarise } from '../../lib/adminStats'
-import { DEFAULT_LIMIT } from '../../lib/dailyCap'
-import { dayOf } from '../../lib/usage'
+import { googleLoads, summarise } from '../../lib/adminStats'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
@@ -72,20 +70,7 @@ const stats = computed(() => {
   const d = data.value
   return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
 })
-/**
- * Today and this month by Google's own count, which the job in Google Cloud
- * saves every hour. The game's count stands in when it's higher or alone.
- */
-const google = computed(() => {
-  const set = data.value?.limit
-  const day = dayOf(updated.value)
-  const own = stats.value?.google
-  return {
-    today: Math.max(own?.loadsToday ?? 0, set?.day === day ? set.used ?? 0 : 0),
-    month: Math.max(own?.loadsMonth ?? 0, set?.day?.slice(0, 7) === day.slice(0, 7) ? set.month ?? 0 : 0),
-    limit: set?.loads ?? DEFAULT_LIMIT,
-  }
-})
+const google = computed(() => stats.value && googleLoads(stats.value.google, data.value.limit, updated.value))
 const suspects = computed(() => {
   const d = data.value
   return d ? worthALook(d.challenges, d.checks, span.value ? updated.value - span.value * 86_400_000 : 0) : []
@@ -383,8 +368,8 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
         </p>
       </div>
       <div class="grid gap-5 sm:grid-cols-2">
-        <LimitMeter label="Loads today (Google's limit)" :value="google.today" :limit="google.limit" />
-        <LimitMeter label="Loads this month (our target)" :value="google.month" :limit="MONTH_LIMIT" />
+        <LimitMeter label="Loads today (Google's limit)" :value="google.today.total" :split="google.today" :limit="google.limit" />
+        <LimitMeter label="Loads this month (our target)" :value="google.month.total" :split="google.month" :limit="MONTH_LIMIT" />
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <ColumnChart :title="`Map loads per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'maps', name: 'Map loads', color: SINGLE }]" />

@@ -1,4 +1,4 @@
-import { answer, database, expect, field, guess, setMinutes, placePin, tab, test } from '../support/game.js'
+import { answer, database, expect, field, guess, openNewChallenge, setMinutes, placePin, tab, test } from '../support/game.js'
 
 const HOUR = 3_600_000
 const settings = { rounds: 2, region: 'world', movement: 'none', timeLimit: 60, speed: true, scoring: 5 }
@@ -183,6 +183,7 @@ test('a code opens any challenge, however it is typed', async ({ page }) => {
 test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await expect(page.getByPlaceholder('e.g. Luke is the n00b of all nubs')).toHaveAttribute('maxlength', '40')
   await field(page, 'Region').selectOption('Europe')
   await field(page, 'Movement').selectOption('No move')
@@ -210,6 +211,7 @@ test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async
 
 test('a name is shown as plain text', async ({ page }) => {
   await page.goto('/challenge')
+  await openNewChallenge(page)
   await page.getByLabel('Name').fill('<b>Bold</b> 🎉')
   await button(page, 'Create challenge').click()
   await expect(page.getByText('<b>Bold</b> 🎉')).toBeVisible()

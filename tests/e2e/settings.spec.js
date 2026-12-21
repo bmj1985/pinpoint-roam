@@ -61,7 +61,7 @@ test.describe('your name', () => {
     await button(page, 'Home').click()
     await expect(page.getByText(/Playing as/)).toContainText('Mary Ann K.')
     await page.goto('/c/NEW22')
-    await page.getByRole('button', { name: /^(Start|Play)/ }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect.poll(async () => (await database(page)).data.challenges.NEW22.results?.me?.name).toBe('Mary Ann K.')
   })
   test('can go back to the Google name', async ({ page }) => {

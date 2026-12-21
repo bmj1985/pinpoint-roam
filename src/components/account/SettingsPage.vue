@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { authReady, accountDetails, currentUser, firebaseConfigured, signOutUser } from '../../lib/firebase'
-import { BADGES } from '../../lib/badges'
+import { BADGES, TRACKS, trackLevel } from '../../lib/badges'
 import { BADGES_PAGE, leave, leaveLabel, push } from '../../lib/route'
 import { units } from '../../lib/settings'
 import { usePlayerStore } from '../../stores/player'
@@ -14,7 +14,10 @@ import StreakLines from './StreakLines.vue'
 /** Display choices for this device, and for signed-in players their name, badges and account. */
 const player = usePlayerStore()
 const UNITS = [['miles', 'Miles'], ['km', 'Kilometers']]
-const earned = computed(() => BADGES.filter((b) => player.saved.badges?.[b.id]))
+const earned = computed(() => [
+  ...BADGES.filter((b) => player.saved.badges?.[b.id]),
+  ...TRACKS.map((t) => trackLevel(t, player.saved).tier).filter(Boolean),
+])
 const google = computed(() => currentUser.value && accountDetails())
 </script>
 
@@ -44,7 +47,7 @@ const google = computed(() => currentUser.value && accountDetails())
         <fieldset :class="ui.box">
           <legend :class="ui.legend">Badges and streak</legend>
           <StreakLines />
-          <p>{{ earned.length }} of {{ BADGES.length }} badges</p>
+          <p>{{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges</p>
           <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none">
             <span v-for="b in earned" :key="b.id" role="img" :aria-label="b.name" :title="b.name">{{ b.icon }}</span>
           </div>

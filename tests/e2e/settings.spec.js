@@ -85,13 +85,15 @@ test.describe('your name', () => {
 })
 
 test.describe('badges and streak', () => {
-  test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: previousDay(dayIn()) }, countries: { France: true }, badges: { 'spot-on': 1 } } } } })
+  test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: previousDay(dayIn()) }, countries: { France: true }, badges: { 'spot-on': 1, 'right-bronze': 1, 'right-silver': 1 } } } } })
   test('are summed up, with the full list a tap away', async ({ page }) => {
     await open(page)
     const mine = box(page, 'Badges and streak')
     await expect(mine).toContainText('🔥 3 days in a row · best 5')
     await expect(mine).toContainText('1 of 212 countries guessed right')
-    await expect(mine).toContainText('1 of 11 badges')
+    await expect(mine).toContainText('2 of 8 badges')
+    await expect(mine.getByRole('img', { name: 'Right guesses: Silver' })).toBeVisible()
+    await expect(mine.getByRole('img')).toHaveCount(2)
     await expect(mine.getByRole('img', { name: 'Spot on' })).toBeVisible()
     await mine.getByRole('link', { name: 'See all badges' }).click()
     await expect(page).toHaveURL('/badges')

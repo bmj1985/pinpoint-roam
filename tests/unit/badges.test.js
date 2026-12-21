@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BADGES, COUNTRY_STEPS, PICKABLE_COUNTRIES, countryKey, gameBadges, nextStreak, streakNow, winBadges } from '../../src/lib/badges'
+import { ALL_BADGES, BADGES, PICKABLE_COUNTRIES, TRACKS, countryKey, gameBadges, nextStreak, streakNow, trackLevel, winBadges } from '../../src/lib/badges'
 
 describe('the daily streak', () => {
   test('the first daily starts it at 1', () =>
@@ -43,31 +43,39 @@ describe('badges from a finished game', () => {
     const seenAll = (n) => Object.fromEntries(names.slice(0, n).map((name) => [countryKey(name), true]))
     test('every country the game can pick: 212', () => {
       expect(PICKABLE_COUNTRIES.size).toBe(212)
-      expect(COUNTRY_STEPS).toEqual([50, 100, 150, 200])
     })
     test('a new country is noted, by a key the database accepts', () => {
       const result = gameBadges({ rounds: [round(100), round(100)], total: 200, countries: ['Antigua and Barb.', 'France'] }, none)
-      expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], streak: null })
+      expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], right: 2, streak: null })
       expect(countryKey('Antigua and Barb.')).not.toMatch(/[.#$[\]/]/)
     })
     test('one already counted, a wrong guess, or not one the game picks, adds nothing', () => {
       const saved = { ...none, countries: { France: true } }
       expect(gameBadges({ rounds: [round(1), round(1), round(1)], total: 3, countries: ['France', null, 'Antarctica'] }, saved).countries).toEqual([])
     })
-    test.each([[49, 'countries-50'], [99, 'countries-100'], [149, 'countries-150'], [199, 'countries-200']])('the %ith new one earns %s', (before, id) => {
-      const next = names[before]
-      const earlier = Object.fromEntries(COUNTRY_STEPS.filter((n) => n <= before).map((n) => [`countries-${n}`, 1]))
-      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [next] }, { ...none, badges: earlier, countries: seenAll(before) }).badges).toEqual([id])
+    test.each([[24, 'bronze'], [49, 'silver'], [99, 'gold'], [211, 'platinum']])('one more after %i earns %s', (before, tier) => {
+      const earlier = Object.fromEntries(['bronze', 'silver', 'gold'].slice(0, ['bronze', 'silver', 'gold', 'platinum'].indexOf(tier)).map((t) => [`countries-${t}`, 1]))
+      const saved = { ...none, badges: earlier, countries: seenAll(before) }
+      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [names[before]] }, saved).badges).toEqual([`countries-${tier}`])
+      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [names[0]] }, saved).badges).toEqual([]) // not a new one
     })
-    test('the last one earns Every country', () => {
-      const badges = Object.fromEntries(COUNTRY_STEPS.map((n) => [`countries-${n}`, 1]))
-      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [names.at(-1)] }, { ...none, badges, countries: seenAll(211) }).badges)
-        .toEqual(['countries-all'])
+    test('levels missed on the way are given together', () => {
+      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [names[50]] }, { ...none, countries: seenAll(50) }).badges)
+        .toEqual(['countries-bronze', 'countries-silver'])
     })
-    test('steps missed on the way are given together', () => {
-      expect(gameBadges({ rounds: [round(1), round(1)], total: 2, countries: names.slice(99, 101) }, { ...none, countries: seenAll(99) }).badges)
-        .toEqual(['countries-50', 'countries-100'])
+  })
+  describe('right guesses, the same country as often as you like', () => {
+    const game = (countries, code = 'NEW22') => ({ code, rounds: countries.map(() => round(1)), total: 1, countries })
+    const saved = (n, more) => ({ ...none, right: { OLD22: n }, ...more })
+    test('each round pinned in the right country adds one', () =>
+      expect(gameBadges(game(['France', 'France', null, 'Peru']), none).right).toBe(3))
+    test.each([[49, 'bronze'], [199, 'silver'], [499, 'gold'], [999, 'platinum']])('one more after %i earns %s', (before, tier) => {
+      const earlier = Object.fromEntries(['bronze', 'silver', 'gold'].slice(0, ['bronze', 'silver', 'gold', 'platinum'].indexOf(tier)).map((t) => [`right-${t}`, 1]))
+      expect(gameBadges(game(['France']), saved(before, { badges: earlier })).badges).toEqual([`right-${tier}`])
+      expect(gameBadges(game(['France']), saved(before - 1, { badges: earlier })).badges).toEqual([])
     })
+    test('opening the same finished board again does not count it twice', () =>
+      expect(gameBadges(game(['France'], 'OLD22'), saved(49)).badges).toEqual([]))
   })
   test('a daily adds to the streak, and 7 and 30 days in a row earn badges', () => {
     const six = { count: 6, best: 6, lastDay: '2026-12-20' }
@@ -96,13 +104,24 @@ describe('wins', () => {
   })
 })
 
-test('the country badges say the pin has to be in the right country', () => {
-  const about = (id) => BADGES.find((b) => b.id === id).about
-  expect(about('countries-50')).toBe('Put your pin in the right country, for 50 different countries')
-  expect(about('countries-all')).toBe('Put your pin in the right country, for all 212 countries the game picks')
+describe('the two badges with levels', () => {
+  const [right, countries] = TRACKS
+  test('their levels', () => {
+    expect(right.tiers.map((t) => [t.id, t.at])).toEqual([['right-bronze', 50], ['right-silver', 200], ['right-gold', 500], ['right-platinum', 1000]])
+    expect(countries.tiers.map((t) => [t.id, t.at])).toEqual([['countries-bronze', 25], ['countries-silver', 50], ['countries-gold', 100], ['countries-platinum', 212]])
+  })
+  test('where a player is: their count, their level and the next', () => {
+    expect(trackLevel(right, {})).toMatchObject({ count: 0, tier: undefined, next: { level: 'Bronze', at: 50 } })
+    expect(trackLevel(right, { right: { A: 50, B: 7 }, badges: { 'right-bronze': 1 } })).toMatchObject({ count: 57, tier: { level: 'Bronze' }, next: { level: 'Silver', at: 200 } })
+    const all = Object.fromEntries(right.tiers.map((t) => [t.id, 1]))
+    expect(trackLevel(right, { right: { A: 1001 }, badges: all })).toMatchObject({ count: 1001, tier: { level: 'Platinum' }, next: undefined })
+    expect(trackLevel(countries, { countries: { France: true, Atlantis: true } }).count).toBe(1)
+  })
 })
 
 test('every badge has an icon, a name and what it takes', () => {
-  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'countries-50', 'countries-100', 'countries-150', 'countries-200', 'countries-all'])
-  for (const b of BADGES) expect(b).toEqual({ id: expect.any(String), icon: expect.any(String), name: expect.any(String), about: expect.any(String) })
+  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30'])
+  expect(ALL_BADGES.map((b) => b.id)).toEqual([...BADGES, ...TRACKS.flatMap((t) => t.tiers)].map((b) => b.id))
+  for (const b of ALL_BADGES) expect(b).toMatchObject({ id: expect.any(String), icon: expect.any(String), name: expect.any(String) })
+  expect(ALL_BADGES.find((b) => b.id === 'right-silver').name).toBe('Right guesses: Silver')
 })

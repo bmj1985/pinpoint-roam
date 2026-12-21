@@ -67,6 +67,26 @@ test.describe('countries on the badges', () => {
   test('count only when your pin was in the right country', async ({ page }) => {
     await page.goto('/c/PNS22')
     await expect.poll(async () => (await player(page))?.countries).toEqual({ Peru: true })
+    expect((await player(page)).right).toEqual({ PNS22: 1 })
+  })
+})
+
+test.describe('right guesses', () => {
+  test.use({
+    data: {
+      challenges: dailyToday({ me: result('Test Player', Array(5).fill({ ...far, lat: 45.76, lng: 4.84 })) }),
+      players: { me: { right: { OLD22: 48 }, countries: { France: true } } },
+    },
+  })
+  test('a level reached shows once, and the board opened again adds nothing', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect(toast(page)).toContainText('New badge: Right guesses: Bronze')
+    const saved = { OLD22: 48, [dailyCode(today)]: 5 }
+    await expect.poll(async () => (await player(page))?.right).toEqual(saved)
+    await page.reload()
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
+    await expect(toast(page)).toHaveCount(0)
+    expect((await player(page)).right).toEqual(saved)
   })
 })
 
@@ -99,7 +119,7 @@ test.describe('winning', () => {
 
 test.describe('the Badges page', () => {
   test.use({
-    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z') } } } },
+    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, right: { OLD22: 50, OLD23: 7 }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z'), 'right-bronze': Date.parse('2026-12-19T12:00:00Z') } } } },
   })
   test('opens from Playing as, with your streak and every badge, earned or not', async ({ page }) => {
     await page.goto('/')
@@ -108,7 +128,11 @@ test.describe('the Badges page', () => {
     await expect(page.getByText('🔥 3 days in a row · best 5')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText(/Guess within 650 feet.*Earned Dec 20/s)
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
-    await expect(page.getByRole('listitem')).toHaveCount(11)
+    await expect(page.getByRole('listitem')).toHaveCount(8)
+    const right = page.getByRole('listitem').filter({ hasText: 'Right guesses' })
+    await expect(right).toContainText(/Right guesses: Bronze.*57 of 200 to Silver.*Earned Dec 19/s)
+    await expect(right.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '57')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Different countries' })).toContainText('2 of 25 to Bronze')
     await expect(page.getByText('2 of 212 countries guessed right')).toBeVisible()
     await page.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL('/')

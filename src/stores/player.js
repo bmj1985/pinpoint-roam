@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
-import { BADGES, gameBadges, winBadges } from '../lib/badges'
+import { ALL_BADGES, gameBadges, winBadges } from '../lib/badges'
 import { countryFound } from '../lib/places'
 
 /**
@@ -39,18 +39,19 @@ export const usePlayerStore = defineStore('player', () => {
     for (const id of badges) changes[`badges/${id}`] = database.serverTimestamp()
     try {
       await database.update(playerRef(), changes)
-      justEarned.value = [...justEarned.value, ...BADGES.filter((b) => badges.includes(b.id))]
+      justEarned.value = [...justEarned.value, ...ALL_BADGES.filter((b) => badges.includes(b.id))]
     } catch {} // a badge is never worth an error on screen
   }
 
-  /** After a finished challenge: badges for its rounds, the countries it pinned right, and the daily streak. */
-  async function recordGame({ rounds, total, locations, daily }) {
+  /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, and the daily streak. */
+  async function recordGame({ code, rounds, total, locations, daily }) {
     if (!currentUser.value) return
     const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
     await whenLoaded()
-    const earned = gameBadges({ rounds, total, countries, daily }, saved.value)
+    const earned = gameBadges({ code, rounds, total, countries, daily }, saved.value)
     const changes = {}
     for (const key of earned.countries) changes[`countries/${key}`] = true
+    if (earned.right && saved.value.right?.[code] !== earned.right) changes[`right/${code}`] = earned.right
     const before = saved.value.streak
     if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
       changes.streak = earned.streak

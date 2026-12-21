@@ -157,7 +157,7 @@ const player = usePlayerStore()
 const streaks = ref({})
 const meDone = computed(() => ch.standings.some((p) => p.id === ch.uid))
 watch(meDone, (done) => {
-  if (done) player.recordGame({ rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.challenge?.daily })
+  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.challenge?.daily })
 }, { immediate: true })
 watch(() => ch.closed && ch.standings.length, (count) => {
   if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place })

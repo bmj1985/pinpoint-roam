@@ -9,6 +9,14 @@ const open = async (page, from = '/') => {
   await expect(page).toHaveURL('/settings')
 }
 
+test('the gear is big enough to tap, and level with the "i"', async ({ page }) => {
+  await page.goto('/')
+  const gear = await button(page, 'Settings').boundingBox()
+  const info = await button(page, 'How scoring works').boundingBox()
+  expect(Math.min(gear.width, gear.height)).toBeGreaterThanOrEqual(44)
+  expect(gear.y + gear.height / 2).toBeCloseTo(info.y + info.height / 2, 0)
+})
+
 test('opens from both tabs, and goes back to the one it came from', async ({ page }) => {
   await open(page, '/single')
   await button(page, 'Home').click()

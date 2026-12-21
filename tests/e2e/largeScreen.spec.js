@@ -30,9 +30,12 @@ for (const [path, name] of [['/', "Today's daily"], ['/single', 'Your daily']]) 
     await page.goto(path)
     const daily = page.getByRole('group', { name })
     await expect(daily.getByRole('button')).toBeVisible()
-    const last = page.getByRole('button', { name: path === '/' ? 'Create a new challenge' : 'Start game' })
-    const [left, right] = [await daily.boundingBox(), await last.boundingBox()]
-    expect(left.x + left.width).toBeLessThan(right.x)
-    expect(Math.abs(left.y + left.height - (right.y + right.height))).toBeLessThan(2)
+    const last = await page.getByRole('button', { name: path === '/' ? 'Create a new challenge' : 'Start game' }).elementHandle()
+    // Both measured at the same moment, and again until the lists that load in have settled.
+    const edges = () => daily.evaluate((el, last) => {
+      const [left, right] = [el, last].map((e) => e.getBoundingClientRect())
+      return { beside: left.right < right.left, gap: Math.abs(left.bottom - right.bottom) < 2 ? 0 : left.bottom - right.bottom }
+    }, last)
+    await expect.poll(edges).toEqual({ beside: true, gap: 0 })
   })
 }

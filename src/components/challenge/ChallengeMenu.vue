@@ -149,7 +149,7 @@ function create() {
         aria-controls="new-challenge"
         @click="toggleForm"
       >
-        Start a new challenge
+        Create a new challenge
         <svg
           :class="['size-4', creating && 'rotate-180']"
           viewBox="0 0 24 24"

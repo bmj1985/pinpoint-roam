@@ -74,7 +74,7 @@ export const minutesBox = (page) => page.getByRole('spinbutton', { name: 'Minute
 export const noLimit = (page) => page.getByRole('checkbox', { name: 'No limit' })
 
 /** The button on the Challenge tab that shows and hides the new challenge form. */
-export const newChallenge = (page) => page.getByRole('button', { name: 'Start a new challenge' })
+export const newChallenge = (page) => page.getByRole('button', { name: 'Create a new challenge' })
 
 /** Opens the new challenge form, which starts out closed. */
 export async function openNewChallenge(page) {

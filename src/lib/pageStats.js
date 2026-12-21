@@ -1,10 +1,13 @@
 import { addDays } from './adminStats'
+import { database, getDb } from './firebase'
 import { PAGES } from './pageNames'
 import { ENTRY } from './pageViews'
 import { dayOf } from './usage'
 
 /** Turns the saved page views (pageViews.js) into "Where players go" on the admin page. */
 
+/** Older days than this are removed. */
+export const KEEP_DAYS = 90
 /** The longest span the section shows, and so how far back it reads. */
 export const VIEW_SPANS = [7, 30]
 /** The first day of a span of `days` up to today. */
@@ -58,4 +61,18 @@ export function wherePlayersGo(data, days, now = Date.now()) {
         title, games: games.length, rows: NEXT.map((label) => ({ label, value: games.filter((v) => v.next === label).length })),
       })),
   }
+}
+
+/**
+ * Removes the days older than KEEP_DAYS, whole days at a time. There's no
+ * server to do it, so the admin page does each time it loads; the database
+ * lets only the owner. If it fails, the next time does it.
+ */
+export async function removeOldViews(now = Date.now()) {
+  try {
+    const { endAt, get, orderByKey, query, ref, update } = database
+    const list = ref(getDb(), 'pageViews')
+    const old = (await get(query(list, orderByKey(), endAt(addDays(dayOf(now), -KEEP_DAYS))))).val()
+    if (old) await update(list, Object.fromEntries(Object.keys(old).map((day) => [day, null])))
+  } catch {}
 }

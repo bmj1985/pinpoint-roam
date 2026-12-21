@@ -77,7 +77,9 @@ test.describe('signed out', () => {
   })
 })
 
-const day = (ago) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now() - ago * 86_400_000)
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now())
+/** Counted back from the date, not the clock, so a clock change on the way can't skip a day. */
+const day = (ago) => new Date(Date.parse(today) - ago * 86_400_000).toISOString().slice(0, 10)
 const view = (path, from, at, extra) => ({ path, from, at, device: 'phone', ...extra })
 const invited = { invited: true }
 const finished = (at, then) => ({
@@ -106,6 +108,31 @@ test.describe('the owner', () => {
     await expect(section(page).getByText('Challenges they were invited to (4)')).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
     await expectFits(page)
+  })
+  test.describe('visits older than 90 days', () => {
+    const old = { ana: { a: view('/', 'entry', 1) } }
+    test.use({ data: { pageViews: { '2025-12-31': old, [day(90)]: old, [day(89)]: old, [day(0)]: old } } })
+    const days = async (page) => Object.keys((await database(page)).data.pageViews).sort()
+    test('are removed when the admin page opens, and the last 90 days stay', async ({ page }) => {
+      await page.goto('/admin')
+      await expect(section(page).getByText('Visits older than 90 days are removed.')).toBeVisible()
+      await expect.poll(() => days(page)).toEqual([day(89), day(0)])
+    })
+    test('the page still works if that fails', async ({ page }) => {
+      await page.addInitScript(() => sessionStorage.setItem('test:refuse-writes', 'yes'))
+      await page.goto('/admin')
+      await expect(section(page).getByRole('row', { name: /^Home/ })).toHaveText(/1\s*1$/)
+      expect(await days(page)).toHaveLength(4)
+    })
+    test.describe('with another account', () => {
+      test.use({ as: 'player' })
+      test('nothing is removed', async ({ page }) => {
+        await page.goto('/admin')
+        await expect(page.getByText("This Google account can't see the stats.")).toBeVisible()
+        await page.waitForTimeout(200)
+        expect(await days(page)).toHaveLength(4)
+      })
+    })
   })
   test('is not counted', async ({ page }) => {
     await page.goto('/')

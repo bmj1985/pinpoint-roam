@@ -365,6 +365,15 @@ describe('database rules', () => {
       expect(run(mine['.write'], { data: { a: view }, uid: 'luke' })).toBe(false)
       expect(run(mine['.write'], { data: { a: view }, value: { b: view } })).toBe(false)
     })
+    test('only an admin can remove a whole day, and nobody can change one', () => {
+      const rule = views.$day['.write']
+      const data = { luke: { a: view } }
+      expect(run(rule, { data, admin: true })).toBe(true)
+      expect(run(rule, { data })).toBe(false)
+      expect(run(rule, { data, uid: null })).toBe(false)
+      expect(run(rule, { data, value: { me: { a: view } }, admin: true })).toBe(false)
+      expect(views['.write']).toBeUndefined()
+    })
     test('a real day, a real key and every field', () => {
       const rule = mine.$id['.validate']
       expect(run(rule, { value: view })).toBe(true)

@@ -4,7 +4,7 @@ import { get, orderByKey, query, ref as dbRef, startAt } from 'firebase/database
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { worthALook } from '../../lib/cheatFlags'
 import { evenPace, googleLoads, summarise } from '../../lib/adminStats'
-import { firstDay, VIEW_SPANS, wherePlayersGo } from '../../lib/pageStats'
+import { firstDay, KEEP_DAYS, removeOldViews, VIEW_SPANS, wherePlayersGo } from '../../lib/pageStats'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
@@ -50,6 +50,7 @@ async function load() {
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
     data.value = { challenges, daily, single, checks, limit, views }
     updated.value = Date.now()
+    removeOldViews()
   } catch (e) {
     if (currentUser.value?.uid !== user) return
     if (/permission/i.test(e.message)) denied.value = true
@@ -193,7 +194,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       <div>
         <h2 class="text-[1.2rem] font-bold">Where players go</h2>
         <p :class="[ui.muted, ui.small]">
-          Pages opened by signed-in players, yours left out. Counted from the day this section went live, for the last:
+          Pages opened by signed-in players, yours left out. Counted from the day this section went live. Visits older than {{ KEEP_DAYS }} days are removed. Showing the last:
         </p>
         <div class="mt-2 flex flex-wrap gap-2">
           <button

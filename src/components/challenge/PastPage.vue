@@ -3,7 +3,7 @@ import { onMounted } from 'vue'
 import { currentUser } from '../../lib/firebase'
 import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
 import { shortName } from '../../lib/playerNames'
-import { leave } from '../../lib/route'
+import { leave, leaveLabel } from '../../lib/route'
 import { ordinal } from '../../lib/roundRankings'
 import { ui } from '../../lib/ui'
 import { useChallengeStore } from '../../stores/challenge'
@@ -113,7 +113,7 @@ function outcome({ winners, finished, myPlace }) {
         <p v-if="past.loading" :class="[ui.muted, 'text-center']">Loading…</p>
         <p v-if="past.failed" :class="[ui.errorText, 'text-center']">Couldn't load the past challenges. Check your connection and open this page again.</p>
       </template>
-      <button :class="ui.btn" @click="leave('past')">Back to menu</button>
+      <button :class="ui.btn" @click="leave('past')">{{ leaveLabel }}</button>
     </div>
   </main>
 </template>

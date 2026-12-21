@@ -6,6 +6,7 @@ import { formatCountdown } from '../../lib/time'
 import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
 import { gameHint } from '../../lib/geo'
+import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -27,7 +28,7 @@ const finishedCount = computed(() => ch.standings.length)
         <p :class="[ui.muted, ui.para]">Send this code or link to the family. It closes in {{ closesIn }}.</p>
         <ShareBox />
         <button :class="ui.btnPrimary" @click="ch.dismissCreated()">Play it myself</button>
-        <button :class="ui.btn" @click="ch.close()">Back to menu</button>
+        <button :class="ui.btn" @click="ch.close()">{{ leaveLabel }}</button>
       </template>
 
       <template v-else>
@@ -60,7 +61,7 @@ const finishedCount = computed(() => ch.standings.length)
         <button :class="ui.btnPrimary" :disabled="!!ch.busy || !ch.uid || capBlocks()" @click="ch.start()">
           {{ ch.myResult ? 'Carry on' : 'Start' }}
         </button>
-        <button :class="ui.btn" @click="ch.close()">Back to menu</button>
+        <button :class="ui.btn" @click="ch.close()">{{ leaveLabel }}</button>
         <details :class="ui.small">
           <summary class="cursor-pointer">Share this challenge</summary>
           <ShareBox />

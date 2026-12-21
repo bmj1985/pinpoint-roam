@@ -10,6 +10,7 @@ import RoundBreakdown from '../RoundBreakdown.vue'
 import ScoringInfo from '../ScoringInfo.vue'
 import SpeedScore from '../SpeedScore.vue'
 import { MOVEMENTS } from '../../lib/movement'
+import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
 import { compact } from '../../lib/compact'
 import PlayerBadge from '../account/PlayerBadge.vue'
@@ -297,7 +298,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         ]"
       >
         <ShareResultButton :class="[ui.btnPrimary, 'max-[359px]:px-3']" />
-        <button :class="[ui.btn, 'max-[359px]:px-3']" @click="ch.close()">Back to menu</button>
+        <button :class="[ui.btn, 'max-[359px]:px-3']" @click="ch.close()">{{ leaveLabel }}</button>
       </div>
     </section>
   </div>

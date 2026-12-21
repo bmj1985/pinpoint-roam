@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { authReady, accountDetails, currentUser, firebaseConfigured, signOutUser } from '../../lib/firebase'
 import { BADGES } from '../../lib/badges'
-import { BADGES_PAGE, leave, push } from '../../lib/route'
+import { BADGES_PAGE, leave, leaveLabel, push } from '../../lib/route'
 import { units } from '../../lib/settings'
 import { usePlayerStore } from '../../stores/player'
 import { ui } from '../../lib/ui'
@@ -69,7 +69,7 @@ const google = computed(() => currentUser.value && accountDetails())
 
       <PrivacyBox />
 
-      <button :class="ui.btn" @click="leave('settings')">Back to menu</button>
+      <button :class="ui.btn" @click="leave('settings')">{{ leaveLabel }}</button>
     </div>
   </main>
 </template>

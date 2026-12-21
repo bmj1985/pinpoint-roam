@@ -62,7 +62,7 @@ onBeforeUnmount(() => session?.release())
       <div :class="ui.row">
         <ShareButton v-if="game.daily" :text="dailyText()" :class="ui.btnPrimary" />
         <button v-else :class="ui.btnPrimary" @click="game.startGame()">Play again</button>
-        <button :class="ui.btn" @click="game.reset()">Menu</button>
+        <button :class="ui.btn" @click="game.reset()">Home</button>
       </div>
     </section>
   </div>

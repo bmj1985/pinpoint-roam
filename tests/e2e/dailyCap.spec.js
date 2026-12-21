@@ -65,7 +65,7 @@ test('someone already playing when the cap is reached carries on: their map is a
   await button(page, 'Next round').click()
   await guess(page)
   await button(page, 'See summary').click()
-  await button(page, 'Menu').click()
+  await button(page, 'Home').click()
   await expect(button(page, 'Start game')).toBeEnabled()
   await expect(notice(page)).toHaveCount(0)
 })

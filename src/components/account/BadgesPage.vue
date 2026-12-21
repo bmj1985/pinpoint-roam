@@ -1,7 +1,7 @@
 <script setup>
 import { currentUser } from '../../lib/firebase'
 import { BADGES } from '../../lib/badges'
-import { leave } from '../../lib/route'
+import { leave, leaveLabel } from '../../lib/route'
 import { usePlayerStore } from '../../stores/player'
 import AccountBar from './AccountBar.vue'
 import StreakLines from './StreakLines.vue'
@@ -38,7 +38,7 @@ const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }
         </ul>
         <p :class="[ui.muted, ui.small, 'text-center']">Badges count challenges played from Dec 2026 on.</p>
       </template>
-      <button :class="ui.btn" @click="leave('badges')">Back</button>
+      <button :class="ui.btn" @click="leave('badges')">{{ leaveLabel }}</button>
     </div>
   </main>
 </template>

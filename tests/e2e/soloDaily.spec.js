@@ -28,7 +28,7 @@ test('the whole daily, then your own numbers and no leaderboard', async ({ page,
   await expect(button(page, 'Play again')).toHaveCount(0)
   await expect.poll(() => mine(page)).toMatchObject({ total: 25000, finishedAt: expect.any(Number) })
   expect(counted).toMatchObject({ games: 1, finished: 1 })
-  await button(page, 'Menu').click()
+  await button(page, 'Home').click()
   await expect(page).toHaveURL('/single')
   await expect(card(page)).toContainText('25,000')
   await expect(card(page).getByRole('button', { name: 'Play your daily' })).toHaveCount(0)

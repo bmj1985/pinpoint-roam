@@ -89,7 +89,7 @@ test.describe('the Badges page', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
     await expect(page.getByRole('listitem')).toHaveCount(11)
     await expect(page.getByText('2 of 212 countries played')).toBeVisible()
-    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL('/')
   })
 })

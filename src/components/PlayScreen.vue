@@ -29,7 +29,7 @@ onMounted(() => {
 onUnmounted(() => clearInterval(timer))
 
 function exitGame() {
-  if (window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+  if (window.confirm(game.exitQuestion)) game.reset()
 }
 </script>
 

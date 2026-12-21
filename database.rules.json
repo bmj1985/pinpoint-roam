@@ -77,6 +77,38 @@
         }
       }
     },
+    "soloDaily": {
+      "$code": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() <= now",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
+        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 25 * 60 * 60 * 1000 - 60000 && newData.child('opensAt').val() <= now + 25 * 60 * 60 * 1000 + 60000",
+        "ready": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "soloResults": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$code": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.child('finishedAt').exists() && root.child('soloDaily').child($code).child('opensAt').exists() && root.child('soloDaily').child($code).child('opensAt').val() <= now && root.child('soloDaily').child($code).child('opensAt').val() > now - 48 * 60 * 60 * 1000",
+          ".validate": "newData.hasChildren(['day', 'startedAt', 'total'])",
+          "day": { ".validate": "newData.isString() && newData.val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)" },
+          "startedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
+          "finishedAt": { ".validate": "newData.val() === now && newData.parent().child('rounds').child('4').exists()" },
+          "roundStartedAt": { ".validate": "newData.isNumber()" },
+          "scoring": { ".validate": "newData.isNumber()" },
+          "total": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000" },
+          "rounds": {
+            "$round": {
+              ".validate": "$round.matches(/^[0-4]$/) && !data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5000"
+            }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "challenges": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$code": {

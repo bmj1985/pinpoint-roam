@@ -1,6 +1,6 @@
 <script setup>
 import { watch } from 'vue'
-import { useGameStore } from './stores/game'
+import { DAILY_GAME, useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
 import PlayScreen from './components/PlayScreen.vue'
@@ -24,9 +24,11 @@ function follow({ page, code }) {
   if (page === 'challenge' && challenge.firebaseConfigured) challenge.open(code)
   else challenge.unload()
   if (page === 'play') {
-    if (game.phase === 'menu' && !game.resumeGame(code)) replace(SINGLE)
+    if (game.phase !== 'menu') return
+    if (code === DAILY_GAME) game.startDaily({ resume: true }).then((shown) => shown || route.value.page !== 'play' || replace(SINGLE))
+    else if (!game.resumeGame(code)) replace(SINGLE)
   } else if (game.phase !== 'menu') {
-    if (game.phase === 'summary' || window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+    if (game.phase === 'summary' || window.confirm(game.exitQuestion)) game.reset()
     else push(gamePath())
   }
 }
@@ -41,7 +43,7 @@ watch(gamePath, (path) => {
 
 /** From the "couldn't find a place" screen: leaving a game that's under way ends it, so ask first. */
 function backToMenu() {
-  if (game.phase === 'summary' || window.confirm('Exit this game? Your progress will be lost.')) game.reset()
+  if (game.phase === 'summary' || window.confirm(game.exitQuestion)) game.reset()
 }
 
 deleteOldGames()

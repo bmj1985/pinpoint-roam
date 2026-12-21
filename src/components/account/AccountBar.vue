@@ -5,6 +5,8 @@ import PlayerBadge from './PlayerBadge.vue'
 import { ui } from '../../lib/ui'
 import { BADGES_PAGE, push, route } from '../../lib/route'
 
+/** What signing in is for. */
+defineProps({ why: { type: String, default: 'Challenges need a Google account.' } })
 const error = ref('')
 
 async function signIn() {
@@ -44,7 +46,7 @@ async function signIn() {
       Sign in with Google
     </button>
     <p :class="[ui.muted, ui.small, 'text-center']">
-      Challenges need a Google account.
+      {{ why }}
       Only your name and photo are shared.
     </p>
   </template>

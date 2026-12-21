@@ -9,6 +9,7 @@ import { ui } from '../../lib/ui'
 import AccountBar from './AccountBar.vue'
 import NameForm from './NameForm.vue'
 import PrivacyBox from './PrivacyBox.vue'
+import SoloDailyForm from './SoloDailyForm.vue'
 import StreakLines from './StreakLines.vue'
 
 /**
@@ -68,29 +69,32 @@ const google = computed(() => currentUser.value && accountDetails())
             <NameForm v-if="currentUser" :key="currentUser.uid" />
           </div>
           <div class="grid min-w-0 gap-4">
+            <SoloDailyForm v-if="currentUser" />
+
             <fieldset v-if="currentUser" :class="ui.box">
               <legend :class="ui.legend">Badges and streak</legend>
               <StreakLines />
-              <p>{{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges</p>
+              <p class="flex flex-wrap justify-between gap-x-3">
+                {{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges
+                <a :href="BADGES_PAGE" class="underline" @click.prevent="push(BADGES_PAGE)">See all badges</a>
+              </p>
               <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none">
                 <span v-for="b in earned" :key="b.id" role="img" :aria-label="b.name" :title="b.name">{{ b.icon }}</span>
               </div>
-              <a :href="BADGES_PAGE" class="justify-self-start underline" @click.prevent="push(BADGES_PAGE)">See all badges</a>
             </fieldset>
 
             <fieldset v-if="firebaseConfigured" :class="ui.box">
               <legend :class="ui.legend">Account</legend>
               <AccountBar v-if="!authReady || !currentUser" />
-              <template v-else>
-                <div class="flex min-w-0 items-center gap-3">
-                  <img v-if="currentUser.photoURL" :src="currentUser.photoURL" alt="" referrerpolicy="no-referrer" class="size-10 flex-none rounded-full object-cover" />
-                  <div class="min-w-0">
-                    <p class="font-semibold wrap-anywhere">{{ google?.googleName }}</p>
-                    <p v-if="google?.email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ google.email }} (only you see this)</p>
-                  </div>
+              <!-- Sign out goes beside the name if there's room, which keeps the window shorter than the start card. -->
+              <div v-else class="flex flex-wrap items-center gap-3">
+                <img v-if="currentUser.photoURL" :src="currentUser.photoURL" alt="" referrerpolicy="no-referrer" class="size-10 flex-none rounded-full object-cover" />
+                <div class="min-w-0 flex-[1_1_10rem]">
+                  <p class="font-semibold wrap-anywhere">{{ google?.googleName }}</p>
+                  <p v-if="google?.email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ google.email }} (only you see this)</p>
                 </div>
-                <button type="button" :class="ui.btn" @click="signOutUser()">Sign out</button>
-              </template>
+                <button type="button" :class="[ui.btn, 'grow lg:grow-0']" @click="signOutUser()">Sign out</button>
+              </div>
             </fieldset>
           </div>
         </div>

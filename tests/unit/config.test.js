@@ -331,7 +331,7 @@ describe('database rules', () => {
     const CODE = dailyCode('2026-12-21')
     const run = (rule, { saved = {}, data, value, parent, uid = 'me', $code = CODE, $round = '0' } = {}) => {
       const node = (v, up) => ({
-        val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number', isString: () => typeof v === 'string',
+        val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number', isBoolean: () => typeof v === 'boolean', isString: () => typeof v === 'string',
         child: (path) => node(String(path).split('/').reduce((o, k) => o?.[k], v)), parent: () => node(up),
         hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
       })
@@ -378,6 +378,24 @@ describe('database rules', () => {
       expect(run(mine['.read'], { uid: 'luke' })).toBe(false)
       expect(run(mine.$code['.write'], { saved: saved(), value: {} })).toBe(true)
       expect(run(mine.$code['.write'], { saved: saved(), value: {}, uid: 'luke' })).toBe(false)
+    })
+    test("a daily's own time and scoring: whole minutes up to 180 or no limit, and fixed once it's started", () => {
+      const { timeLimit, speed } = mine.$code
+      for (const n of [0, 60, 300, 10800]) expect(run(timeLimit['.validate'], { value: n })).toBe(true)
+      for (const n of [-60, 30, 90, 10860, '300', true]) expect(run(timeLimit['.validate'], { value: n })).toBe(false)
+      expect(run(timeLimit['.validate'], { data: 300, value: 300 })).toBe(true)
+      expect(run(timeLimit['.validate'], { data: 300, value: 60 })).toBe(false)
+      for (const on of [true, false]) expect(run(speed['.validate'], { value: on })).toBe(true)
+      expect(run(speed['.validate'], { value: 'yes' })).toBe(false)
+      expect(run(speed['.validate'], { data: false, value: true })).toBe(false)
+      const chosen = rules.players.$uid.daily
+      for (const n of [0, 60, 10800]) expect(run(chosen.timeLimit['.validate'], { value: n })).toBe(true)
+      for (const n of [-60, 90, 10860, '300']) expect(run(chosen.timeLimit['.validate'], { value: n })).toBe(false)
+      expect(run(chosen.speed['.validate'], { value: true })).toBe(true)
+      expect(run(chosen.speed['.validate'], { value: 1 })).toBe(false)
+      expect(run(chosen['.validate'], { value: { timeLimit: 0, speed: false } })).toBe(true)
+      expect(run(chosen['.validate'], { value: { speed: false } })).toBe(false)
+      expect(chosen.$other['.validate']).toBe(false)
     })
     test('one play a day: no early start, none long after, and nothing changes once finished', () => {
       expect(run(mine.$code['.write'], { saved: saved(NOW + DAY), value: {} })).toBe(false)

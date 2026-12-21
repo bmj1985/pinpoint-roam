@@ -4,18 +4,23 @@ import { authReady, currentUser, database, getDb } from '../lib/firebase'
 import { DAILY_SETTINGS, dailyCode, dayIn, dayStarts, nextDay } from '../lib/daily'
 import { SCORING_VERSION } from '../lib/geo'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { soloStats } from '../lib/soloDaily'
+import { soloSettings, soloStats } from '../lib/soloDaily'
+import { usePlayerStore } from './player'
 
 /**
  * "Your daily" in the database. Everyone gets the same places, but not the
  * group daily's, so people can play both: soloDaily/CODE, saved by the first
  * player and hidden until the day starts. Results are in soloResults/UID/CODE,
- * which only that player can read. The game store plays it.
+ * which only that player can read. Each player's time limit and scoring are
+ * their own (players/UID/daily). The game store plays it.
  */
 export const useSoloDailyStore = defineStore('soloDaily', () => {
   const today = ref(dayIn())
   const results = ref(null)
-  const stats = computed(() => soloStats(results.value, today.value))
+  const player = usePlayerStore()
+  /** The settings your next daily starts with. */
+  const chosen = computed(() => soloSettings(player.saved.daily))
+  const stats = computed(() => soloStats(results.value, today.value, player.saved.daily))
   /** Today's result as it stands: started, or finished. */
   const mine = computed(() => results.value?.[dailyCode(today.value)] ?? null)
 
@@ -84,11 +89,16 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
     return read(myPath(day))
   }
 
-  /** Saves that a day's game has started, with its first round. Fails if the database refuses. */
-  const start = (day, roundStartedAt) =>
-    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring: SCORING_VERSION, roundStartedAt })
+  /** The chosen settings straight from the database, for starting a game before they've arrived here. */
+  const chosenNow = async () => soloSettings(await read(`players/${currentUser.value.uid}/daily`))
+  /** Changes the settings for dailies not started yet. */
+  const choose = ({ timeLimit, speed }) => database.set(at(`players/${currentUser.value.uid}/daily`), { timeLimit, speed })
+
+  /** Saves that a day's game has started, with its settings and first round. Fails if the database refuses. */
+  const start = (day, roundStartedAt, { timeLimit, speed }) =>
+    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring: SCORING_VERSION, timeLimit, speed, roundStartedAt })
   const save = (day, values) => database.update(at(myPath(day)), values)
   const finish = (day) => save(day, { finishedAt: database.serverTimestamp() })
 
-  return { today, results, stats, mine, show, placesOf, prepareTomorrow, resultOf, start, save, finish }
+  return { today, results, chosen, stats, mine, show, chosenNow, choose, placesOf, prepareTomorrow, resultOf, start, save, finish }
 })

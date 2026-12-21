@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { soloStats, soloText, verdict } from '../../src/lib/soloDaily'
+import { soloSettings, soloStats, soloText, verdict } from '../../src/lib/soloDaily'
 import { dailyCode, dayIn, dayStarts, nextDay } from '../../src/lib/daily'
 import { DAILY_GAME, useGameStore } from '../../src/stores/game'
 import { authReady, currentUser } from '../../src/lib/firebase'
@@ -34,6 +34,34 @@ describe('your numbers', () => {
   })
 })
 
+describe('your own time and scoring', () => {
+  const TODAY = '2027-01-10'
+  const FAST = { timeLimit: 60, speed: true }
+  test('start out as the group daily has them, and only fitting values count', () => {
+    const usual = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false }
+    for (const saved of [undefined, null, {}, { timeLimit: 'x' }, { timeLimit: 90 }, { timeLimit: -60 }, { timeLimit: 10860 }]) expect(soloSettings(saved)).toEqual(usual)
+    expect(soloSettings(FAST)).toEqual({ ...usual, ...FAST })
+    expect(soloSettings({ timeLimit: 0, speed: true })).toEqual({ ...usual, timeLimit: 0, speed: false }) // speed needs a limit
+    expect(soloSettings({ ...FAST, region: 'usa', rounds: 10 })).toEqual({ ...usual, ...FAST })
+  })
+  const mixed = { ...played('2027-01-07', 10000), ...played('2027-01-08', 4000, FAST), ...played('2027-01-09', 12000, { timeLimit: 300, speed: false }) }
+  test('one streak and one week, with the average and best of the same settings only', () => {
+    expect(soloStats(mixed, TODAY)).toMatchObject({ games: 3, streak: 3, bestStreak: 3, average: 11000, best: 12000, same: 2 })
+    expect(soloStats(mixed, TODAY, FAST)).toMatchObject({ games: 3, streak: 3, average: 4000, best: 4000, same: 1, before: { games: 1, average: 4000 } })
+    expect(soloStats(mixed, TODAY, FAST).week.filter((d) => d.total != null)).toHaveLength(3)
+    expect(soloStats(mixed, TODAY, { timeLimit: 0, speed: false })).toMatchObject({ games: 3, streak: 3, average: 0, best: 0, same: 0 })
+  })
+  test("today's game goes by the settings it was started with, whatever is chosen now", () => {
+    const stats = soloStats({ ...mixed, ...played(TODAY, 5000, FAST) }, TODAY, { timeLimit: 300, speed: false })
+    expect(stats).toMatchObject({ settings: FAST, average: 4500, best: 5000, same: 2 })
+    expect(verdict(stats)).toBe('New personal best! 1,000 more than your last one.')
+    const started = { [dailyCode(TODAY)]: { day: TODAY, startedAt: 1, total: 0, ...FAST } }
+    expect(soloStats({ ...mixed, ...started }, TODAY)).toMatchObject({ settings: FAST, today: null, average: 4000 })
+  })
+  test('the first with new settings says so', () =>
+    expect(verdict(soloStats({ ...mixed, ...played(TODAY, 5000, { timeLimit: 600, speed: false }) }, TODAY))).toBe("Your first one with these settings. Tomorrow you'll have a score to beat."))
+})
+
 describe('how today went, against yourself only', () => {
   const D = '2027-01-10'
   const say = (...games) => verdict(soloStats(Object.assign({}, ...games), D))
@@ -51,6 +79,8 @@ test('sharing gives the score and a square a round, and nothing about the places
   const rounds = [5000, 3000, 100, 0, 4000].map((score) => ({ score, lat: 12.34, lng: 56.78, distanceKm: 987 }))
   expect(soloText({ day: '2026-12-21', total: 12100, rounds }, 'https://x.test/single')).toBe(
     'luke is n00b: my daily, Mon, Dec 21\n12,100 points\n🟩🟨🟧⬛🟩\nPlay yours: https://x.test/single')
+  expect(soloText({ day: '2026-12-21', total: 12100, rounds, settings: soloSettings() }, 'x')).not.toContain('min')
+  expect(soloText({ day: '2026-12-21', total: 12100, rounds, settings: soloSettings({ timeLimit: 120, speed: true }) }, 'x')).toContain('12,100 points · 2 min per round · speed counts\n')
 })
 
 describe('playing it', () => {
@@ -87,6 +117,31 @@ describe('playing it', () => {
     expect(game.phase).toBe('summary')
     await vi.waitFor(() => expect(mine()).toMatchObject({ total: 25000, finishedAt: expect.any(Number) }))
     expect(findRandomPanorama).not.toHaveBeenCalled()
+  })
+  describe('with your own time and scoring', () => {
+    const FAST = { timeLimit: 120, speed: true }
+    const mineIs = (daily, more = {}) => store({ ...places, players: { me: { daily } }, ...more })
+    test('it plays by them, and saves them with the result', async () => {
+      mineIs(FAST)
+      await game.startDaily()
+      expect(game.settings).toMatchObject({ ...FAST, rounds: 5, region: 'world', movement: 'move' })
+      expect(mine()).toMatchObject({ day: today, ...FAST })
+      expect(game.currentRound.location).toEqual(PLACES[0]) // the same places as everyone
+    })
+    test('without any, the usual ones are saved', async () => {
+      await game.startDaily()
+      expect(mine()).toMatchObject({ timeLimit: 300, speed: false })
+    })
+    test('one already started keeps the settings it started with', async () => {
+      const started = { day: today, startedAt: 1, total: 0, roundStartedAt: Date.now() }
+      mineIs(FAST, { soloResults: { me: { [code]: { ...started, timeLimit: 600, speed: false } } } })
+      await game.startDaily()
+      expect(game.settings).toMatchObject({ timeLimit: 600, speed: false })
+      mineIs(FAST, { soloResults: { me: { [code]: started } } }) // from before there was a choice
+      open()
+      await game.startDaily()
+      expect(game.settings).toMatchObject({ timeLimit: 300, speed: false })
+    })
   })
   test('opening it again the same day shows the result, with no second go', async () => {
     store({ ...places, soloResults: { me: played(today, 10000) } })

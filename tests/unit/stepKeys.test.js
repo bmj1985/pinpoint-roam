@@ -29,7 +29,7 @@ beforeEach(async () => {
   document.body.innerHTML = ''
   vi.resetModules()
   ;({ takePanorama } = await import('../../src/lib/sharedPanorama'))
-  Object.assign(window.testMaps, { linksTake: 50, links: undefined })
+  Object.assign(window.testMaps, { linksTake: 50, links: undefined, glide: 0, staleLinks: undefined })
 })
 afterEach(() => {
   session?.release()
@@ -95,6 +95,55 @@ describe('every tap moves', () => {
     await vi.advanceTimersByTimeAsync(2500)
     expect(panorama.getPano()).not.toBe('41,-83')
   })
+  describe('while Google glides, and then reports spots already left', () => {
+    beforeEach(() => (window.testMaps.glide = 500))
+    test.each([80, 250, 500])('taps %i ms apart all count', async (gap) => {
+      await play()
+      for (let i = 0; i < 8; i++) {
+        press('ArrowUp')
+        await vi.advanceTimersByTimeAsync(gap)
+      }
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(panorama.getPano()).toBe('48,-83')
+    })
+    test("the viewer's own links, which can be another spot's just then, aren't used", async () => {
+      await play()
+      press('ArrowUp')
+      window.testMaps.staleLinks = [{ heading: 0, pano: '30,-83' }]
+      for (let i = 0; i < 3; i++) {
+        await vi.advanceTimersByTimeAsync(100)
+        press('ArrowUp')
+      }
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(panorama.getPano()).toBe('44,-83')
+    })
+    test('going back to the start sticks', async () => {
+      await play()
+      press('ArrowUp')
+      await vi.advanceTimersByTimeAsync(100)
+      press('ArrowUp')
+      await vi.advanceTimersByTimeAsync(100)
+      session.goTo('40,-83')
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(panorama.getPano()).toBe('40,-83')
+    })
+    test('a click on the road wins', async () => {
+      await play()
+      press('ArrowUp')
+      await vi.advanceTimersByTimeAsync(100)
+      panorama.arrive('7,7') // Google moving the view itself
+      await vi.advanceTimersByTimeAsync(100)
+      expect(panorama.getPano()).toBe('7,7')
+    })
+    test('and so does going back over the same road a little later', async () => {
+      await play()
+      press('ArrowUp')
+      await vi.advanceTimersByTimeAsync(2000)
+      panorama.arrive('40,-83')
+      await vi.advanceTimersByTimeAsync(100)
+      expect(panorama.getPano()).toBe('40,-83')
+    })
+  })
   test("a waiting tap doesn't move the next round", async () => {
     await play()
     press('ArrowUp')
@@ -107,7 +156,7 @@ describe('every tap moves', () => {
     await play()
     press('ArrowUp')
     press('ArrowUp')
-    panorama.setPano('40,-83')
+    session.goTo('40,-83')
     await vi.advanceTimersByTimeAsync(500)
     expect(panorama.getPano()).toBe('40,-83')
   })

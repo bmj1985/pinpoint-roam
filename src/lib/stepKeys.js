@@ -12,6 +12,8 @@ const TURNS = new Set(['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'])
 const HOLD_MS = 750
 /** How long to wait for Google to say what's next door to a new spot. Normally about 50 ms. */
 const LINKS_MS = 2000
+/** Longer than Google takes to glide to a new spot, about a second. */
+const GLIDE_MS = 1500
 
 // These use the keys themselves: typing, choosing, and moving the guess map around.
 const KEEPS_KEYS = 'input, select, textarea, [contenteditable], [data-keeps-keys]'
@@ -29,32 +31,53 @@ function linkTowards(links, heading) {
 }
 
 /**
- * Handles the keys for a viewer. `round()` gives the round on screen (an object
- * of its own, with `locked` if it can't move), or null between rounds.
+ * Handles the keys for a viewer. `linksOf(pano)` looks up a spot's links, and
+ * `round()` gives the round on screen (an object of its own, with `locked` if
+ * it can't move), or null between rounds. Returns goTo(pano), for the game's
+ * own jumps: they need the same care as a step.
  */
-export function stepWithKeys(panorama, element, round) {
-  let going = null // the spot on its way: { pano, round, timer }
+export function stepWithKeys(panorama, element, linksOf, round) {
+  /** The last spot the view was sent to: { pano, round, at, links }. `links` is null until they're known. */
+  let going = null
+  let left = new Set() // the spots before it that Google may still be gliding to
   let waiting = [] // taps since then, as turns from the way you face
-  let lastStep = 0
+
+  const gliding = () => going?.round === round() && Date.now() - going.at < GLIDE_MS
+
+  function goTo(pano) {
+    if (!gliding()) left = new Set()
+    left.add(panorama.getPano())
+    const next = (going = { pano, round: round(), at: Date.now(), links: null })
+    panorama.setPano(pano)
+    const tooLong = new Promise((resolve) => setTimeout(resolve, LINKS_MS))
+    Promise.race([linksOf(pano).catch(() => null), tooLong]).then((links) => {
+      if (going !== next) return
+      next.links = links ?? panorama.getLinks()
+      if (next.round !== round()) waiting = []
+      else if (waiting.length) step(waiting.shift())
+    })
+  }
 
   function step(turn) {
-    const pano = linkTowards(panorama.getLinks(), panorama.getPov().heading + turn)
-    if (!pano) return
-    going = { pano, round: round(), timer: setTimeout(arrived, LINKS_MS) }
-    lastStep = Date.now()
-    panorama.setPano(pano)
+    // The viewer's own links are there at once, but during a glide they can be another spot's.
+    const links = gliding() ? going.links : panorama.getLinks()
+    const pano = linkTowards(links, panorama.getPov().heading + turn)
+    if (pano) goTo(pano)
+    else waiting = [] // a dead end
   }
 
-  /** The new spot's links are here: take the next waiting tap, unless something else moved the view. */
-  function arrived() {
-    if (!going) return
-    clearTimeout(going.timer)
-    const same = going.round === round() && going.pano === panorama.getPano()
-    going = null
-    if (!same) waiting = []
-    else if (waiting.length) step(waiting.shift())
-  }
-  panorama.addListener('links_changed', arrived)
+  // At the end of a glide Google says the view is at that glide's spot, even if
+  // it has been sent on since, which would lose the steps after it.
+  panorama.addListener('pano_changed', () => {
+    const pano = panorama.getPano()
+    if (!going || pano === going.pano) return
+    if (gliding() && left.has(pano)) panorama.setPano(going.pano)
+    else {
+      // Google moved the view itself, e.g. for a click on the road, or a new round began.
+      going = null
+      waiting = []
+    }
+  })
 
   function onKey(e) {
     const now = round()
@@ -65,10 +88,9 @@ export function stepWithKeys(panorama, element, round) {
     if (e.key in STEPS && !now.locked) {
       e.preventDefault()
       e.stopPropagation()
-      if (e.repeat && (going || Date.now() - lastStep < HOLD_MS)) return
-      if (going && going.round === now) waiting.push(STEPS[e.key])
+      if (e.repeat && going && Date.now() - going.at < HOLD_MS) return
+      if (gliding() && !going.links) waiting.push(STEPS[e.key])
       else {
-        clearTimeout(going?.timer)
         waiting = []
         step(STEPS[e.key])
       }
@@ -83,4 +105,9 @@ export function stepWithKeys(panorama, element, round) {
     }
   }
   window.addEventListener('keydown', onKey, true)
+
+  return (pano) => {
+    waiting = []
+    goTo(pano)
+  }
 }

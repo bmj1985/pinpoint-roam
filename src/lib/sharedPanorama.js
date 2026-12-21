@@ -41,8 +41,9 @@ function stopSpotLinks(e) {
 let panorama
 let element
 let current = null
+let goTo
 
-function create(StreetViewPanorama, options) {
+function create({ StreetViewPanorama, StreetViewService }, options) {
   element = document.createElement('div')
   element.style.cssText = 'position:absolute;inset:0'
   element.addEventListener(
@@ -61,7 +62,9 @@ function create(StreetViewPanorama, options) {
   panoramaLoads.count++
   count({ viewers: 1 })
   panorama = new StreetViewPanorama(element, options)
-  stepWithKeys(panorama, element, () => current)
+  const service = new StreetViewService() // its lookups are free
+  const linksOf = async (pano) => (await service.getPanorama({ pano })).data.links
+  goTo = stepWithKeys(panorama, element, linksOf, () => current)
   panorama.addListener('position_changed', () => {
     const at = panorama.getPosition()
     if (!current || !at) return
@@ -106,6 +109,8 @@ export async function takePanorama(container, { start, locked = false, options =
     panorama: null,
     start,
     locked,
+    /** Jumps to a pano, even in the middle of a step. */
+    goTo: (pano) => session.active && session.panorama && goTo(pano),
     release() {
       if (!session.active) return
       session.active = false
@@ -116,11 +121,11 @@ export async function takePanorama(container, { start, locked = false, options =
   }
   current = session
   const maps = await loadGoogleMaps()
-  const { StreetViewPanorama } = await maps.importLibrary('streetView')
+  const library = await maps.importLibrary('streetView')
   if (!session.active) return session
 
   const all = { ...options, pano: start.panoId, linksControl: !locked, clickToGo: !locked }
-  if (!panorama) create(StreetViewPanorama, all)
+  if (!panorama) create(library, all)
   else {
     // Keep the last round's picture hidden until the new one arrives.
     if (panorama.getPano() !== start.panoId) {

@@ -42,12 +42,19 @@ onUnmounted(() => {
 
 const finishedCount = (c) => Object.values(c?.results ?? {}).filter((r) => hasFinished(r, DAILY_SETTINGS.rounds)).length
 const mine = computed(() => todays.value?.results?.[ch.uid])
-const action = computed(() => (mine.value?.finishedAt ? 'See scores' : mine.value ? 'Carry on' : "Play today's daily"))
+/** Closed already: a daily made before days followed each player's own midnight can close sooner. */
+const closed = computed(() => todays.value?.closesAt <= now.value)
+const done = computed(() => hasFinished(mine.value, DAILY_SETTINGS.rounds))
+/** What the button does, or '' if there's nothing left to play or see. */
+const action = computed(() => {
+  if (closed.value) return finishedCount(todays.value) ? 'See scores' : ''
+  return done.value ? 'See scores' : mine.value ? 'Carry on' : "Play today's daily"
+})
 const player = usePlayerStore()
 const streak = computed(() => streakNow(player.saved.streak, today.value))
 const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
-/** Your midnight, or the board's own closing time if that's sooner (as for days before each had their own midnight). */
-const closes = computed(() => Math.min(nextMidnight(now.value), todays.value?.closesAt ?? Infinity))
+/** Your midnight, or the board's own closing time if that's still to come and sooner. */
+const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min(nextMidnight(now.value), todays.value?.closesAt ?? Infinity)))
 </script>
 
 <template>
@@ -56,13 +63,13 @@ const closes = computed(() => Math.min(nextMidnight(now.value), todays.value?.cl
     <div :class="[ui.small, 'text-left']">
       <p class="font-semibold">{{ describeSettings(DAILY_SETTINGS) }}</p>
       <p :class="ui.muted">
-        Same places for everyone · closes in {{ formatCountdown(closes - now) }}
+        Same places for everyone · {{ closed ? 'closed · next one in' : 'closes in' }} {{ formatCountdown(closes - now) }}
         · {{ finishedCount(todays) }} finished
       </p>
       <p v-if="streak" class="font-semibold">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>
     </div>
     <div :class="[ui.row, 'flex-wrap']">
-      <button :class="ui.btnPrimary" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
+      <button v-if="action" :class="ui.btnPrimary" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
       <button v-if="yesterdayPlayed" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(dailyCode(previousDay(today)))">
         Yesterday's results
       </button>

@@ -99,7 +99,7 @@ test('leaving partway keeps your rounds', async ({ page }) => {
   await guess(page, await answer(page))
   await button(page, 'Next round').click()
   await expect(page.getByText('Round 2 / 2')).toBeVisible()
-  page.once('dialog', (d) => d.accept())
+  page.once('dialog', (d) => (expect(d.message()).toMatch(/clock keeps running.*scores 0/s), d.accept()))
   await page.getByTitle('Leave game').click()
   await expect(page).toHaveURL('/')
   await button(page, 'Carry on: Race').click()
@@ -112,7 +112,7 @@ test('leaving from a round result keeps that round', async ({ page }) => {
   await button(page, 'Start').click()
   await guess(page, await answer(page))
   await expect(button(page, 'Next round')).toBeVisible()
-  page.once('dialog', (d) => d.accept())
+  page.once('dialog', (d) => (expect(d.message()).not.toContain('clock'), d.accept())) // no clock runs here
   await page.getByTitle('Leave game').click()
   await expect(page).toHaveURL('/')
   await button(page, 'Carry on: Race').click()

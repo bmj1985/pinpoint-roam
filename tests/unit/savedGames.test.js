@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { deleteGame, deleteOldGames, loadGame, saveGame } from '../../src/lib/savedGames'
+import { deleteGame, deleteOldGames, loadGame, pausedGames, saveGame } from '../../src/lib/savedGames'
 
 const DAY = 86_400_000
 const game = { phase: 'playing', settings: { rounds: 3 }, rounds: [{ score: 4000 }, { startedAt: 5 }], record: null }
@@ -51,6 +51,16 @@ test.each([
   expect(loadGame('AAAAA')).toBeNull()
 })
 
+test('the paused games, latest first, without the ones under way or too old', () => {
+  saveGame('OLDER', { ...game, pausedAfter: 5 })
+  vi.advanceTimersByTime(7 * DAY)
+  saveGame('FIRST', { ...game, pausedAfter: 0 })
+  vi.advanceTimersByTime(1)
+  saveGame('SECND', { ...game, pausedAfter: 60_000 })
+  saveGame('GOING', game)
+  expect(pausedGames().map((g) => g.code)).toEqual(['SECND', 'FIRST'])
+})
+
 test('cleaning up removes old and damaged games, and nothing else', () => {
   saveGame('OLDER', game)
   vi.advanceTimersByTime(8 * DAY)
@@ -65,5 +75,6 @@ test('a browser that refuses to store anything causes no errors', () => {
   const refuse = () => { throw new Error('refused') }
   vi.stubGlobal('localStorage', { get length() { return refuse() }, getItem: refuse, setItem: refuse, removeItem: refuse })
   expect(() => { saveGame('AAAAA', game); deleteGame('AAAAA'); deleteOldGames() }).not.toThrow()
+  expect(pausedGames()).toEqual([])
   expect(loadGame('AAAAA')).toBeNull()
 })

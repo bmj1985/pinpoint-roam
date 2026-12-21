@@ -110,6 +110,7 @@
           "startedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
           "finishedAt": { ".validate": "newData.val() === now && newData.parent().child('rounds').child('4').exists()" },
           "roundStartedAt": { ".validate": "newData.isNumber()" },
+          "pausedAfter": { ".validate": "newData.isNumber() && newData.val() >= 0" },
           "scoring": { ".validate": "newData.isNumber()" },
           "total": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000" },
           "rounds": {

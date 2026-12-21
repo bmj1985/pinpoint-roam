@@ -11,6 +11,7 @@ import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, push, replace, route, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
 import SoloDailyCard from "./SoloDailyCard.vue";
+import PausedGames from "./PausedGames.vue";
 import CapNotice from "./CapNotice.vue";
 import { capBlocks } from "../lib/capState";
 
@@ -81,6 +82,7 @@ function play() {
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
       <template v-else>
         <SoloDailyCard />
+        <PausedGames />
         <label :class="ui.label">
           Region
           <select :class="ui.input" v-model="form.region">

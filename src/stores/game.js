@@ -58,27 +58,31 @@ export const useGameStore = defineStore('game', () => {
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
-  /** Saves the game as it stands, to carry on after a reload. */
-  function save() {
+  /** Saves the game as it stands, to carry on after a reload. `more` is `pausedAfter`, when it's being paused. */
+  function save(more) {
     saveGame(code.value, {
       phase: phase.value,
       daily: daily.value,
       settings: settings.value,
       rounds: rounds.value.map(({ judging, ...r }) => r),
       record,
+      ...more,
     })
   }
 
-  /** Carries on with a game saved in this browser. The clock has kept running. False if there's no such game. */
+  /** Carries on with a game saved in this browser. After a reload the clock has kept running; a paused game's starts again where it stopped. False if there's no such game. */
   function resumeGame(saved) {
     const game = loadGame(saved)
     if (!game) return false
     code.value = saved
     settings.value = game.settings
     rounds.value = game.rounds
+    const paused = game.pausedAfter != null
+    if (paused) rounds.value.at(-1).startedAt = Date.now() - game.pausedAfter
     currentIndex.value = game.rounds.length - 1
     phase.value = game.phase
     record = game.record
+    if (paused) save()
     resumeRecord(record)
     // The reload may have cut off the last round's update, and a game can't be closed without it.
     recordRound(rounds.value.filter((r) => r.score != null).length, totalScore.value)
@@ -174,6 +178,8 @@ export const useGameStore = defineStore('game', () => {
     loading.value = true
     error.value = ''
     try {
+      await pausing // left a moment ago
+      if (turn !== looking) return false
       const result = await solo.resultOf(day)
       if (turn !== looking || (!result && resume)) return false
       const locations = await solo.placesOf(day)
@@ -193,7 +199,8 @@ export const useGameStore = defineStore('game', () => {
       rounds.value = Object.values(result?.rounds ?? {}).map(({ lat, lng, timedOut, ...r }, i) => ({
         ...r, location: places[i], guess: timedOut ? null : { lat, lng }, distanceKm: r.distanceKm ?? null, startedAt: 0,
       }))
-      const running = result ? result.roundStartedAt : startedAt
+      const paused = result?.pausedAfter != null
+      const running = paused ? startedAt - result.pausedAfter : result ? result.roundStartedAt : startedAt
       const done = rounds.value.length >= DAILY_SETTINGS.rounds
       if (!done && running) rounds.value.push({ location: places[rounds.value.length], guess: null, distanceKm: null, score: null, startedAt: running })
       currentIndex.value = rounds.value.length - 1
@@ -208,6 +215,7 @@ export const useGameStore = defineStore('game', () => {
         if (done && !result.finishedAt) finishGame() // closed on the last result
       }
       if (!done) save()
+      if (paused && !done) solo.save(day, { roundStartedAt: running, pausedAfter: null }).catch(() => {})
       solo.prepareTomorrow()
       return true
     } catch (e) {
@@ -239,6 +247,7 @@ export const useGameStore = defineStore('game', () => {
         [`rounds/${currentIndex.value}`]: guess ? { lat: guess.lat, lng: guess.lng, ...result } : { timedOut: true, score: 0 },
         total: totalScore.value,
         roundStartedAt: null,
+        pausedAfter: null, // paused on another device meanwhile
       }))
     }
     countRound(settings.value, round.score)
@@ -276,10 +285,27 @@ export const useGameStore = defineStore('game', () => {
     lookAhead(settings.value) // for "Play again"
   }
 
-  /** Leaves the game for good. */
+  let pausing = null // the daily's pause, while it's being saved
+
+  /** Stops the daily's clock, unless another device has already got further than this one. */
+  async function pauseDaily(day, startedAt) {
+    const pausedAfter = Date.now() - startedAt
+    try {
+      const result = await solo.resultOf(day)
+      if (result?.roundStartedAt === startedAt) await solo.save(day, { roundStartedAt: null, pausedAfter })
+    } catch {
+      // Not saved: the clock keeps running.
+    }
+  }
+
+  /** Leaves the game. One that isn't over is paused, to carry on with later. */
   function reset() {
-    if (daily.value) leaveDaily() // the database keeps it, to carry on with
-    else deleteGame(code.value)
+    const { startedAt } = currentRound.value ?? {}
+    const playing = phase.value === 'playing'
+    if (daily.value) {
+      if (playing) pausing = pauseDaily(daily.value, startedAt)
+      leaveDaily()
+    } else if (playing || phase.value === 'result') save({ pausedAfter: playing ? Date.now() - startedAt : 0 })
     phase.value = 'menu'
     rounds.value = []
     currentIndex.value = 0
@@ -289,8 +315,12 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** What leaving asks first. */
-  const exitQuestion = computed(() =>
-    daily.value ? 'Exit your daily? You can carry on later today, but this round\'s clock keeps running.' : 'Exit this game? Your progress will be lost.')
+  const exitQuestion = computed(() => {
+    const clock = phase.value === 'playing' && settings.value.timeLimit ? 'The clock stops, and you' : 'You'
+    return daily.value
+      ? `Exit your daily? ${clock} can carry on later today.`
+      : `Exit this game? ${clock} can carry on from the Single player tab, in this browser, for a week.`
+  })
 
   return {
     daily, startDaily, exitQuestion,

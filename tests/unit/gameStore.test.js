@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useGameStore } from '../../src/stores/game'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
 import { count, countGame, countRound } from '../../src/lib/usage'
+import { pausedGames } from '../../src/lib/savedGames'
 import { serveOutlines } from '../support/outlines'
 
 vi.mock('../../src/lib/randomPanorama')
@@ -217,6 +218,60 @@ describe('carrying on after a reload', () => {
   test('an unknown game changes nothing', () => {
     expect(game.resumeGame('WRNG2')).toBe(false)
     expect(game.phase).toBe('menu')
+  })
+})
+
+describe('exiting pauses the game', () => {
+  const MINUTE = 60_000
+  beforeEach(() => vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] }))
+  afterEach(() => vi.useRealTimers())
+  const letTimePass = (ms) => vi.setSystemTime(Date.now() + ms)
+
+  test('mid-round: the clock stops, and carries on from there', async () => {
+    await game.startGame({ rounds: 3, timeLimit: 300 })
+    const { code } = game
+    const { location } = game.currentRound
+    letTimePass(MINUTE)
+    expect(game.exitQuestion).toMatch(/clock stops/)
+    game.reset()
+    expect(game).toMatchObject({ phase: 'menu', rounds: [] })
+    expect(pausedGames()).toEqual([expect.objectContaining({ code, pausedAfter: MINUTE })])
+    letTimePass(24 * 60 * MINUTE)
+    expect(game.resumeGame(code)).toBe(true)
+    expect(game).toMatchObject({ phase: 'playing', currentIndex: 0 })
+    expect(game.currentRound).toMatchObject({ location, startedAt: Date.now() - MINUTE })
+    expect(pausedGames()).toEqual([]) // under way again, so a reload doesn't stop the clock
+    letTimePass(MINUTE)
+    const later = open()
+    later.resumeGame(code)
+    expect(Date.now() - later.currentRound.startedAt).toBe(2 * MINUTE)
+  })
+  test('pausing twice adds up only the time played', async () => {
+    await game.startGame({ rounds: 3, timeLimit: 300 })
+    const { code } = game
+    for (const total of [1, 2]) {
+      letTimePass(MINUTE)
+      game.reset()
+      expect(pausedGames()[0].pausedAfter).toBe(total * MINUTE)
+      letTimePass(10 * MINUTE)
+      game.resumeGame(code)
+    }
+  })
+  test('between rounds: back to the last result', async () => {
+    await game.startGame({ rounds: 3 })
+    await game.submitGuess(COLUMBUS)
+    const { code } = game
+    game.reset()
+    expect(pausedGames()).toHaveLength(1)
+    game.resumeGame(code)
+    expect(game).toMatchObject({ phase: 'result', totalScore: 5000 })
+  })
+  test('a finished game is not kept', async () => {
+    await game.startGame({ rounds: 1 })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    game.reset()
+    expect(saved()).toEqual([])
   })
 })
 

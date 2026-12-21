@@ -101,6 +101,41 @@ describe('playing it', () => {
     expect(game).toMatchObject({ phase: 'playing', currentIndex: 1, totalScore: 4000 })
     expect(game.currentRound).toMatchObject({ location: PLACES[1], startedAt: roundStartedAt })
   })
+  test('exiting stops the clock, and any device carries on from there', async () => {
+    const roundStartedAt = Date.now() - 60_000
+    const paused = () => mine().pausedAfter
+    store({ ...places, soloResults: { me: { [code]: { day: today, startedAt: 1, total: 0, roundStartedAt } } } })
+    await game.startDaily()
+    expect(game.exitQuestion).toMatch(/clock stops/)
+    game.reset()
+    await vi.waitFor(() => expect(paused()).toBeGreaterThanOrEqual(60_000))
+    expect(paused()).toBeLessThan(62_000)
+    expect(mine().roundStartedAt).toBeUndefined()
+    const before = paused()
+    await new Promise((r) => setTimeout(r, 300))
+    open() // another device
+    await game.startDaily()
+    expect(game.phase).toBe('playing')
+    expect(Math.abs(Date.now() - game.currentRound.startedAt - before)).toBeLessThan(250)
+    await vi.waitFor(() => expect(mine().roundStartedAt).toBe(game.currentRound.startedAt))
+    expect(paused()).toBeUndefined()
+  })
+  test('carrying on right after exiting waits for the pause to be saved', async () => {
+    await game.startDaily()
+    game.reset()
+    await game.startDaily()
+    expect(game.phase).toBe('playing')
+    await vi.waitFor(() => expect(mine().roundStartedAt).toBe(game.currentRound.startedAt))
+    expect(mine().pausedAfter).toBeUndefined()
+  })
+  test("exiting on a device that's behind leaves the round being played elsewhere alone", async () => {
+    await game.startDaily()
+    const elsewhere = { day: today, startedAt: 1, total: 4000, roundStartedAt: 123, rounds: [{ lat: 1, lng: 1, distanceKm: 400, score: 4000 }] }
+    store({ ...places, soloResults: { me: { [code]: elsewhere } } })
+    game.reset()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(mine()).toEqual(elsewhere)
+  })
   test('left between rounds: back to the last result', async () => {
     store({ ...places, soloResults: { me: { [code]: { day: today, startedAt: 1, total: 0, rounds: [{ timedOut: true, score: 0 }] } } } })
     await game.startDaily()
@@ -146,7 +181,7 @@ describe('playing it', () => {
     game.reset()
     expect(game).toMatchObject({ phase: 'menu', daily: '' })
     expect(game.settings).toEqual(before)
-    expect(game.exitQuestion).toBe('Exit this game? Your progress will be lost.')
+    expect(game.exitQuestion).not.toMatch(/daily/)
     expect(mine()).toBeDefined()
   })
 })

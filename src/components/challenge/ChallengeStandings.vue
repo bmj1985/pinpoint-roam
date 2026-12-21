@@ -286,17 +286,18 @@ watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.st
         bottom, off the edge and clear of the browser's toolbar and the home bar.
       -->
       <div v-if="!withMap" class="flex-[1_1_16px]"></div>
+      <!-- On a phone Share my result is as wide as the buttons under it: Rematch and Back to menu, or just the last on a daily. -->
       <div
         data-testid="board-buttons"
         :class="[
-          ui.row,
-          'flex-wrap',
-          withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
+          withMap
+            ? [ui.row, 'mt-4 flex-wrap']
+            : 'sticky bottom-0 grid grid-cols-[auto_auto] justify-center gap-[0.6rem] bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
         ]"
       >
-        <ShareResultButton :class="[ui.btnPrimary, !withMap && 'basis-full']" />
+        <ShareResultButton :class="[ui.btnPrimary, !withMap && 'col-span-2']" />
         <button v-if="!ch.isDaily" :class="ui.btn" @click="ch.rematch()">Rematch</button>
-        <button :class="ui.btn" @click="ch.close()">Back to menu</button>
+        <button :class="[ui.btn, !withMap && ch.isDaily && 'col-span-2']" @click="ch.close()">Back to menu</button>
       </div>
       <div v-if="!withMap" class="flex-[2_1_0px]"></div>
     </section>

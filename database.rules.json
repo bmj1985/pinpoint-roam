@@ -87,9 +87,9 @@
     },
     "dailyAhead": {
       "$code": {
-        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() <= now",
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() - 20 * 60 * 60 * 1000 <= now",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
-        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now && newData.child('opensAt').val() <= now + 24 * 60 * 60 * 1000 + 60000",
+        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 8 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000",
         "ready": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
           ".validate": "newData.val() === true"
@@ -98,9 +98,9 @@
     },
     "soloDaily": {
       "$code": {
-        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() <= now",
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() - 20 * 60 * 60 * 1000 <= now",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
-        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 25 * 60 * 60 * 1000 - 60000 && newData.child('opensAt').val() <= now + 25 * 60 * 60 * 1000 + 60000",
+        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 32 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000",
         "ready": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
           ".validate": "newData.val() === true"
@@ -112,7 +112,7 @@
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !newData.exists()",
         "$code": {
-          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.child('finishedAt').exists() && root.child('soloDaily').child($code).child('opensAt').exists() && root.child('soloDaily').child($code).child('opensAt').val() <= now && root.child('soloDaily').child($code).child('opensAt').val() > now - 48 * 60 * 60 * 1000",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.child('finishedAt').exists() && root.child('soloDaily').child($code).child('opensAt').exists() && root.child('soloDaily').child($code).child('opensAt').val() - 20 * 60 * 60 * 1000 <= now && root.child('soloDaily').child($code).child('opensAt').val() > now - 48 * 60 * 60 * 1000",
           ".validate": "newData.hasChildren(['day', 'startedAt', 'total'])",
           "day": { ".validate": "newData.isString() && newData.val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)" },
           "startedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
@@ -152,7 +152,7 @@
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('createdBy').val() === auth.uid && !data.child('results').exists() && !$code.beginsWith('9')))",
-        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 24 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && newData.child('settings/timeLimit').val() === 300 && newData.child('settings/speed').val() === false))",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 50 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && newData.child('settings/timeLimit').val() === 300 && newData.child('settings/speed').val() === false))",
         "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
         "closesAt": {
           ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 7 * 24 * 60 * 60 * 1000 + 60000"

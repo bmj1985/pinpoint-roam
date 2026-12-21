@@ -18,7 +18,7 @@ import RoundTabs from './RoundTabs.vue'
 import ShareResultButton from './ShareResultButton.vue'
 import { usePlayerStore } from '../../stores/player'
 import { streakNow } from '../../lib/badges'
-import { dayIn } from '../../lib/daily'
+import { dayIn, earliestDay } from '../../lib/daily'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
@@ -152,6 +152,7 @@ watch([withMap, phoneMap], async () => {
 // Live: redraw when another player finishes or a different round is picked.
 watch(() => [shownRound.value, ch.standings.length], draw)
 
+// A friend's day may not be over yet, so their streak counts until it's over everywhere.
 // Streaks and badges: your finished game, a win once it has closed, and on a daily everyone's streak.
 const player = usePlayerStore()
 const streaks = ref({})
@@ -166,7 +167,7 @@ watch(() => ch.closed && ch.standings.length, (count) => {
 watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.streak?.count], async ([ids]) => {
   if (!ids) return
   const saved = await player.streaksOf(ids.split(','))
-  streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, dayIn())]))
+  streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, id === ch.uid ? dayIn() : earliestDay())]))
 }, { immediate: true })
 
 /** Ten or more players on the board: the phone page closes up its header to fit more of them. */
@@ -224,7 +225,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         {{ MOVEMENTS[ch.settings.movement] }} ·
         <template v-if="ch.closed">This challenge has closed.</template>
         <template v-else>
-          Closes in {{ closesIn }}
+          {{ ch.dayOver ? 'Final' : 'Closes' }} in {{ closesIn }}
           <template v-if="ch.stillPlaying.length"> · {{ ch.stillPlaying.length }} still playing</template>
         </template>
       </p>

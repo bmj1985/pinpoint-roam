@@ -1,4 +1,4 @@
-import { dailyCode, dayIn, dayStarts, FIRST_DAILY, nextDay } from './daily'
+import { boardCloses, dailyCode, FIRST_DAILY, nextDay } from './daily'
 import { MAX_ROUND_SCORE, maxRoundScore } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
@@ -23,9 +23,8 @@ export function pastEntries(mine, now) {
   const list = Object.entries(mine ?? {})
     .filter(([, closesAt]) => closesAt <= now)
     .map(([code, closesAt]) => ({ code, closesAt, daily: false }))
-  const today = dayIn(now)
-  for (let day = FIRST_DAILY; day < today; day = nextDay(day)) {
-    list.push({ code: dailyCode(day), closesAt: dayStarts(nextDay(day)), daily: true })
+  for (let day = FIRST_DAILY; boardCloses(day) <= now; day = nextDay(day)) {
+    list.push({ code: dailyCode(day), closesAt: boardCloses(day), daily: true })
   }
   return list.sort((a, b) => b.closesAt - a.closesAt)
 }

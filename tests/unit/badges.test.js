@@ -21,6 +21,8 @@ describe('the daily streak', () => {
     expect(streakNow({ count: 4, lastDay: '2026-12-19' }, '2026-12-21')).toBe(0)
     expect(streakNow(null, '2026-12-21')).toBe(0)
   })
+  test("a streak from a day that hasn't started here yet shows too", () =>
+    expect(streakNow({ count: 4, lastDay: '2026-12-22' }, '2026-12-21')).toBe(4))
 })
 
 const round = (score, distanceKm = 50) => ({ score, distanceKm })

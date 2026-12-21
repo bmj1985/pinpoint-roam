@@ -79,3 +79,20 @@ test.describe('on a small phone', () => {
     await expectFits(page)
   })
 })
+
+test.describe("your own midnight", () => {
+  const DAY = '2027-01-12'
+  const EVE = previousDay(DAY)
+  const places = (day) => ({ [dailyCode(day)]: { createdBy: 'luke', opensAt: dayStarts(day), locations: Array(5).fill(PLACE), ready: true } })
+  test.use({ timezoneId: 'America/Denver', data: { soloDaily: { ...places(EVE), ...places(DAY) }, soloResults: { me: played(EVE, 10000) } } })
+  test('ends the day, not midnight in Chicago', async ({ page }) => {
+    await page.clock.install({ time: new Date(`${DAY}T06:59:55Z`) })
+    await page.clock.resume()
+    await page.goto('/single')
+    await expect(card(page)).toContainText('Today: 10,000')
+    await expect(card(page)).toContainText('Next one in 0m')
+    await expect(card(page).getByRole('button', { name: 'Play your daily' })).toBeVisible({ timeout: 10_000 })
+    await expect(card(page)).toContainText('23h 59m left')
+    await expect(card(page)).toContainText('🔥 1')
+  })
+})

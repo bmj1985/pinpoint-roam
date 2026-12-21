@@ -286,6 +286,14 @@ test.describe('the leaderboard on a phone', () => {
             rachael: { name: 'Rachael Smith', startedAt: 3 },
           },
         },
+        // Many players: from ten the header closes up.
+        ...Object.fromEntries([['NNE22', 9], ['TEN22', 10], ['TWL22', 12]].map(([code, n]) => [code, {
+          name: 'Big game', closesAt: Date.now() + 3_600_000,
+          settings: { rounds: 1, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
+          locations: [place],
+          results: Object.fromEntries(Array.from({ length: n }, (_, i) =>
+            [i ? `p${i}` : 'me', played(i ? `Player ${i}` : 'Test Player', 100 * (i + 1), 4900 - 100 * i)])),
+        }])),
         WLD22: {
           name: 'Round the world', closesAt: Date.now() + 3_600_000,
           settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0, speed: false, scoring: 6 },
@@ -429,18 +437,22 @@ test.describe('the leaderboard on a phone', () => {
     })
   }
 
-  test('on a phone the buttons sit a third of the way down the room below the list', async ({ page }) => {
+  for (const [list, viewport] of [['a short list', { width: 390, height: 844 }], ['a list longer than the screen', { width: 390, height: 360 }]]) {
+    test(`on a phone the buttons sit at the very bottom of the screen, under ${list}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/c/LNG22')
+      for (const name of ['Share my result', 'Back to menu']) {
+        const box = await page.getByRole('button', { name, exact: true }).boundingBox()
+        const below = viewport.height - (box.y + box.height)
+        expect(below).toBeGreaterThanOrEqual(8)
+        expect(below).toBeLessThanOrEqual(16)
+      }
+    })
+  }
+
+  test('on a phone the switch stays at the top on both views, with room under it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/c/LNG22')
-    const [shareResult, menu] = await Promise.all(['Share my result', 'Back to menu'].map(
-      (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
-    const back = { y: shareResult.y, height: menu.y + menu.height - shareResult.y }
-    // A third of the way down the room between Share this challenge and the screen's bottom.
-    const share = await page.getByText('Share this challenge').boundingBox()
-    const above = back.y - (share.y + share.height)
-    const below = 844 - (back.y + back.height)
-    expect(Math.abs(below - 2 * above)).toBeLessThanOrEqual(4)
-    expect(above).toBeGreaterThan(40)
     // The switch stays at the top, where it is on the Map view too, with room under it,
     // and the info button beside it.
     const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
@@ -459,6 +471,20 @@ test.describe('the leaderboard on a phone', () => {
     expect(mapBox.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12)
     expect(onMap.y).toBeCloseTo(toggle.y, 0)
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
+  })
+
+  test('on a phone the gap under the switch shrinks once there are 10 players', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const gap = async (code) => {
+      await page.goto(`/c/${code}`)
+      const name = await page.getByText('Big game').boundingBox()
+      const toggle = await page.getByRole('group', { name: 'Show' }).boundingBox()
+      return name.y - (toggle.y + toggle.height)
+    }
+    expect(await gap('NNE22')).toBeGreaterThanOrEqual(28)
+    const small = await gap('TEN22')
+    expect(small).toBeGreaterThanOrEqual(8)
+    expect(small).toBeLessThanOrEqual(16)
   })
 
   for (const width of [320, 360, 390, 430]) {

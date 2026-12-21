@@ -167,6 +167,9 @@ watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.st
   const saved = await player.streaksOf(ids.split(','))
   streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, dayIn())]))
 }, { immediate: true })
+
+/** Ten or more players on the board: the phone page closes up its header to fit more of them. */
+const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPlaying.length) >= 10)
 </script>
 
 <template>
@@ -208,7 +211,7 @@ watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.st
         :class="
           withMap
             ? 'contents'
-            : 'relative mb-8 min-h-9 [&>button]:top-0.5 [&>button]:right-0'
+            : ['relative min-h-9 [&>button]:top-0.5 [&>button]:right-0', crowded ? 'mb-2' : 'mb-8']
         "
       >
         <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
@@ -279,26 +282,23 @@ watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.st
         <ShareBox />
       </details>
       <!--
-        On a phone the room a short list leaves is shared 1:2 above the button
-        and below it, so the button sits a third of the way down the room
-        below the list (the first spacer's starting size makes up for the
-        bar's own padding). With a long list there's no room left: it's pinned to the
-        bottom, off the edge and clear of the browser's toolbar and the home bar.
+        On a phone the buttons sit at the very bottom of the screen, just above
+        the home bar where there is one: a short list's spare room goes above
+        them, and a long list scrolls behind them.
       -->
-      <div v-if="!withMap" class="flex-[1_1_16px]"></div>
+      <div v-if="!withMap" class="flex-1"></div>
       <!-- Side by side; the smallest phones get less padding so both fit. -->
       <div
         data-testid="board-buttons"
         :class="[
           ui.row,
           'flex-wrap',
-          withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(3.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]',
+          withMap ? 'mt-4' : 'sticky bottom-0 bg-paper pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
         ]"
       >
         <ShareResultButton :class="[ui.btnPrimary, 'max-[359px]:px-3']" />
         <button :class="[ui.btn, 'max-[359px]:px-3']" @click="ch.close()">Back to menu</button>
       </div>
-      <div v-if="!withMap" class="flex-[2_1_0px]"></div>
     </section>
   </div>
 </template>

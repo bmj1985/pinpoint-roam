@@ -75,6 +75,14 @@ It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google
 | Screens | `src/components/challenge/*.vue` | Create/join menu, intro, play, round result and standings. |
 | Security rules | `database.rules.json` | Challenges can't be changed once created; each player writes only their own result, only before closing and only until they finish. Signed-in players can list challenges only by closing time, from a day ago on (the day allows for wrong clocks and reconnecting). |
 
+**Daily challenge** (`src/lib/daily.js`, `DailyCard.vue`): one challenge a day for everyone, on Chicago days, World, Move around, 5 rounds of 5 minutes, accuracy only. With no server on the free plan, the first person to open it finds the places and saves them under the day's code (9 then the day number; other codes never start with 9). The rules keep only the first save, only with those settings, closing within a day.
+
+**Share, Rematch** (`src/lib/shareResult.js`, `src/lib/rematch.js`): a finished player can share their place and round scores as text (no places or distances), and anyone can start a rematch with the new challenge form filled in the same way. Dailies have no Rematch.
+
+**Streaks and badges** (`src/lib/badges.js`, `src/stores/player.js`, `/badges`): each player's daily streak, continents played and badges are saved under `players/UID`, written only by that player, each badge once. Wins count when a closed board is seen.
+
+**Daily cap** (`src/lib/dailyCap.js`, `CapNotice.vue`): Google gives no sign when the 300 a day cap is reached, so the game reads its own `maps` and `viewers` counters for the Pacific day (the only counters anyone can read) and turns Start off until midnight Pacific. A visit that already has its map carries on.
+
 Setup:
 
 1. Add the web app settings to `.env.local` (Firebase console, Project settings, Your apps). They are listed in `.env.example`:

@@ -85,6 +85,11 @@ export const REGIONS = {
       { name: 'Réunion', box: [-21.4, 55.2, -20.9, 55.85], weight: 0.5 },
     ],
   },
+  // Well-known landmarks instead of random spots: see famousPlaces.js.
+  famous: {
+    label: 'Famous places',
+    boxes: [],
+  },
 }
 
 export function randomPointIn(regionKey) {

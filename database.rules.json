@@ -6,7 +6,7 @@
         "$date": {
           "$key": {
             ".read": "$key === 'maps' || $key === 'viewers'",
-            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
+            ".write": "$date.matches(/^20[2-4][0-9]-[01][0-9]-[0-3][0-9]$/) && $key.matches(/^(visits|games|finished|maps|viewers|region-(world|usa|europe|asia|africa|famous)|(movement|rounds|points)-(move|none)(-(speed|accuracy))?|limit-[0-9]{1,5}|length-(3|5|10)|tz-[A-Za-z0-9_+|-]+)$/) && $key.length <= 43 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($key.beginsWith('points-') ? 5200 : 1) && newData.val() % 1 === 0"
           }
         }
       }
@@ -22,7 +22,7 @@
           },
           "startedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
           "finishedAt": { ".validate": "newData.val() === now && newData.parent().child('played').val() === newData.parent().child('rounds').val()" },
-          "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa)$/)" },
+          "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa|famous)$/)" },
           "movement": { ".validate": "newData.isString() && newData.val().matches(/^(move|none)$/)" },
           "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
           "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },

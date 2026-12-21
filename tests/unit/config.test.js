@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
 import { BADGES, CONTINENTS } from '../../src/lib/badges'
+import { REGIONS } from '../../src/lib/regions'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 const { hosting } = json('firebase.json')
@@ -127,6 +128,14 @@ describe('database rules', () => {
       expect('antarctica').not.toMatch(names)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
+  })
+  test('every region can be counted and saved, famous places too', () => {
+    const saved = new RegExp(rules.singlePlayer.$uid.$game.region['.validate'].match(/matches\(\/(.*?)\/\)/)[1])
+    for (const region of Object.keys(REGIONS)) {
+      expect(`region-${region}`).toMatch(counter)
+      expect(region).toMatch(saved)
+    }
+    expect(Object.keys(REGIONS)).toContain('famous')
   })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))

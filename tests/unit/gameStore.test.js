@@ -251,3 +251,24 @@ describe('the best score on this device', () => {
     expect(game.bestScore).toBe(5000)
   })
 })
+
+describe('famous places', () => {
+  const landmark = (n) => ({ ...COLUMBUS, panoId: `P${n}`, heading: 90, pitch: 10, place: `place-${n}` })
+  test('a game never comes back to a place it has already been to', async () => {
+    let n = 0
+    findRandomPanorama.mockImplementation(async () => landmark(++n))
+    await game.startGame({ region: 'famous', movement: 'none', rounds: 3 })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    const avoided = findRandomPanorama.mock.calls.map(([region, , options]) => [region, options?.avoid])
+    expect(avoided).toEqual([['famous', []], ['famous', ['place-1']], ['famous', ['place-1', 'place-2']]])
+  })
+  test('remembers the places shown in this browser', async () => {
+    let n = 0
+    findRandomPanorama.mockImplementation(async () => landmark(++n))
+    await game.startGame({ region: 'famous', movement: 'move', rounds: 3 })
+    await game.submitGuess(COLUMBUS)
+    await game.nextRound()
+    expect(JSON.parse(localStorage.getItem('pinpoint-roam:famous-seen'))).toEqual(['place-1', 'place-2'])
+  })
+})

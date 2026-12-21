@@ -53,6 +53,8 @@ export const ui = {
   resultPanel:
     'absolute bottom-6 left-1/2 w-[min(460px,92vw)] -translate-x-1/2 rounded-[18px] bg-paper px-6 py-[1.2rem] text-center shadow-[0_10px_30px_rgb(0_0_0/0.3)] compact:bottom-[max(0.75rem,env(safe-area-inset-bottom))] compact:px-4 compact:py-3',
   big: 'mb-[0.6rem] text-[1.6rem] font-extrabold',
+  /** The landmark's name on a Famous places result. */
+  landmark: 'mb-1 pr-8 text-lg font-semibold text-brand',
   bar: 'h-2.5 overflow-hidden rounded-full bg-[#e5e7eb]',
   barFill: 'h-full bg-linear-to-r from-accent to-brand',
   table: 'mt-[0.6rem] mb-4 w-full',

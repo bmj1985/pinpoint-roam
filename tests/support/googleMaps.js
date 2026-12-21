@@ -118,18 +118,26 @@ class StreetViewPanorama extends Listens {
     element.dataset.testid = 'street-view'
     this.setOptions(options)
   }
-  setOptions({ pano }) { if (pano) this.setPano(pano) }
+  setOptions({ pano, pov }) {
+    if (pov) this.setPov(pov)
+    if (pano) this.setPano(pano)
+  }
   setPano(pano) {
     this.element.dataset.pano = pano
     this.fire('position_changed')
   }
   getPano() { return this.element.dataset.pano }
+  // Test places are named by where they are, "40,-83"; real ids (famous places) put it nowhere in particular.
   getPosition() {
     const [lat, lng] = this.getPano().split(',').map(Number)
-    return latLng({ lat, lng })
+    return latLng(Number.isFinite(lat + lng) ? { lat, lng } : { lat: 0, lng: 0 })
   }
   getPov() { return this.pov }
-  setPov(pov) { this.pov = pov }
+  /** The view's direction shows on the viewer, for tests to read. */
+  setPov(pov) {
+    this.pov = pov
+    Object.assign(this.element.dataset, { heading: pov.heading, pitch: pov.pitch })
+  }
   getZoom() { return this.zoom }
   setZoom(zoom) { this.zoom = zoom }
 }

@@ -69,8 +69,10 @@ describe('countries greyed out on the guess map', () => {
 })
 
 describe('regions', () => {
+  /** Famous places come from a list of landmarks instead. */
+  const randomRegions = Object.keys(REGIONS).filter((r) => r !== 'famous')
   test('every region on offer has its own places, and unknown ones fall back to World', () => {
-    expect(Object.keys(REGIONS).sort()).toEqual(Object.keys(PICK_AREAS).sort())
+    expect(randomRegions.sort()).toEqual(Object.keys(PICK_AREAS).sort())
     expect(pickAreaConfig('atlantis', 'move')).toBe(PICK_AREAS.world)
   })
   test('every country listed is one the outlines know', async () => {
@@ -82,7 +84,7 @@ describe('regions', () => {
   })
   test('without outlines, points come from boxes, by weight', () => {
     const random = vi.spyOn(Math, 'random')
-    for (const region of [...Object.keys(REGIONS), 'atlantis']) {
+    for (const region of [...randomRegions, 'atlantis']) {
       const { boxes } = REGIONS[region] ?? REGIONS.world
       for (const roll of [0, 0.5, 0.9999]) {
         random.mockReturnValue(roll)

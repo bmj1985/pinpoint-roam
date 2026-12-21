@@ -1,3 +1,4 @@
+import { FAMOUS } from './famousPlaces'
 import { comparePlaces } from './places'
 import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
 
@@ -68,6 +69,7 @@ function placeHint(settings) {
 /** A short description of a game's rules, for the settings screens. */
 export const gameHint = (settings) =>
   [
+    settings.region === FAMOUS && 'Every round is a famous landmark.',
     settings.movement === NO_MOVE && 'Look all around from one spot.',
     speedCounts(settings) &&
       `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,

@@ -3,6 +3,7 @@ import { haversineKm } from '../../src/lib/geo'
 import { createSearch, findRandomPanorama } from '../../src/lib/randomPanorama'
 import { serveOutlines } from '../support/outlines'
 import { contains, loadPickArea } from '../../src/lib/pickAreas'
+import { FAMOUS_PLACES } from '../../src/lib/famousPlaces'
 
 const google = vi.hoisted(() => ({ getPanorama: null }))
 vi.mock('../../src/lib/googleMaps', () => ({
@@ -163,5 +164,17 @@ describe('the random point', () => {
     for (let i = 0; i < 20; i++) await tryIn(monaco)
     expect(asked.length).toBeGreaterThan(10)
     expect(asked.filter(({ lat, lng }) => !(lat > 43.724 && lat < 43.752 && lng > 7.408 && lng < 7.44))).toEqual([])
+  })
+})
+
+describe('famous places', () => {
+  test('a landmark from the list, facing it, without asking Google', async () => {
+    google.getPanorama = vi.fn()
+    const avoid = FAMOUS_PLACES.slice(1).map((p) => p.id)
+    const [only] = FAMOUS_PLACES
+    expect(await findRandomPanorama('famous', 'none', { avoid })).toEqual({
+      panoId: only.panoId, lat: only.lat, lng: only.lng, heading: only.heading, pitch: only.pitch, place: only.id,
+    })
+    expect(google.getPanorama).not.toHaveBeenCalled()
   })
 })

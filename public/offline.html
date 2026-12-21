@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#134e4a" />
+    <title>luke is n00b</title>
+    <!-- Everything is in this one file: with no internet, nothing else can be fetched. -->
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: grid; place-items: center; padding: 1rem; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2937; background: linear-gradient(160deg, #134e4a, #0f766e 50%, #f59e0b) fixed; }
+      main { max-width: 420px; box-sizing: border-box; padding: 2rem; border-radius: 20px; background: #fffbeb; text-align: center; }
+      h1 { margin: 0; font-size: 1.6rem; }
+      button { padding: 0.6rem 1.2rem; border: 2px solid #0f766e; border-radius: 999px; background: #0f766e; color: #fff; font: inherit; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>The game needs the internet for Street View. It opens by itself once you're connected again.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+    <script>addEventListener('online', () => location.reload())</script>
+  </body>
+</html>

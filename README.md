@@ -104,6 +104,14 @@ To change the landmarks:
 3. A landmark with no photo of Google's own nearby is listed at the end and left out of the game: try another `min`, or a `view` spot where Google has driven or walked.
 4. `npm test` checks the list. Play a few rounds to see the views, then deploy as usual.
 
+## On the home screen
+
+The game installs as an app: on an iPhone with Safari's Share, **Add to Home Screen**; on Android and in desktop Chrome with **Install**. It then opens full screen, without the browser's bars. It still needs the internet.
+
+- `public/manifest.webmanifest` holds the name, colours and icons. `node scripts/build-icons.mjs` redraws the icons in `public/icons` from `public/favicon.svg`.
+- `public/sw.js`, the service worker, never keeps a copy of the game, so a deploy reaches everyone on their next visit. It only keeps `offline.html`, the page shown with no internet, and leaves scripts, Google and Firebase alone. After changing `offline.html`, raise the number in `CACHE`.
+- `src/lib/newVersion.js`: an installed app can stay open for days, so coming back to it after 10 minutes checks for a newer version and loads it, on the menu only, never during a game.
+
 ## Scripts
 
 - `npm run dev` starts the dev server with hot reload.

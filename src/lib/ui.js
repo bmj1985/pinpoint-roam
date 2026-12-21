@@ -11,7 +11,7 @@ export const ui = {
   /** Square Street View control button. */
   svBtn: `${btnWhite} h-11 min-w-11 px-[0.6rem] text-[1.3rem] compact:h-10 compact:min-w-10 compact:text-[1.1rem]`,
   /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
-  screen: 'grid min-h-full place-items-center p-4',
+  screen: 'grid min-h-full place-items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]',
   /** Card body; pair it with cardNarrow or cardWide for the width. */
   card: 'relative grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
   /** Round "i" in a card's top right corner, and the window it opens. */

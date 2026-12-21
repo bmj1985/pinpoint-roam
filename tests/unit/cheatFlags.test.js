@@ -54,6 +54,13 @@ describe('scores that do not add up', () => {
     expect(look(game([{ ...base, score: base.score - 200, countryPenalty: 200 }], { settings }))).toEqual([])
     expect(texts(game([{ ...base, score: base.score + 900 }], { settings }))).toHaveLength(1)
   })
+  test('older rules: a latitude bonus is part of the score, up to its most', () => {
+    const settings = { ...accuracy, movement: 'none', scoring: 5 }
+    const base = honest(68, { ...settings, scoring: 7 }) // about 4,700 miles off
+    const round = { ...base, continentPenalty: 300, countryPenalty: 200, latitudeOff: 1.7, latitudeBonus: 432, score: 432 }
+    expect(look(game([round], { settings }))).toEqual([])
+    expect(texts(game([{ ...round, latitudeBonus: 4000, score: 4000 }], { settings }))).toHaveLength(1)
+  })
   test('the very first challenges, scored another way, are left out', () => {
     const { scoring, ...settings } = accuracy
     expect(look(game([{ ...honest(20), score: 1234 }], { settings }))).toEqual([])

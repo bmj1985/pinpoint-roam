@@ -1,4 +1,4 @@
-import { formatDistance, haversineKm, scoreForDistance, scoreGuess } from './geo'
+import { formatDistance, haversineKm, LATITUDE, scoreForDistance, scoreGuess } from './geo'
 import { FREE_LOOK_SECONDS, speedCounts } from './movement'
 import { FAMOUS } from './famousPlaces'
 
@@ -38,7 +38,7 @@ function scoreProblem(round, place, settings) {
     wrong = Math.abs(score - worth) > 1
   } else {
     // Bonuses and penalties changed while these rules were in use, so only the most it could be is certain.
-    worth = scoreForDistance(km) + (round.countryBonus ?? 0) + (round.continentBonus ?? 0)
+    worth = scoreForDistance(km) + (round.countryBonus ?? 0) + (round.continentBonus ?? 0) + Math.min(LATITUDE.most, round.latitudeBonus ?? 0)
     wrong = score > worth + 1
   }
   if (wrong) return `the score is ${number(score)}, but the pin is worth ${number(worth)}`

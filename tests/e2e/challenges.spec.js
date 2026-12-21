@@ -464,6 +464,21 @@ test.describe('the leaderboard on a phone', () => {
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
   })
 
+  for (const width of [320, 390, 430]) {
+    test(`on a ${width}px phone, Share my result is as wide as Rematch and Back to menu together`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/c/LNG22')
+      const [share, rematch, menu] = await Promise.all(['Share my result', 'Rematch', 'Back to menu'].map(
+        (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
+      expect(menu.y).toBeCloseTo(rematch.y, 0)
+      expect(rematch.y).toBeGreaterThan(share.y + share.height)
+      expect(Math.abs(share.x - rematch.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(share.x + share.width - (menu.x + menu.width))).toBeLessThanOrEqual(1)
+      // Together they sit in the middle of the screen.
+      expect(Math.abs(share.x + share.width / 2 - width / 2)).toBeLessThanOrEqual(1)
+    })
+  }
+
   test('a tablet keeps the map behind the leaderboard', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/c/LNG22')

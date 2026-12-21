@@ -432,11 +432,8 @@ test.describe('the leaderboard on a phone', () => {
   test('on a phone the buttons sit a third of the way down the room below the list', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/c/LNG22')
-    // Share my result on its own line, then Rematch and Back to menu.
-    const [shareResult, rematch, menu] = await Promise.all(['Share my result', 'Rematch', 'Back to menu'].map(
+    const [shareResult, menu] = await Promise.all(['Share my result', 'Back to menu'].map(
       (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
-    expect(rematch.y).toBeGreaterThan(shareResult.y + shareResult.height)
-    expect(menu.y).toBeCloseTo(rematch.y, 0)
     const back = { y: shareResult.y, height: menu.y + menu.height - shareResult.y }
     // A third of the way down the room between Share this challenge and the screen's bottom.
     const share = await page.getByText('Share this challenge').boundingBox()
@@ -464,18 +461,20 @@ test.describe('the leaderboard on a phone', () => {
     expect(onMap.x).toBeCloseTo(toggle.x, 0)
   })
 
-  for (const width of [320, 390, 430]) {
-    test(`on a ${width}px phone, Share my result is as wide as Rematch and Back to menu together`, async ({ page }) => {
+  for (const width of [320, 360, 390, 430]) {
+    test(`on a ${width}px phone, Share my result and Back to menu sit side by side, with no Rematch`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/c/LNG22')
-      const [share, rematch, menu] = await Promise.all(['Share my result', 'Rematch', 'Back to menu'].map(
+      const [share, menu] = await Promise.all(['Share my result', 'Back to menu'].map(
         (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
-      expect(menu.y).toBeCloseTo(rematch.y, 0)
-      expect(rematch.y).toBeGreaterThan(share.y + share.height)
-      expect(Math.abs(share.x - rematch.x)).toBeLessThanOrEqual(1)
-      expect(Math.abs(share.x + share.width - (menu.x + menu.width))).toBeLessThanOrEqual(1)
-      // Together they sit in the middle of the screen.
-      expect(Math.abs(share.x + share.width / 2 - width / 2)).toBeLessThanOrEqual(1)
+      expect(menu.y).toBeCloseTo(share.y, 0)
+      expect(menu.height).toBeCloseTo(share.height, 0)
+      expect(share.height).toBeLessThan(50) // the words stay on one line
+      expect(menu.x).toBeGreaterThan(share.x + share.width)
+      // Together they sit in the middle, clear of the screen's edges.
+      expect(share.x).toBeGreaterThanOrEqual(12)
+      expect(Math.abs((share.x + menu.x + menu.width) / 2 - width / 2)).toBeLessThanOrEqual(1)
+      await expect(page.getByRole('button', { name: 'Rematch' })).toHaveCount(0)
     })
   }
 

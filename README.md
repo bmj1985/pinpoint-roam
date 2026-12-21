@@ -77,7 +77,7 @@ It runs on Firebase (project `pinpoint-roam-8c75f`, free Spark plan) with Google
 
 **Daily challenge** (`src/lib/daily.js`, `DailyCard.vue`): one challenge a day for everyone, on Chicago days, World, Move around, 5 rounds of 5 minutes, accuracy only. With no server on the free plan, the first person to open it finds the places and saves them under the day's code (9 then the day number; other codes never start with 9). The rules keep only the first save, only with those settings, closing within a day. Whoever opens a daily also finds the next day's places in the background and saves them under `dailyAhead/CODE`, which nobody can read until that day starts (only its `ready` flag), so from then on nobody waits for places.
 
-**Share, Rematch** (`src/lib/shareResult.js`, `src/lib/rematch.js`): a finished player can share their place and round scores as text (no places or distances), and anyone can start a rematch with the new challenge form filled in the same way. Dailies have no Rematch.
+**Share** (`src/lib/shareResult.js`): a finished player can share their place and round scores as text (no places or distances).
 
 **Streaks and badges** (`src/lib/badges.js`, `src/stores/player.js`, `/badges`): each player's daily streak, continents played and badges are saved under `players/UID`, written only by that player, each badge once. Wins count when a closed board is seen.
 

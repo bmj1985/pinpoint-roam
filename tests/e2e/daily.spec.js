@@ -47,27 +47,16 @@ test.describe('once someone has opened it', () => {
     await expect(page.getByRole('button', { name: /^Join: Daily/ })).toHaveCount(0)
   })
 
-  test("yesterday's final board is a tap away, with no Rematch", async ({ page }) => {
+  test("yesterday's final board is a tap away", async ({ page }) => {
     await page.goto('/')
     await card(page).getByRole('button', { name: "Yesterday's results" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday)}`)
     await expect(page.getByText('Final standings')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Rematch' })).toHaveCount(0)
   })
 })
 
 test.describe('the card follows how far you got', () => {
   test.use({ data: { challenges: daily(today, { me: { ...finished('Test Player') } }) } })
-  test('on a phone its Share my result and Back to menu buttons are the same width', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(`/c/${dailyCode(today)}`)
-    const [share, menu] = await Promise.all(['Share my result', 'Back to menu'].map(
-      (name) => page.getByRole('button', { name, exact: true }).boundingBox()))
-    expect(menu.y).toBeGreaterThan(share.y + share.height)
-    expect(Math.abs(share.width - menu.width)).toBeLessThanOrEqual(1)
-    expect(share.width).toBeLessThan(250)
-  })
-
   test('finished: See scores', async ({ page }) => {
     await page.goto('/')
     await expect(card(page).getByRole('button', { name: 'See scores' })).toBeVisible()

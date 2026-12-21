@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 import {
   useChallengeStore,
   CODE_LENGTH,
@@ -27,8 +27,6 @@ import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
 
 const ch = useChallengeStore();
-/** From a leaderboard's Rematch button: the old challenge's settings, filled in. */
-const rematch = ch.takeRematch();
 const form = reactive({
   code: ch.pendingCode,
   name: "",
@@ -40,11 +38,7 @@ const form = reactive({
   speed: false,
   window: 24,
   customDays: 2,
-  ...rematch?.form,
 });
-const newChallenge = ref(null);
-// Straight to the filled-in form, with no scrolling motion.
-onMounted(() => rematch && newChallenge.value?.scrollIntoView({ behavior: "instant", block: "start" }));
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from(
   { length: MAX_WINDOW_HOURS / 24 - 1 },
@@ -134,12 +128,8 @@ function create() {
       </div>
     </details>
 
-    <fieldset ref="newChallenge" :class="[ui.box, 'items-start sm:grid-cols-2']">
+    <fieldset :class="[ui.box, 'items-start sm:grid-cols-2']">
       <legend :class="ui.legend">Start a new challenge</legend>
-      <p v-if="rematch" role="status" :class="[ui.note, ui.small, 'sm:col-span-2']">
-        <b>Rematch.</b> Same settings as {{ rematch.from || "that challenge" }}, with new places.
-        Create it, then send the new link.
-      </p>
       <label :class="[ui.label, 'sm:col-span-2']">
         <span
           >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span

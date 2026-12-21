@@ -43,6 +43,11 @@ export const ui = {
   /** fieldset box on the challenge menu; min-w-0 stops Firefox stretching the card. */
   box: 'grid min-w-0 gap-[0.7rem] rounded-xl border border-[#d1d5db] px-[0.9rem] pt-[0.7rem] pb-[0.9rem]',
   legend: 'px-[0.3rem] font-bold',
+  /** Today's daily and Your daily, which stand out on computers: they fill the start card's left column. */
+  dailyBox: 'border-brand lg:border-2 lg:bg-white lg:text-center',
+  dailyLegend: 'lg:text-xl',
+  dailyText: 'text-left lg:grid lg:gap-2 lg:text-center lg:text-base lg:text-balance',
+  dailyBtn: 'lg:justify-self-center lg:px-8 lg:py-4 lg:text-xl',
   joinRow: 'flex gap-2',
   codeInput: 'flex-1 text-center font-bold tracking-[0.3em] uppercase',
 

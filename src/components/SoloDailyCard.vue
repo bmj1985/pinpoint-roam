@@ -29,22 +29,22 @@ const action = computed(() => (done.value ? 'See your result' : solo.mine ? 'Car
 </script>
 
 <template>
-  <fieldset v-if="firebaseConfigured" :class="[ui.box, 'border-brand']">
-    <legend :class="ui.legend">Your daily</legend>
+  <fieldset v-if="firebaseConfigured" :class="[ui.box, ui.dailyBox, 'lg:content-evenly lg:gap-3']">
+    <legend :class="[ui.legend, ui.dailyLegend]">Your daily</legend>
     <AccountBar v-if="!currentUser" why="Sign in for one game a day against your own scores. Only you see them." />
     <template v-else>
-      <div :class="ui.small">
+      <div :class="[ui.small, ui.dailyText]">
         <template v-if="done">
-          <p class="text-[1rem] font-bold">Today: {{ done.total.toLocaleString() }}</p>
+          <p class="text-[1rem] font-bold lg:text-2xl">Today: {{ done.total.toLocaleString() }}</p>
           <p :class="ui.muted">Next one in {{ formatCountdown(nextMidnight(now) - now) }}</p>
         </template>
         <template v-else>
-          <p class="font-semibold">{{ describeSettings(DAILY_SETTINGS) }}</p>
+          <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(DAILY_SETTINGS) }}</p>
           <p v-if="solo.stats.games">Your average is {{ Math.round(solo.stats.average).toLocaleString() }}. Can you beat it?</p>
           <p :class="ui.muted">One game a day against your own scores. Only you see them. · {{ formatCountdown(nextMidnight(now) - now) }} left</p>
         </template>
       </div>
-      <button :class="done ? ui.btn : ui.btnPrimary" :disabled="game.loading || !solo.results || capBlocks()" @click="game.startDaily()">{{ action }}</button>
+      <button :class="[done ? ui.btn : ui.btnPrimary, ui.dailyBtn]" :disabled="game.loading || !solo.results || capBlocks()" @click="game.startDaily()">{{ action }}</button>
       <SoloStats />
     </template>
   </fieldset>

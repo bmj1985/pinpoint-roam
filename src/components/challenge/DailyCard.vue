@@ -58,9 +58,9 @@ const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min
 </script>
 
 <template>
-  <fieldset :class="[ui.box, 'border-brand lg:content-center lg:gap-6 lg:border-2 lg:bg-white lg:text-center']">
-    <legend :class="[ui.legend, 'lg:text-xl']">Today's daily</legend>
-    <div :class="[ui.small, 'text-left lg:grid lg:gap-2 lg:text-center lg:text-base lg:text-balance']">
+  <fieldset :class="[ui.box, ui.dailyBox, 'lg:content-center lg:gap-6']">
+    <legend :class="[ui.legend, ui.dailyLegend]">Today's daily</legend>
+    <div :class="[ui.small, ui.dailyText]">
       <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(DAILY_SETTINGS) }}</p>
       <p :class="ui.muted">
         Same places for everyone · {{ closed ? 'closed · next one in' : 'closes in' }} {{ formatCountdown(closes - now) }}
@@ -69,7 +69,7 @@ const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min
       <p v-if="streak" class="font-semibold lg:text-xl">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>
     </div>
     <div :class="[ui.row, 'flex-wrap']">
-      <button v-if="action" :class="[ui.btnPrimary, 'lg:px-8 lg:py-4 lg:text-xl']" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
+      <button v-if="action" :class="[ui.btnPrimary, ui.dailyBtn]" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
       <button v-if="yesterdayPlayed" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(dailyCode(previousDay(today)))">
         Yesterday's results
       </button>

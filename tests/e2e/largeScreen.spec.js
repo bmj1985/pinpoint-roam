@@ -23,3 +23,16 @@ test('the whole start card shows on a laptop without scrolling, on both tabs', a
   await expect(page.getByRole('button', { name: 'Play your daily' })).toBeInViewport({ ratio: 1 })
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
 })
+
+for (const [path, name] of [['/', "Today's daily"], ['/single', 'Your daily']]) {
+  test(`${name} fills the whole left column on a computer`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto(path)
+    const daily = page.getByRole('group', { name })
+    await expect(daily.getByRole('button')).toBeVisible()
+    const last = page.getByRole('button', { name: path === '/' ? 'Create a new challenge' : 'Start game' })
+    const [left, right] = [await daily.boundingBox(), await last.boundingBox()]
+    expect(left.x + left.width).toBeLessThan(right.x)
+    expect(Math.abs(left.y + left.height - (right.y + right.height))).toBeLessThan(2)
+  })
+}

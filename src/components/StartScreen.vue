@@ -83,12 +83,12 @@ function play() {
 
       <CapNotice :key="mode" :can-create="mode === 'family'" />
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
-      <div v-else :class="[ui.columns, 'lg:items-start']">
-        <div class="grid min-w-0 gap-[0.9rem]">
-          <SoloDailyCard />
+      <div v-else :class="ui.columns">
+        <div class="grid min-w-0 gap-[0.9rem] lg:flex lg:flex-col">
+          <SoloDailyCard class="lg:grow" />
           <PausedGames />
         </div>
-        <div class="grid min-w-0 gap-[0.9rem] lg:grid-cols-2">
+        <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-2">
           <label :class="ui.label">
             Region
             <select :class="ui.input" v-model="form.region">

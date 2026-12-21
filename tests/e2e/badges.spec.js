@@ -49,6 +49,27 @@ test.describe('finishing the daily', () => {
   })
 })
 
+test.describe('countries on the badges', () => {
+  const LIMA = { panoId: 'lima', lat: -12.05, lng: -77.04 }
+  const TOKYO = { panoId: 'tokyo', lat: 35.68, lng: 139.69 }
+  const inPeru = { lat: -13.5, lng: -72, distanceKm: 570, score: 3700 }
+  test.use({
+    data: {
+      challenges: {
+        PNS22: {
+          name: 'Pins', createdAt: Date.now() - HOUR, closesAt: Date.now() + HOUR,
+          settings: { region: 'world', movement: 'move', rounds: 3, timeLimit: 60, speed: false, scoring: 7 }, locations: [PARIS, LIMA, TOKYO],
+          results: { me: result('Test Player', [{ lat: 52.5, lng: 13.4, distanceKm: 880, score: 3200 }, inPeru, { timedOut: true, score: 0 }]) },
+        },
+      },
+    },
+  })
+  test('count only when your pin was in the right country', async ({ page }) => {
+    await page.goto('/c/PNS22')
+    await expect.poll(async () => (await player(page))?.countries).toEqual({ Peru: true })
+  })
+})
+
 test.describe('the Daily card', () => {
   test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday } } } } })
   test('shows your streak while today can keep it going', async ({ page }) => {
@@ -88,7 +109,7 @@ test.describe('the Badges page', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText(/Guess within 650 feet.*Earned Dec 20/s)
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
     await expect(page.getByRole('listitem')).toHaveCount(11)
-    await expect(page.getByText('2 of 212 countries played')).toBeVisible()
+    await expect(page.getByText('2 of 212 countries guessed right')).toBeVisible()
     await page.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL('/')
   })

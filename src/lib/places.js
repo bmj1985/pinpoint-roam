@@ -186,7 +186,11 @@ export async function comparePlaces(regionKey, guess, answer) {
   }
 }
 
-/** The country a point is in, by its Natural Earth name, or null at sea. For the country badges. */
-export async function countryAt(point) {
-  return landAt(await loadCountryPieces(), point)?.name ?? null
+/**
+ * The country a round counts for on the country badges, by its Natural Earth
+ * name: the answer's, if the pin was in it too. Else null, also with no pin.
+ */
+export async function countryFound(guess, answer) {
+  if (guess?.lat == null || !(await comparePlaces('world', guess, answer)).rightCountry) return null
+  return landAt(await loadCountryPieces(), answer).name
 }

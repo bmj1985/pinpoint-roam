@@ -38,7 +38,7 @@ describe('badges from a finished game', () => {
   test('nothing earned twice', () => {
     expect(gameBadges({ rounds: [round(5000, 0.1)], total: 5000 }, { ...none, badges: { 'spot-on': 1 } }).badges).toEqual([])
   })
-  describe('countries played, over any number of games', () => {
+  describe('countries guessed right, over any number of games', () => {
     const names = [...PICKABLE_COUNTRIES].sort()
     const seenAll = (n) => Object.fromEntries(names.slice(0, n).map((name) => [countryKey(name), true]))
     test('every country the game can pick: 212', () => {
@@ -50,7 +50,7 @@ describe('badges from a finished game', () => {
       expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], streak: null })
       expect(countryKey('Antigua and Barb.')).not.toMatch(/[.#$[\]/]/)
     })
-    test('one already played, at sea, or not one the game picks, adds nothing', () => {
+    test('one already counted, a wrong guess, or not one the game picks, adds nothing', () => {
       const saved = { ...none, countries: { France: true } }
       expect(gameBadges({ rounds: [round(1), round(1), round(1)], total: 3, countries: ['France', null, 'Antarctica'] }, saved).countries).toEqual([])
     })
@@ -94,6 +94,12 @@ describe('wins', () => {
     expect(winBadges('E', board(1), four)).toEqual({ win: true, badges: ['five-wins'] })
     expect(winBadges('D', board(1), four)).toEqual({ win: false, badges: [] })
   })
+})
+
+test('the country badges say the pin has to be in the right country', () => {
+  const about = (id) => BADGES.find((b) => b.id === id).about
+  expect(about('countries-50')).toBe('Put your pin in the right country, for 50 different countries')
+  expect(about('countries-all')).toBe('Put your pin in the right country, for all 212 countries the game picks')
 })
 
 test('every badge has an icon, a name and what it takes', () => {

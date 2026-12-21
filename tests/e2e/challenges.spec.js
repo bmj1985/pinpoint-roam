@@ -113,7 +113,7 @@ test.describe('signed out', () => {
   test('the Challenge tab asks for a sign-in and shows nothing else', async ({ page }) => {
     await page.goto('/challenge')
     await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
-    await expect(page.getByText('Only your name and photo are shared.')).toBeVisible()
+    await expect(page.getByText('Only the name and profile photo from your Google account are shared.')).toBeVisible()
     await expect(page.getByText('Your open challenges')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Create challenge' })).toHaveCount(0)
     await expect(newChallenge(page)).toHaveCount(0)

@@ -12,6 +12,7 @@ import PastPage from './components/challenge/PastPage.vue'
 import BadgesPage from './components/account/BadgesPage.vue'
 import SettingsDialog from './components/account/SettingsDialog.vue'
 import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
+import { isPointing } from './lib/dailyPointer'
 import { pageName } from './lib/pageNames'
 import { watchPages } from './lib/pageViews'
 import { deleteOldGames } from './lib/savedGames'
@@ -56,6 +57,7 @@ watchPages(() => ({
   path: pageName(route.value, game, challenge),
   // Someone else's challenge opens only from its link or code.
   invited: route.value.page === 'challenge' && !challenge.isDaily && challenge.challenge?.createdBy !== challenge.uid,
+  card: route.value.page === 'challenges' && isPointing(),
 }))
 </script>
 

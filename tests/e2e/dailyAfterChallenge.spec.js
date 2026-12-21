@@ -1,7 +1,7 @@
 import { expect, expectFits, guess, test } from '../support/game.js'
 import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, previousDay } from '../../src/lib/daily.js'
 
-/** The card on a finished challenge that sends everyone who hasn't started today's daily to it. */
+/** The card on a finished challenge that tells everyone who hasn't started today's daily where to find it. */
 const HOUR = 3_600_000
 const PLACE = { panoId: '40,-83', lat: 40, lng: -83 }
 const round = { lat: 41, lng: -84, distanceKm: 140, score: 4000 }
@@ -28,6 +28,7 @@ const data = (results, me) => ({ challenges: { ...games, ...daily(today, results
 
 const card = (page) => page.getByRole('region', { name: "Today's daily" })
 const button = (page, name) => page.getByRole('button', { name, exact: true })
+const goHome = (page) => card(page).getByRole('button', { name: 'Go Home to play' })
 /** No card, once the leaderboard has had time to show one. */
 async function expectNoCard(page) {
   await expect(button(page, 'Share my result')).toBeVisible()
@@ -38,27 +39,48 @@ async function expectNoCard(page) {
 test.describe("today's daily not started", () => {
   test.use({ data: data({ luke: result('Luke Smith', 5) }) })
 
-  test('a player who finishes is sent to it, and its button opens its start page', async ({ page }) => {
+  test('a player who finishes is told about it, and its button goes Home, where the daily is outlined for that visit', async ({ page }) => {
     await page.goto('/c/NYT22')
     await button(page, 'Start').click()
     await expect(page.getByTestId('street-view')).toBeVisible()
     await guess(page)
     await expect(card(page)).toHaveCount(0)
     await button(page, 'See the leaderboard').click()
-    await expect(card(page)).toContainText("Today's daily is open: 5 rounds, the same places for everyone.")
-    await card(page).getByRole('button', { name: "Play today's daily" }).click()
-    await expect(page).toHaveURL(`/c/${dailyCode(today)}`)
-    await expect(page.getByRole('heading', { name: dailyName(today) })).toBeVisible()
-    await expect(button(page, 'Start')).toBeEnabled()
-    // Back returns to the challenge just played.
-    await button(page, 'Back').click()
+    await expect(card(page)).toContainText("There's a new daily every day on the Home screen: 5 rounds, the same places for everyone.")
+    await goHome(page).click()
+    await expect(page).toHaveURL('/')
+    const daily = page.getByRole('group', { name: "Today's daily" })
+    await expect(daily).toHaveCSS('outline-style', 'solid')
+    await expect(daily).toHaveCSS('animation-name', 'none') // still: motion makes some people sick
+    await expect(daily.getByRole('button', { name: "Play today's daily" })).toBeInViewport({ ratio: 1 })
+    // The browser's Back button returns to the challenge just played.
+    await page.goBack()
     await expect(page).toHaveURL('/c/NYT22')
     await expect(card(page)).toBeVisible()
+    // An ordinary visit Home has no outline.
+    await button(page, 'Home').click()
+    await expect(page).toHaveURL('/')
+    await expect(daily).toBeVisible()
+    await expect(daily).toHaveCSS('outline-style', 'none')
+  })
+
+  test('the outline is gone after a look at another tab, or a reload', async ({ page }) => {
+    const daily = page.getByRole('group', { name: "Today's daily" })
+    for (const leave of [
+      async () => { await page.getByRole('tab', { name: 'Single player' }).click(); await page.getByRole('tab', { name: 'Challenge' }).click() },
+      () => page.reload(),
+    ]) {
+      await page.goto('/c/GST22')
+      await goHome(page).click()
+      await expect(daily).toHaveCSS('outline-style', 'solid')
+      await leave()
+      await expect(daily).toHaveCSS('outline-style', 'none')
+    }
   })
 
   test("the challenge's creator sees it too", async ({ page }) => {
     await page.goto('/c/MNE22')
-    await expect(card(page).getByRole('button', { name: "Play today's daily" })).toBeVisible()
+    await expect(goHome(page)).toBeVisible()
   })
 
   test("someone who didn't play the challenge doesn't see it", async ({ page }) => {
@@ -72,7 +94,9 @@ test.describe("today's daily not started", () => {
     await page.goto('/past')
     await page.getByRole('listitem').filter({ hasText: 'Last week' }).getByRole('button').click()
     await expect(page.getByText('Final standings')).toBeVisible()
-    await expect(card(page).getByRole('button', { name: "Play today's daily" })).toBeVisible()
+    await goHome(page).click()
+    await expect(page).toHaveURL('/') // though Back would go to Past challenges
+    await expect(page.getByRole('group', { name: "Today's daily" })).toBeVisible()
   })
 
   for (const [size, viewport] of [['a phone', { width: 390, height: 844 }], ['a small phone', { width: 320, height: 568 }], ['a computer', { width: 1280, height: 800 }]]) {
@@ -89,16 +113,6 @@ test.describe("today's daily not started", () => {
       await expectFits(page)
     })
   }
-})
-
-test.describe('nobody has opened today\'s daily yet', () => {
-  test.use({ data: { challenges: games } })
-  test('the button makes it, and opens it', async ({ page }) => {
-    await page.goto('/c/GST22')
-    await card(page).getByRole('button', { name: "Play today's daily" }).click()
-    await expect(page).toHaveURL(`/c/${dailyCode(today)}`)
-    await expect(button(page, 'Start')).toBeVisible()
-  })
 })
 
 test.describe("today's daily finished", () => {
@@ -132,11 +146,9 @@ test.describe("many past dailies, but not today's", () => {
     await page.clock.install({ time: new Date('2027-01-21T06:30:00Z') }) // 11:30 PM in Denver, still their today
     await page.clock.resume()
   })
-  test('the card shows, with the same words, and opens the one for their own date', async ({ page }) => {
+  test('the card shows, with the same words', async ({ page }) => {
     await page.goto('/c/GST22')
-    await expect(card(page)).toContainText("Today's daily is open: 5 rounds, the same places for everyone.")
-    await card(page).getByRole('button', { name: "Play today's daily" }).click()
-    await expect(page).toHaveURL(`/c/${dailyCode(TODAY)}`)
+    await expect(card(page)).toContainText("There's a new daily every day on the Home screen: 5 rounds, the same places for everyone.")
   })
   test("never on a daily's own board", async ({ page }) => {
     await page.goto(`/c/${dailyCode(days[1])}`)

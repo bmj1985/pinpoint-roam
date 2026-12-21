@@ -14,18 +14,18 @@ export const FIRST_VIEWS = '2026-12-21'
 /** What `from` says for the first page of a visit. */
 export const ENTRY = 'entry'
 
-/** Follows `page()`, which gives { path, invited }, or a null path while nothing is on screen yet. */
+/** Follows `page()`, which gives { path, invited, card } (`card`: sent Home by the daily's card), or a null path while nothing is on screen yet. */
 export function watchPages(page) {
   if (!isLiveSite()) return
   let last = ENTRY
   let refused = false
 
-  async function save(uid, { path, invited }, from) {
+  async function save(uid, { path, invited, card }, from) {
     try {
       const list = `pageViews/${dayOf()}/${uid}`
       const { key } = database.push(database.ref(getDb(), list))
       await database.update(database.ref(getDb(), `${list}/${key}`), {
-        path, from, device: deviceOf(), at: database.serverTimestamp(), ...(invited && { invited: true }),
+        path, from, device: deviceOf(), at: database.serverTimestamp(), ...(invited && { invited: true }), ...(card && { card: true }),
       })
     } catch (e) {
       if (/permission/i.test(e?.message)) refused = true // the owner, whose pages aren't counted: no need to keep asking

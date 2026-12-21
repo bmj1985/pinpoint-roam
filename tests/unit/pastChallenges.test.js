@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { allTime, FEWEST_GAMES, inMyGames, pastEntries, pastRow } from '../../src/lib/pastChallenges'
+import { allTime, FEWEST_GAMES, inMyGames, pastEntries, pastRow, PRACTICE_GAMES } from '../../src/lib/pastChallenges'
 import { dailyCode, dayStarts } from '../../src/lib/daily'
 
 const settings = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false, scoring: 7 }
@@ -40,43 +40,48 @@ describe('a line on the Past tab', () => {
 })
 
 describe('all-time', () => {
-  /** n games of the same average per round for one player, each in a challenge of its own. */
-  const games = (id, n, average) => Array.from({ length: n }, () => game({ [id]: result(id, average * 5) }))
-  const order = (list) => allTime(list).ranked.map((p) => p.id)
+  /** n games of the same average per round for one player, each in a challenge of its own that closed at `closesAt`. */
+  const games = (id, n, average, closesAt = 1000) => Array.from({ length: n }, () => game({ [id]: result(id, average * 5) }, { closesAt }))
+  /** The practice games, then n that count. */
+  const player = (id, n, average) => [...games(id, PRACTICE_GAMES, 0, 1), ...games(id, n, average)]
 
-  test('ranks by average per round, pulled toward the group for few games', () => {
-    // 5 games of 4,000 and 20 of 3,700: the group averages 3,760.
-    const { ranked } = allTime([...games('few', 5, 4000), ...games('many', 20, 3700)])
-    const [first, second] = ranked
-    expect(first).toMatchObject({ id: 'few', average: 4000, games: 5 })
-    expect(first.rating).toBeCloseTo((5 * 4000 + 10 * 3760) / 15)
-    expect(second.rating).toBeCloseTo((20 * 3700 + 10 * 3760) / 30)
+  test('20 finished games to be ranked, and the first 10 left out', () => {
+    expect([FEWEST_GAMES, PRACTICE_GAMES]).toEqual([20, 10])
   })
-  test('20 solid games beat 5 slightly better ones', () => {
-    const others = games('rest', 30, 2000)
-    expect(order([...games('few', 5, 3800), ...games('many', 20, 3500), ...others])).toEqual(['many', 'few', 'rest'])
+  test("a player's first games count toward being ranked, but not toward the average", () => {
+    const { ranked } = allTime([...games('a', 10, 4000, 2), ...games('a', 10, 100, 1)]) // the later ones come first in the list
+    expect(ranked).toMatchObject([{ id: 'a', place: 1, games: 20, average: 4000, rating: 4000 }])
   })
-  test(`fewer than ${FEWEST_GAMES} games isn't ranked yet`, () => {
-    const { ranked, waiting } = allTime([...games('new', 2, 5000), ...games('old', 3, 1000)])
-    expect(ranked.map((p) => [p.id, p.place])).toEqual([['old', 1]])
-    expect(waiting).toMatchObject([{ id: 'new', games: 2 }])
+  test('one game short waits, with how far along each player is', () => {
+    const { ranked, waiting } = allTime([...games('new', 3, 5000), ...player('nearly', 9, 5000), ...player('there', 10, 1000)])
+    expect(ranked.map((p) => p.id)).toEqual(['there'])
+    expect(waiting).toMatchObject([{ id: 'nearly', games: 19, average: 5000 }, { id: 'new', games: 3, average: null, rating: null }])
+  })
+  test("the rating is pulled toward the group's average, less so the more games count", () => {
+    // 10 games of 4,000 and 30 of 3,600 count: the group averages 3,700.
+    const { ranked } = allTime([...player('few', 10, 4000), ...player('many', 30, 3600)])
+    expect(ranked.find((p) => p.id === 'few').rating).toBeCloseTo((10 * 4000 + 10 * 3700) / 20)
+    expect(ranked.find((p) => p.id === 'many').rating).toBeCloseTo((30 * 3600 + 10 * 3700) / 40)
+  })
+  test('many solid games beat a few slightly better ones', () => {
+    const list = [...player('few', 10, 3800), ...player('many', 40, 3600), ...player('rest', 60, 2000)]
+    expect(allTime(list).ranked.map((p) => p.id)).toEqual(['many', 'few', 'rest'])
   })
   test('a game counts as a share of its own maximum, whatever its rounds or rules', () => {
     const old = { ...settings, movement: 'none', scoring: 2, rounds: 3 } // up to 5,200 a round
     const c = { ...game({ a: { name: 'A', finishedAt: 1, total: 15600, rounds: Array(3).fill({ score: 5200, distanceKm: 0 }) } }), settings: old }
-    expect(allTime([c, c, c]).ranked[0].average).toBe(5000)
+    expect(allTime(Array(20).fill(c)).ranked[0].average).toBe(5000)
   })
-  test('wins need someone else to have finished, and unfinished games count for nothing', () => {
+  test('wins need someone else to have finished, first games included, and unfinished games count for nothing', () => {
     const { ranked } = allTime([
-      game({ a: result('A', 9000), b: result('B', 8000) }), game({ a: result('A', 9000), b: { name: 'B', total: 100, rounds: [{ score: 100 }] } }), ...games('a', 1, 1000),
-      ...games('b', 2, 1000),
+      game({ a: result('A', 9000), b: result('B', 8000) }, { closesAt: 1 }), game({ a: result('A', 9000), b: { name: 'B', total: 100, rounds: [{ score: 100 }] } }),
+      ...games('a', 18, 1000), ...games('b', 19, 1000),
     ])
-    expect(ranked.map((p) => [p.id, p.games, p.wins]).sort()).toEqual([['a', 3, 1], ['b', 3, 0]])
+    expect(ranked.map((p) => [p.id, p.games, p.wins]).sort()).toEqual([['a', 20, 1], ['b', 20, 0]])
   })
   test('shows the name and photo from the latest game, and shares a place on a dead heat', () => {
-    const list = [game({ a: result('New name', 5000, { photoURL: 'new' }) }, { closesAt: 9 }), ...games('a', 2, 1000), ...games('b', 2, 1000), game({ b: result('b', 5000) })]
-      .map((c, i) => ({ ...c, closesAt: i ? 1 : 9 }))
-    const { ranked } = allTime(list)
+    const latest = game({ a: result('New name', 5000, { photoURL: 'new' }), b: result('b', 5000) }, { closesAt: 2000 })
+    const { ranked } = allTime([latest, ...games('a', 19, 1000), ...games('b', 19, 1000)])
     expect(ranked.find((p) => p.id === 'a')).toMatchObject({ name: 'New name', photoURL: 'new' })
     expect(ranked.map((p) => p.place)).toEqual([1, 1])
   })

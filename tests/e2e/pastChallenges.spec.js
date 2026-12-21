@@ -69,13 +69,13 @@ test('one opens its final leaderboard, and Back returns to the same list', async
 test('all-time: too few games waits, and your challenges have their own board', async ({ page }) => {
   await page.goto('/past')
   await page.getByRole('tab', { name: 'All-time' }).click()
-  await expect(page.getByText('Nobody has finished 3 games yet.')).toBeVisible()
-  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('1 more game')
+  await expect(page.getByText('Nobody has finished 20 games yet.')).toBeVisible()
+  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('2/20')
   await expect(page.getByTestId('map')).toHaveCount(0)
 })
 
 test.describe('with enough games', () => {
-  const more = Object.fromEntries(['AAAA2', 'BBBB2', 'CCCC2'].map((code, i) => [code, {
+  const more = Object.fromEntries(Array.from({ length: 19 }, (_, i) => `GAM${String.fromCharCode(65 + (i >> 3))}${2 + (i % 8)}`).map((code, i) => [code, {
     name: code, createdBy: 'luke', closesAt: NOW - (30 + i) * HOUR, settings, locations: Array(5).fill(PLACE),
     results: { me: result('Test Player', 15000), luke: result('Luke Smith', 10000) },
   }]))
@@ -89,7 +89,7 @@ test.describe('with enough games', () => {
     await pick(page, 'My challenges')
     const row = page.getByRole('row', { name: /Test P\./ })
     await expect(row).toContainText('🏆')
-    await expect(row).toContainText(/avg 2,\d{3} · 4 games · 3 wins/)
+    await expect(row).toContainText(/avg 2,880 · 20 games · 19 wins/)
   })
 })
 

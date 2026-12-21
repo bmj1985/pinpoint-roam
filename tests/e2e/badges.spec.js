@@ -142,6 +142,22 @@ test.describe('the Badges page', () => {
   test.use({
     data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, right: { OLD22: 50, OLD23: 7 }, close: { OLD22: { mi100: 10, mi10: 6 }, OLD23: { mi100: 1 } }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z'), 'right-bronze': Date.parse('2026-12-19T12:00:00Z'), 'close-100-bronze': Date.parse('2026-12-18T12:00:00Z') } } } },
   })
+  for (const [width, columns] of [[390, 1], [820, 2], [1280, 3]]) {
+    test(`has ${columns} column${columns > 1 ? 's' : ''} of badges at ${width}px wide, with nothing overlapping or cut off`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/badges')
+      await expect(page.getByRole('progressbar').first()).toBeVisible()
+      const boxes = await page.getByRole('listitem').evaluateAll((els) => els.map((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect()
+        return { left, right, top, bottom, cut: el.scrollWidth > el.clientWidth }
+      }))
+      expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(columns)
+      expect(boxes.some((b) => b.cut)).toBe(false)
+      const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+      expect(boxes.some((a, i) => boxes.some((b, j) => i < j && overlap(a, b)))).toBe(false)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    })
+  }
   test('opens from Playing as, with your streak and every badge, earned or not', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Badges' }).click()

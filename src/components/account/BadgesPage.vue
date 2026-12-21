@@ -9,7 +9,11 @@ import LevelProgress from './LevelProgress.vue'
 import StreakLines from './StreakLines.vue'
 import { ui } from '../../lib/ui'
 
-/** Your daily streak and every badge, earned or still to get. */
+/**
+ * Your daily streak and every badge, earned or still to get. One column on
+ * phones; two on tablets, with Close guesses beside the other three with
+ * levels; three on computers, with Close guesses across the whole width.
+ */
 const player = usePlayerStore()
 const earnedOn = (id) => player.saved.badges?.[id]
 const shown = (tracks) => tracks.map((t) => ({ ...t, ...trackLevel(t, player.saved) }))
@@ -21,16 +25,16 @@ const earnedDate = ({ tier }) => (tier ? date.format(earnedOn(tier.id)) : '')
 
 <template>
   <main :class="ui.screen">
-    <div :class="[ui.card, ui.cardNarrow]">
+    <div :class="[ui.card, ui.cardNarrow, currentUser && 'md:max-w-[700px] lg:max-w-[960px]']">
       <h1 :class="ui.title">Badges</h1>
       <AccountBar />
       <template v-if="currentUser">
         <StreakLines class="text-center" />
-        <ul class="grid gap-2">
+        <ul class="grid gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
           <li
             v-for="t in tracks"
             :key="t.id"
-            class="flex items-center gap-3 rounded-[10px] border-2 px-3 py-2 text-left"
+            class="flex items-center gap-3 rounded-[10px] border-2 px-3 py-2 text-left md:col-start-1 lg:col-start-auto"
             :class="t.tier ? 'border-brand bg-white' : 'border-[#e5e0cf]'"
           >
             <span class="text-[1.6rem]" :class="!t.tier && 'opacity-60 grayscale'" aria-hidden="true">{{ t.icon }}</span>
@@ -41,12 +45,12 @@ const earnedDate = ({ tier }) => (tier ? date.format(earnedOn(tier.id)) : '')
             </span>
           </li>
           <li
-            class="flex items-start gap-3 rounded-[10px] border-2 px-3 py-2 text-left"
+            class="flex items-start gap-3 rounded-[10px] border-2 px-3 py-2 text-left md:col-start-2 md:row-span-3 md:row-start-1 lg:col-span-full lg:row-auto"
             :class="close.some((t) => t.tier) ? 'border-brand bg-white' : 'border-[#e5e0cf]'"
           >
             <span class="text-[1.6rem]" :class="!close.some((t) => t.tier) && 'opacity-60 grayscale'" aria-hidden="true">📏</span>
-            <span class="grid min-w-0 flex-1 gap-2">
-              <span>
+            <span class="grid min-w-0 flex-1 gap-2 md:self-stretch md:content-between lg:grid-cols-3 lg:gap-x-6">
+              <span class="lg:col-span-full">
                 <span class="block font-semibold">Close guesses</span>
                 <span :class="[ui.muted, ui.small, 'block']">Put your pin close to the place, in any country</span>
               </span>
@@ -73,7 +77,7 @@ const earnedDate = ({ tier }) => (tier ? date.format(earnedOn(tier.id)) : '')
         </ul>
         <p :class="[ui.muted, ui.small, 'text-center']">Badges count challenges played from Dec 2026 on.</p>
       </template>
-      <button :class="ui.btn" @click="leave('badges')">{{ leaveLabel }}</button>
+      <button class="mx-auto w-full max-w-[356px]" :class="ui.btn" @click="leave('badges')">{{ leaveLabel }}</button>
     </div>
   </main>
 </template>

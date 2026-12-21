@@ -45,6 +45,7 @@ test.describe('finishing the daily', () => {
   test('the daily leaderboard shows streaks of 2 days or more beside names', async ({ page }) => {
     await page.goto(`/c/${dailyCode(today)}`)
     await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥3')
+    await expect(page.getByRole('row', { name: /Test P\./ })).toContainText('🔥7') // with today's added
   })
 })
 

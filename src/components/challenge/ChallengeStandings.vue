@@ -161,7 +161,8 @@ watch(meDone, (done) => {
 watch(() => ch.closed && ch.standings.length, (count) => {
   if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place })
 }, { immediate: true })
-watch(() => ch.isDaily && ch.standings.map((p) => p.id).join(), async (ids) => {
+// Read again when your own streak changes, so yours shows the day just added.
+watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.streak?.count], async ([ids]) => {
   if (!ids) return
   const saved = await player.streaksOf(ids.split(','))
   streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, dayIn())]))

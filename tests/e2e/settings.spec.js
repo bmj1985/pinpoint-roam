@@ -11,8 +11,10 @@ const open = async (page, from = '/') => {
 
 test('the gear is big enough to tap, and level with the "i"', async ({ page }) => {
   await page.goto('/')
-  const gear = await button(page, 'Settings').boundingBox()
-  const info = await button(page, 'How scoring works').boundingBox()
+  await expect(button(page, 'Settings')).toBeVisible()
+  // Measured in one go: the card moves when the sign-in arrives, which could fall between two measurements.
+  const [gear, info] = await page.evaluate(() =>
+    ['Settings', 'How scoring works'].map((name) => document.querySelector(`button[aria-label="${name}"]`).getBoundingClientRect().toJSON()))
   expect(Math.min(gear.width, gear.height)).toBeGreaterThanOrEqual(44)
   expect(gear.y + gear.height / 2).toBeCloseTo(info.y + info.height / 2, 0)
 })

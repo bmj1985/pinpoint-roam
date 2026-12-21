@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { currentUser, firebaseConfigured } from '../lib/firebase'
 import { capBlocks } from '../lib/capState'
-import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
+import { dayIn, nextMidnight } from '../lib/daily'
 import { describeSettings } from '../lib/openChallenges'
 import { formatCountdown } from '../lib/time'
 import { useGameStore } from '../stores/game'
@@ -39,8 +39,8 @@ const action = computed(() => (done.value ? 'See your result' : solo.mine ? 'Car
           <p :class="ui.muted">Next one in {{ formatCountdown(nextMidnight(now) - now) }}</p>
         </template>
         <template v-else>
-          <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(DAILY_SETTINGS) }}</p>
-          <p v-if="solo.stats.games">Your average is {{ Math.round(solo.stats.average).toLocaleString() }}. Can you beat it?</p>
+          <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(solo.stats.settings) }}</p>
+          <p v-if="solo.stats.same">Your average is {{ Math.round(solo.stats.average).toLocaleString() }}. Can you beat it?</p>
           <p :class="ui.muted">One game a day against your own scores. Only you see them. · {{ formatCountdown(nextMidnight(now) - now) }} left</p>
         </template>
       </div>

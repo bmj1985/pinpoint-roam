@@ -2,7 +2,7 @@
 import { computed, onUnmounted } from 'vue'
 import { DAILY_SETTINGS, dailyName } from '../lib/daily'
 import { maxRoundScore } from '../lib/geo'
-import { verdict } from '../lib/soloDaily'
+import { describeSetup, verdict } from '../lib/soloDaily'
 import { useSoloDailyStore } from '../stores/soloDaily'
 import { ui } from '../lib/ui'
 
@@ -19,11 +19,12 @@ const weekday = (day) => dailyName(day).replace('Daily · ', '')
   <div v-if="stats.games" class="grid gap-3 text-center">
     <p v-if="stats.today" class="font-semibold">{{ verdict(stats) }}</p>
     <dl class="grid grid-cols-4 gap-1">
-      <div v-for="[label, value] in [['Played', number(stats.games)], ['Average', number(stats.average)], ['Best', number(stats.best)], ['Streak', `🔥 ${stats.streak}`]]" :key="label" class="flex flex-col-reverse">
+      <div v-for="[label, value] in [['Played', number(stats.games)], ['Average', stats.same ? number(stats.average) : '–'], ['Best', stats.same ? number(stats.best) : '–'], ['Streak', `🔥 ${stats.streak}`]]" :key="label" class="flex flex-col-reverse">
         <dt :class="[ui.muted, 'text-[0.75rem]']">{{ label }}</dt>
         <dd class="font-bold">{{ value }}</dd>
       </div>
     </dl>
+    <p v-if="stats.same < stats.games" :class="[ui.muted, 'text-[0.75rem]']">Average and best are for {{ describeSetup(stats.settings) }}.</p>
     <ol aria-label="Last 7 days" class="grid grid-cols-7 gap-1">
       <li v-for="d in stats.week" :key="d.day" class="text-[0.7rem]" :title="weekday(d.day)" :aria-label="`${weekday(d.day)}: ${d.total == null ? 'not played' : number(d.total)}`">
         <span class="flex h-10 items-end rounded bg-[#e5e0cf]/50">

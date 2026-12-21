@@ -10,6 +10,7 @@ import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, rememberSeen } from '../lib/famousPlaces'
 import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
+import { soloSettings } from '../lib/soloDaily'
 import { useSoloDailyStore } from './soloDaily'
 
 /** The code "your daily" has in the address. No other game can have it: codes leave out I and L. */
@@ -198,11 +199,12 @@ export const useGameStore = defineStore('game', () => {
       if (turn !== looking) return false
       const result = await solo.resultOf(day)
       if (turn !== looking || (!result && resume)) return false
+      const wanted = result ? soloSettings(result) : await solo.chosenNow()
       const locations = await solo.placesOf(day)
       if (turn !== looking) return false
       const startedAt = Date.now()
       if (!result) {
-        await solo.start(day, startedAt).catch(() => {
+        await solo.start(day, startedAt, wanted).catch(() => {
           throw new Error("Couldn't start your daily. Please try again.")
         })
         if (turn !== looking) return false
@@ -212,7 +214,7 @@ export const useGameStore = defineStore('game', () => {
       endAtMidnight()
       places = locations
       code.value = DAILY_GAME
-      settings.value = { ...DAILY_SETTINGS, scoring: result?.scoring ?? SCORING_VERSION }
+      settings.value = { ...wanted, scoring: result?.scoring ?? SCORING_VERSION }
       rounds.value = Object.values(result?.rounds ?? {}).map(({ lat, lng, timedOut, ...r }, i) => ({
         ...r, location: places[i], guess: timedOut ? null : { lat, lng }, distanceKm: r.distanceKm ?? null, startedAt: 0,
       }))

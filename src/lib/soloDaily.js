@@ -1,6 +1,7 @@
 import { DAILY_SETTINGS, dailyName, nextDay, previousDay } from './daily'
 import { formatDistance } from './geo'
 import { hasFinished } from './roundRankings'
+import { MAX_MINUTES } from './movement'
 import { roundMark } from './shareResult'
 
 /** "Your daily", the single player one: how you're doing against yourself, and nobody else. */
@@ -12,11 +13,31 @@ const bestOf = (games) => Math.max(0, ...games.map((g) => g.total))
 const closestOf = (games) =>
   Math.min(...games.flatMap((g) => g.rounds.filter((r) => !r.timedOut && r.distanceKm != null).map((r) => r.distanceKm)))
 
-/** Your numbers on `today`, from your saved results by code. Only finished games count. `before` leaves today's out. */
-export function soloStats(results, today) {
+/**
+ * A daily's settings: the group daily's, with a player's own time limit (seconds, 0 for none) and scoring. `saved` is
+ * what they chose, or a result, which keeps the ones it was started with. Results from before there was a choice have none.
+ */
+export function soloSettings(saved) {
+  const { timeLimit, speed } = saved ?? {}
+  const fits = Number.isInteger(timeLimit) && timeLimit >= 0 && timeLimit % 60 === 0 && timeLimit <= MAX_MINUTES * 60
+  const limit = fits ? timeLimit : DAILY_SETTINGS.timeLimit
+  return { ...DAILY_SETTINGS, timeLimit: limit, speed: fits && limit > 0 && speed === true }
+}
+export const sameSetup = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
+/** What a player can choose, e.g. "5 min per round · accuracy only". */
+export const describeSetup = ({ timeLimit, speed }) =>
+  `${timeLimit ? `${timeLimit / 60} min per round` : 'no time limit'} · ${speed ? 'speed counts' : 'accuracy only'}`
+
+/**
+ * Your numbers on `today`, from your saved results by code. Only finished games count. The streak, the week and the
+ * number of games take in every daily; the average and best only the `same` ones, played with today's `settings`: the
+ * ones it was started with, or else the `chosen` ones. `before` is about those too, leaving today's out.
+ */
+export function soloStats(results, today, chosen) {
+  const settings = soloSettings(Object.values(results ?? {}).find((r) => r.day === today) ?? chosen)
   const games = Object.values(results ?? {})
     .filter((r) => r.day <= today && hasFinished(r, DAILY_SETTINGS.rounds))
-    .map((r) => ({ day: r.day, total: r.total ?? 0, rounds: asList(r.rounds) }))
+    .map((r) => ({ day: r.day, total: r.total ?? 0, rounds: asList(r.rounds), settings: soloSettings(r) }))
     .sort((a, b) => (a.day < b.day ? -1 : 1))
   let run = 0
   let bestStreak = 0
@@ -25,13 +46,16 @@ export function soloStats(results, today) {
     bestStreak = Math.max(bestStreak, run)
   })
   const last = games.at(-1)
-  const earlier = games.filter((g) => g.day !== today)
+  const same = games.filter((g) => sameSetup(g.settings, settings))
+  const earlier = same.filter((g) => g.day !== today)
   const week = []
   for (let day = today; week.length < 7; day = previousDay(day)) week.unshift({ day, total: games.find((g) => g.day === day)?.total ?? null })
   return {
+    settings,
     games: games.length,
-    average: averageOf(games),
-    best: bestOf(games),
+    same: same.length,
+    average: averageOf(same),
+    best: bestOf(same),
     // Still going if the last was yesterday: today isn't over.
     streak: last && (last.day === today || nextDay(last.day) === today) ? run : 0,
     bestStreak,
@@ -42,9 +66,9 @@ export function soloStats(results, today) {
 }
 
 /** A line on how today's went against your own past games. A lower score is only a score to beat. */
-export function verdict({ today, before }) {
+export function verdict({ today, before, games }) {
   if (!today) return ''
-  if (!before.games) return "Your first one. Tomorrow you'll have a score to beat."
+  if (!before.games) return `Your first one${games > 1 ? ' with these settings' : ''}. Tomorrow you'll have a score to beat.`
   const over = Math.round(today.total - before.average)
   const line = today.total > before.best
     ? `New personal best! ${number(today.total - before.best)} more than your last one.`
@@ -53,6 +77,6 @@ export function verdict({ today, before }) {
   return closest < before.closest ? `${line} Closest guess yet: ${formatDistance(closest)}.` : line
 }
 
-/** What "Share my result" sends: your score and a square a round, with nothing about the places. */
-export const soloText = ({ day, total, rounds }, link) =>
-  [`luke is n00b: my daily, ${dailyName(day).replace('Daily · ', '')}`, `${number(total)} points`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')
+/** What "Share my result" sends: your score, your settings if they're your own, and a square a round, with nothing about the places. */
+export const soloText = ({ day, total, rounds, settings }, link) =>
+  [`luke is n00b: my daily, ${dailyName(day).replace('Daily · ', '')}`, `${number(total)} points${!settings || sameSetup(settings, DAILY_SETTINGS) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')

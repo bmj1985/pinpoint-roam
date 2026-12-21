@@ -42,7 +42,7 @@ onMounted(async () => {
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
 /** "Your daily", to share. */
-const dailyText = () => soloText({ day: game.daily, total: game.totalScore, rounds: game.rounds }, window.location.origin + SINGLE)
+const dailyText = () => soloText({ day: game.daily, total: game.totalScore, rounds: game.rounds, settings: game.settings }, window.location.origin + SINGLE)
 onBeforeUnmount(() => session?.release())
 </script>
 

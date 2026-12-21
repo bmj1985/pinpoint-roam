@@ -52,9 +52,15 @@ function google({ before = 685, today = 12, limit = 300, override = true, update
     calls.push({ method, url, body, options })
     if (url.hostname === 'metadata.google.internal') return json({ access_token: url.searchParams.get('scopes') ? 'database-token' : 'cloud-token' })
     if (url.hostname === 'monitoring.googleapis.com') {
-      const start = url.searchParams.get('interval.startTime')
-      const count = start === '2026-12-01T08:00:00.000Z' ? before : today
-      return json(count === null ? {} : { timeSeries: [{ points: [{ value: { int64Value: String(count) } }] }] })
+      const [start, end] = ['startTime', 'endTime'].map((k) => url.searchParams.get(`interval.${k}`))
+      const count = end === '2026-12-21T08:00:00.000Z' ? before : today
+      if (count === null) return json({})
+      const point = (endTime, loads) => ({ interval: { endTime }, value: { int64Value: String(loads) } })
+      return json({ timeSeries: [{
+        metric: { labels: { method: 'loadMap' } },
+        // Newest first, as Google sends them, and one that belongs to the time before.
+        points: [point(end, 5), point(new Date(Date.parse(start) + 60_000).toISOString(), count - 5), point(start, 400)],
+      }] })
     }
     if (url.hostname === 'serviceusage.googleapis.com') {
       if (method === 'GET' && url.pathname.includes('/operations/')) return json({ name: 'operations/1', done: true })
@@ -91,7 +97,7 @@ describe('running the job', () => {
     expect(before.get('filter')).toContain('serviceruntime.googleapis.com/quota/rate/net_usage')
     expect(before.get('filter')).toContain('maps-backend.googleapis.com/billable_default')
     expect(before.get('interval.endTime')).toBe('2026-12-21T08:00:00.000Z')
-    expect(before.get('aggregation.alignmentPeriod')).toBe('1728000s')
+    expect(before.get('aggregation.alignmentPeriod')).toBe('3600s')
     expect(today.get('interval.startTime')).toBe('2026-12-21T08:00:00.000Z')
   })
   test('leaves a limit that is already right alone, and still tells the game', async () => {
@@ -122,6 +128,11 @@ describe('running the job', () => {
     const g = google()
     expect(await go(g, { dry: true })).toMatchObject({ was: 300, limit: 755, changed: false })
     expect(g.calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
+  })
+  test("a trial run shows each day's loads, to check against Google's own reports", async () => {
+    // A load in the hour that ends at midnight belongs to the day before it.
+    expect((await go(google(), { dry: true })).byDay).toEqual({ loadMap: { '2026-12-01': 680, '2026-12-20': 5, '2026-12-21': 12 } })
+    expect(await go(google())).not.toHaveProperty('byDay')
   })
   test("doesn't tell the game about a limit Google refused", async () => {
     const g = google({ update: { done: true, error: { message: 'no permission' } } })

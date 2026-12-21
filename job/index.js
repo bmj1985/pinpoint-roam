@@ -65,26 +65,45 @@ export async function run({ project, database, now = Date.now(), dry = false, fe
     (await ask(scopes ? `${TOKEN}?scopes=${encodeURIComponent(scopes)}` : TOKEN, { headers: { 'Metadata-Flavor': 'Google' } })).access_token
   const token = await pass()
 
-  /** Google's own count between two moments, or null if it has none. */
-  async function loads(from, to) {
-    const seconds = Math.floor((to - from) / 1000)
-    if (seconds < 60) return 0
+  const byDay = {} // loads by Google's name for them and by day, for a trial run
+  /**
+   * Google's own count between two moments, or null if it has none. Asked for
+   * in short steps, and only steps that end inside the time are added up: one
+   * long step can bring in loads from before it.
+   */
+  async function loads(from, to, step) {
+    if (to - from < 60_000) return 0
     const query = new URLSearchParams({
       filter: `metric.type="serviceruntime.googleapis.com/quota/rate/net_usage" AND resource.labels.service="${SERVICE}" AND metric.labels.quota_metric="${METRIC}"`,
       'interval.startTime': new Date(from).toISOString(),
       'interval.endTime': new Date(to).toISOString(),
-      'aggregation.alignmentPeriod': `${seconds}s`,
+      'aggregation.alignmentPeriod': `${step}s`,
       'aggregation.perSeriesAligner': 'ALIGN_SUM',
-      'aggregation.crossSeriesReducer': 'REDUCE_SUM',
     })
-    const { timeSeries } = await ask(`https://monitoring.googleapis.com/v3/projects/${project}/timeSeries?${query}`, { token })
-    if (!timeSeries?.length) return null
-    return timeSeries.flatMap((s) => s.points).reduce((sum, p) => sum + Number(p.value.int64Value ?? p.value.doubleValue ?? 0), 0)
+    let total = null
+    let page = ''
+    do {
+      if (page) query.set('pageToken', page)
+      const { timeSeries = [], nextPageToken } = await ask(`https://monitoring.googleapis.com/v3/projects/${project}/timeSeries?${query}`, { token })
+      for (const { metric, points = [] } of timeSeries) {
+        const days = (byDay[metric?.labels?.method ?? 'unknown'] ??= {})
+        for (const { interval, value } of points) {
+          const end = Date.parse(interval.endTime)
+          if (end <= from || end > to) continue
+          const n = Number(value.int64Value ?? value.doubleValue ?? 0)
+          total = (total ?? 0) + n
+          const day = dayOf(end - 1)
+          if (n) days[day] = (days[day] ?? 0) + n
+        }
+      }
+      page = nextPageToken
+    } while (page)
+    return total === null ? null : Math.round(total)
   }
 
   const { day, daysLeft, monthStart, dayStart } = monthSoFar(now)
-  const usedBefore = await loads(monthStart, dayStart)
-  const usedToday = (await loads(dayStart, now)) ?? 0
+  const usedBefore = await loads(monthStart, dayStart, 3600)
+  const usedToday = (await loads(dayStart, now, 60)) ?? 0
   const limit = dailyLimit({ used: usedBefore, daysLeft })
 
   const quota = await ask(`${USAGE}/projects/${project}/services/${SERVICE}/consumerQuotaMetrics/${encodeURIComponent(METRIC)}/limits/${encodeURIComponent('/d/project')}`, { token })
@@ -109,7 +128,7 @@ export async function run({ project, database, now = Date.now(), dry = false, fe
       token: await pass(DATABASE_SCOPES), method: 'PUT', body: { day, loads: limit, used: usedToday, at: { '.sv': 'timestamp' } },
     })
   }
-  return { day, daysLeft, usedBefore, usedToday, was, limit, changed }
+  return { day, daysLeft, usedBefore, usedToday, was, limit, changed, ...(dry && { byDay }) }
 }
 
 /** What Google Cloud calls. Send { "dry": true } for a trial run. */

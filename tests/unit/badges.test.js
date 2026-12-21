@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BADGES, CONTINENTS, gameBadges, nextStreak, streakNow, winBadges } from '../../src/lib/badges'
+import { BADGES, COUNTRY_STEPS, PICKABLE_COUNTRIES, countryKey, gameBadges, nextStreak, streakNow, winBadges } from '../../src/lib/badges'
 
 describe('the daily streak', () => {
   test('the first daily starts it at 1', () =>
@@ -23,7 +23,7 @@ describe('the daily streak', () => {
 })
 
 const round = (score, distanceKm = 50) => ({ score, distanceKm })
-const none = { badges: {}, continents: {}, streak: null, wins: {} }
+const none = { badges: {}, countries: {}, streak: null, wins: {} }
 
 describe('badges from a finished game', () => {
   test('Spot on: a guess within 200 m', () => {
@@ -38,16 +38,36 @@ describe('badges from a finished game', () => {
   test('nothing earned twice', () => {
     expect(gameBadges({ rounds: [round(5000, 0.1)], total: 5000 }, { ...none, badges: { 'spot-on': 1 } }).badges).toEqual([])
   })
-  test('Every continent: rounds played on all six, over any number of games', () => {
-    const seen = { europe: true, asia: true, africa: true, northAmerica: true, oceania: true }
-    const result = gameBadges({ rounds: [round(100)], total: 100, continents: [['southAmerica']] }, { ...none, continents: seen })
-    expect(result.badges).toEqual(['every-continent'])
-    expect(result.continents).toEqual(['southAmerica'])
-    expect(CONTINENTS).toHaveLength(6)
-  })
-  test('a new continent is noted without a badge until all six', () => {
-    expect(gameBadges({ rounds: [round(100)], total: 100, continents: [['europe', 'asia'], []] }, none))
-      .toEqual({ badges: [], continents: ['europe', 'asia'], streak: null })
+  describe('countries played, over any number of games', () => {
+    const names = [...PICKABLE_COUNTRIES].sort()
+    const seenAll = (n) => Object.fromEntries(names.slice(0, n).map((name) => [countryKey(name), true]))
+    test('every country the game can pick: 212', () => {
+      expect(PICKABLE_COUNTRIES.size).toBe(212)
+      expect(COUNTRY_STEPS).toEqual([50, 100, 150, 200])
+    })
+    test('a new country is noted, by a key the database accepts', () => {
+      const result = gameBadges({ rounds: [round(100), round(100)], total: 200, countries: ['Antigua and Barb.', 'France'] }, none)
+      expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], streak: null })
+      expect(countryKey('Antigua and Barb.')).not.toMatch(/[.#$[\]/]/)
+    })
+    test('one already played, at sea, or not one the game picks, adds nothing', () => {
+      const saved = { ...none, countries: { France: true } }
+      expect(gameBadges({ rounds: [round(1), round(1), round(1)], total: 3, countries: ['France', null, 'Antarctica'] }, saved).countries).toEqual([])
+    })
+    test.each([[49, 'countries-50'], [99, 'countries-100'], [149, 'countries-150'], [199, 'countries-200']])('the %ith new one earns %s', (before, id) => {
+      const next = names[before]
+      const earlier = Object.fromEntries(COUNTRY_STEPS.filter((n) => n <= before).map((n) => [`countries-${n}`, 1]))
+      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [next] }, { ...none, badges: earlier, countries: seenAll(before) }).badges).toEqual([id])
+    })
+    test('the last one earns Every country', () => {
+      const badges = Object.fromEntries(COUNTRY_STEPS.map((n) => [`countries-${n}`, 1]))
+      expect(gameBadges({ rounds: [round(1)], total: 1, countries: [names.at(-1)] }, { ...none, badges, countries: seenAll(211) }).badges)
+        .toEqual(['countries-all'])
+    })
+    test('steps missed on the way are given together', () => {
+      expect(gameBadges({ rounds: [round(1), round(1)], total: 2, countries: names.slice(99, 101) }, { ...none, countries: seenAll(99) }).badges)
+        .toEqual(['countries-50', 'countries-100'])
+    })
   })
   test('a daily adds to the streak, and 7 and 30 days in a row earn badges', () => {
     const six = { count: 6, best: 6, lastDay: '2026-12-20' }
@@ -77,6 +97,6 @@ describe('wins', () => {
 })
 
 test('every badge has an icon, a name and what it takes', () => {
-  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'every-continent'])
+  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'countries-50', 'countries-100', 'countries-150', 'countries-200', 'countries-all'])
   for (const b of BADGES) expect(b).toEqual({ id: expect.any(String), icon: expect.any(String), name: expect.any(String), about: expect.any(String) })
 })

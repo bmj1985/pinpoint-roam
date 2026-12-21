@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
 import { BADGES, gameBadges, winBadges } from '../lib/badges'
-import { continentsAt } from '../lib/places'
+import { countryAt } from '../lib/places'
 
 /**
  * Your streak and badges (players/UID in the database), and the badges just
@@ -43,14 +43,14 @@ export const usePlayerStore = defineStore('player', () => {
     } catch {} // a badge is never worth an error on screen
   }
 
-  /** After a finished challenge: badges for its rounds, the continents its places are on, and the daily streak. */
+  /** After a finished challenge: badges for its rounds, the countries its places are in, and the daily streak. */
   async function recordGame({ rounds, total, locations, daily }) {
     if (!currentUser.value) return
-    const continents = await Promise.all(locations.slice(0, rounds.length).map((l) => continentsAt(l).catch(() => [])))
+    const countries = await Promise.all(locations.slice(0, rounds.length).map((l) => countryAt(l).catch(() => null)))
     await whenLoaded()
-    const earned = gameBadges({ rounds, total, continents, daily }, saved.value)
+    const earned = gameBadges({ rounds, total, countries, daily }, saved.value)
     const changes = {}
-    for (const c of earned.continents) changes[`continents/${c}`] = true
+    for (const key of earned.countries) changes[`countries/${key}`] = true
     const before = saved.value.streak
     if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
       changes.streak = earned.streak

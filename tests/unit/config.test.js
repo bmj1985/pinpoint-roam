@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
-import { BADGES, CONTINENTS } from '../../src/lib/badges'
+import { BADGES, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
@@ -122,10 +122,11 @@ describe('database rules', () => {
       expect('made-up').not.toMatch(ids)
       expect(player.badges.$id['.validate']).toContain('!data.exists()')
     })
-    test('the six continents', () => {
-      const names = pattern(player.continents.$c['.validate'])
-      for (const c of CONTINENTS) expect(c).toMatch(names)
-      expect('antarctica').not.toMatch(names)
+    test('every country the game picks, as a key', () => {
+      const rule = new Function('$c', 'newData', `return ${player.countries.$c['.validate']}`)
+      for (const name of PICKABLE_COUNTRIES) expect(rule(countryKey(name), { val: () => true })).toBe(true)
+      expect(rule('x'.repeat(61), { val: () => true })).toBe(false)
+      expect(rule('France', { val: () => 1 })).toBe(false)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })

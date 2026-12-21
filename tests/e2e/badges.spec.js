@@ -32,7 +32,7 @@ test.describe('finishing the daily', () => {
     await expect.poll(() => player(page)).toMatchObject({
       streak: { count: 7, best: 7, lastDay: today },
       badges: { 'spot-on': expect.any(Number), 'streak-7': expect.any(Number) },
-      continents: { europe: true },
+      countries: { France: true },
     })
     await toast(page).getByRole('button', { name: 'Close' }).click()
     await expect(toast(page)).toHaveCount(0)
@@ -78,7 +78,7 @@ test.describe('winning', () => {
 
 test.describe('the Badges page', () => {
   test.use({
-    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z') } } } },
+    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z') } } } },
   })
   test('opens from Playing as, with your streak and every badge, earned or not', async ({ page }) => {
     await page.goto('/')
@@ -87,7 +87,8 @@ test.describe('the Badges page', () => {
     await expect(page.getByText('🔥 3 days in a row · best 5')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText('Earned Dec 20')
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
-    await expect(page.getByRole('listitem')).toHaveCount(7)
+    await expect(page.getByRole('listitem')).toHaveCount(11)
+    await expect(page.getByText('2 of 212 countries played')).toBeVisible()
     await page.getByRole('button', { name: 'Back to menu' }).click()
     await expect(page).toHaveURL('/')
   })

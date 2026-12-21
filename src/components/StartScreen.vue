@@ -10,6 +10,7 @@ import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/mov
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
+import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import PausedGames from "./PausedGames.vue";
 import CapNotice from "./CapNotice.vue";
@@ -26,6 +27,8 @@ const settings = computed(() => {
 useUsualTimeLimit(form);
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
 const mode = homeTab;
+/** Signed out, the Challenge tab is only a sign-in button, which needs no columns. */
+const columns = computed(() => mode.value === "single" || currentUser.value || !authReady.value);
 const menu = ref(null); // the family tab, which has its own settings form
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
@@ -42,7 +45,7 @@ function play() {
 
 <template>
   <main :class="ui.screen">
-    <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow]">
+    <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow, columns && ui.cardColumns]">
       <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">
         <!-- Drawn, as the ⚙ character is small and off-centre on iPhones. -->
@@ -54,7 +57,7 @@ function play() {
       <h2 class="-mt-2 text-center text-lg font-medium text-brand">
         A geolocation game for family and friends
       </h2>
-      <p :class="[ui.muted, ui.para]">
+      <p :class="[ui.muted, ui.para, 'lg:my-0 lg:text-center']">
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.
       </p>
@@ -80,40 +83,44 @@ function play() {
 
       <CapNotice :key="mode" :can-create="mode === 'family'" />
       <ChallengeMenu v-if="mode === 'family'" ref="menu" />
-      <template v-else>
-        <SoloDailyCard />
-        <PausedGames />
-        <label :class="ui.label">
-          Region
-          <select :class="ui.input" v-model="form.region">
-            <option v-for="(r, key) in REGIONS" :key="key" :value="key">
-              {{ r.label }}
-            </option>
-          </select>
-        </label>
-        <label :class="ui.label">
-          Movement
-          <select :class="ui.input" v-model="form.movement">
-            <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">
-              {{ label }}
-            </option>
-          </select>
-        </label>
-        <label :class="ui.label">
-          Rounds
-          <select :class="ui.input" v-model="form.rounds">
-            <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
-          </select>
-        </label>
-        <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" />
-        <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
-        <p :class="[ui.muted, ui.small]">{{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}</p>
+      <div v-else :class="ui.columns">
+        <div class="grid min-w-0 gap-[0.9rem] lg:flex lg:flex-col">
+          <SoloDailyCard class="lg:grow" />
+          <PausedGames />
+        </div>
+        <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-2">
+          <label :class="ui.label">
+            Region
+            <select :class="ui.input" v-model="form.region">
+              <option v-for="(r, key) in REGIONS" :key="key" :value="key">
+                {{ r.label }}
+              </option>
+            </select>
+          </label>
+          <label :class="ui.label">
+            Movement
+            <select :class="ui.input" v-model="form.movement">
+              <option v-for="(label, key) in MOVEMENTS" :key="key" :value="key">
+                {{ label }}
+              </option>
+            </select>
+          </label>
+          <label :class="[ui.label, 'lg:col-span-2']">
+            Rounds
+            <select :class="ui.input" v-model="form.rounds">
+              <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
+            </select>
+          </label>
+          <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="lg:col-span-2" />
+          <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
+          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}</p>
 
-        <button :class="ui.btnPrimary" :disabled="game.loading || capBlocks()" @click="play">
-          Start game
-        </button>
-        <p v-if="game.error" :class="ui.errorText">{{ game.error }}</p>
-      </template>
+          <button :class="[ui.btnPrimary, 'lg:col-span-2']" :disabled="game.loading || capBlocks()" @click="play">
+            Start game
+          </button>
+          <p v-if="game.error" :class="[ui.errorText, 'lg:col-span-2']">{{ game.error }}</p>
+        </div>
+      </div>
     </div>
   </main>
 </template>

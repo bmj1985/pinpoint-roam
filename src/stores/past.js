@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
+import { useHiddenStore } from './hidden'
 import { allTime, inMyGames, pastEntries, pastRow } from '../lib/pastChallenges'
 
 const PAGE = 20
@@ -20,9 +21,11 @@ export const usePastStore = defineStore('past', () => {
   const failed = ref(false)
   const read = reactive({}) // challenges by code; null for a daily nobody opened
 
+  const hidden = useHiddenStore()
   const uid = computed(() => currentUser.value?.uid ?? '')
   const entries = computed(() => pastEntries(mine.value, now.value))
-  const picked = computed(() => entries.value.filter((e) => filter.value === 'all' || e.daily === (filter.value === 'daily')))
+  const picked = computed(() => entries.value.filter((e) =>
+    !hidden.codes[e.code] && (filter.value === 'all' || e.daily === (filter.value === 'daily'))))
   const page = computed(() => picked.value.slice(0, limit.value))
   const more = computed(() => picked.value.length > limit.value)
   const rows = computed(() => page.value.map(({ code }) => read[code] && pastRow(code, read[code], uid.value)).filter(Boolean))
@@ -35,7 +38,7 @@ export const usePastStore = defineStore('past', () => {
   })
 
   const needed = computed(() => (tab.value === 'past' ? page.value : counted.value).map((e) => e.code))
-  const loading = computed(() => !failed.value && (!mine.value || needed.value.some((code) => !(code in read))))
+  const loading = computed(() => !failed.value && (!mine.value || !hidden.loaded || needed.value.some((code) => !(code in read))))
 
   const fetchOne = async (path) => (await database.get(database.ref(getDb(), path))).val()
   const asked = new Set()
@@ -73,6 +76,13 @@ export const usePastStore = defineStore('past', () => {
     }
   }
 
+  /** Drops a challenge that was just deleted. */
+  function forget(code) {
+    const { [code]: _, ...rest } = mine.value ?? {}
+    mine.value = rest
+    delete read[code]
+  }
+
   watch(needed, load)
   // A page of dailies nobody finished shows nothing: go on to the next.
   watch([loading, rows], () => {
@@ -87,5 +97,5 @@ export const usePastStore = defineStore('past', () => {
     open()
   })
 
-  return { tab, filter, group, rows, more, standings, loading, failed, uid, open, showMore: () => (limit.value += PAGE) }
+  return { tab, filter, group, rows, more, standings, loading, failed, uid, open, forget, showMore: () => (limit.value += PAGE) }
 })

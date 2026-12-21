@@ -159,6 +159,35 @@ describe('database rules', () => {
       expect(run(mine.$code['.validate'], { saved, value: 5, $code: 'ZZZZZ' })).toBe(false)
       expect(run(mine.$code['.validate'], { saved, value: 5, $code: '9AAAB' })).toBe(false)
     })
+    test('its creator can delete one that nobody else has started, and only that', () => {
+      const rule = rules.challenges.$code['.write']
+      const data = { createdBy: 'me', closesAt: 5 }
+      expect(run(rule, { data })).toBe(true)
+      expect(run(rule, { data: { ...data, results: { luke: {} } } })).toBe(false)
+      expect(run(rule, { data: { ...data, results: { luke: {} } }, admin: true })).toBe(false)
+      expect(run(rule, { data, uid: 'luke' })).toBe(false)
+      expect(run(rule, { data, uid: null })).toBeFalsy()
+      expect(run(rule, { data, value: { ...data, closesAt: 9 } })).toBe(false) // no changing it
+      expect(run(rule, { data, $code: '9AAAB' })).toBe(false) // a daily is everyone's
+      expect(run(rule, {})).toBe(false)
+      expect(run(rule, { value: data })).toBe(true) // creating still works
+      expect(run(rule, { value: data, uid: 'luke' })).toBe(false)
+    })
+    test('a player can take one off their own list', () => {
+      expect(run(mine.$code['.write'], { data: 5 })).toBe(true)
+      expect(run(mine.$code['.write'], { data: 5, uid: 'luke' })).toBe(false)
+    })
+    test('what a player hides is theirs alone, and only challenges they created', () => {
+      const hidden = rules.hiddenChallenges.$uid
+      const saved = { challenges: { ABCDE: { createdBy: 'me' }, ZZZZZ: { createdBy: 'luke' } } }
+      for (const kind of ['.read', '.write']) {
+        expect(run(hidden[kind], { value: { ABCDE: true } })).toBe(true)
+        expect(run(hidden[kind], { value: { ABCDE: true }, uid: 'luke' })).toBe(false)
+      }
+      expect(run(hidden.$code['.validate'], { saved, value: true })).toBe(true)
+      expect(run(hidden.$code['.validate'], { saved, value: 'x' })).toBe(false)
+      expect(run(hidden.$code['.validate'], { saved, value: true, $code: 'ZZZZZ' })).toBe(false)
+    })
     test("a player's wins hold challenge codes, so others see only their streak", () => {
       expect(run(rules.players.$uid['.read'])).toBe(true)
       expect(run(rules.players.$uid['.read'], { uid: 'luke' })).toBe(false)
@@ -173,7 +202,7 @@ describe('database rules', () => {
         'me', 'ABCDE', node({ challenges: { ABCDE: { closesAt } } }), node(data), node(value), auth, 1000)
     }
     const finished = { finishedAt: 5 }
-    test.each(['players', 'myChallenges', 'soloResults', 'singlePlayer'])('a player can remove all of their own %s, and nobody else can', (list) => {
+    test.each(['players', 'myChallenges', 'hiddenChallenges', 'soloResults', 'singlePlayer'])('a player can remove all of their own %s, and nobody else can', (list) => {
       const rule = rules[list].$uid['.write']
       expect(run(rule, { data: { a: 1 } })).toBe(true)
       expect(run(rule, { data: { a: 1 }, uid: 'luke' })).toBe(false)

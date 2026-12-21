@@ -5,6 +5,9 @@ import { openChallenges } from '../../lib/openChallenges'
 import { formatCountdown } from '../../lib/time'
 import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
+import { useHiddenStore } from '../../stores/hidden'
+import HiddenNote from './HiddenNote.vue'
+import RemoveChallenge from './RemoveChallenge.vue'
 
 /**
  * The open challenges you created or joined. Others are found by their link
@@ -14,13 +17,14 @@ import { ui } from '../../lib/ui'
 const ACTIONS = { new: 'Play', started: 'Carry on', finished: 'See scores' }
 
 const ch = useChallengeStore()
+const hidden = useHiddenStore()
 const mine = ref(null) // { code: closesAt }
 const data = ref({}) // the open ones, by code; null for one that couldn't be read
 const failed = ref(false)
 const now = ref(Date.now())
-const open = computed(() => Object.keys(mine.value ?? {}).filter((code) => mine.value[code] > now.value))
-const loading = computed(() => !mine.value || open.value.some((code) => !(code in data.value)))
-const list = computed(() => openChallenges(Object.fromEntries(Object.entries(data.value).filter(([, c]) => c)), ch.uid, now.value))
+const open = computed(() => Object.keys(mine.value ?? {}).filter((code) => mine.value[code] > now.value && !hidden.codes[code]))
+const loading = computed(() => !mine.value || !hidden.loaded || open.value.some((code) => !(code in data.value)))
+const list = computed(() => openChallenges(Object.fromEntries(Object.entries(data.value).filter(([code, c]) => c && !hidden.codes[code])), ch.uid, now.value))
 
 // This list is only shown to someone signed in, so Firebase and its database functions are loaded (see firebase.js).
 const { onValue, ref: dbRef } = database
@@ -53,6 +57,11 @@ onUnmounted(() => {
           <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}</p>
           <p :class="!c.name && 'font-semibold'">{{ c.about }}</p>
           <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>
+          <RemoveChallenge
+            v-if="c.removal"
+            :code="c.code" :name="c.name || c.about" :removal="c.removal" :played="c.mine !== 'new'"
+            :class="[ui.muted, 'block']"
+          />
         </div>
         <button
           class="flex-none rounded-full border-2 px-3 py-1 text-[0.9rem] font-semibold disabled:opacity-55"
@@ -65,5 +74,6 @@ onUnmounted(() => {
         </button>
       </li>
     </ul>
+    <HiddenNote />
   </fieldset>
 </template>

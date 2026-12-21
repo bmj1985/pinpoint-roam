@@ -2,6 +2,7 @@ import { MOVE, MOVEMENTS, speedCounts } from './movement'
 import { REGIONS } from './regions'
 import { hasFinished } from './roundRankings'
 import { isDailyCode } from './daily'
+import { removalFor } from './removeChallenge'
 
 /** The longest name a challenge can have (also in database.rules.json). */
 export const NAME_LENGTH = 40
@@ -32,7 +33,8 @@ export function describeSettings(saved) {
  * Which of a player's challenges are still open, soonest to close first, apart
  * from the daily, which has its own card. Leaves out
  * players and scores, which stay hidden until you've played. `mine` is how far
- * this player has got: 'new', 'started' or 'finished'.
+ * this player has got: 'new', 'started' or 'finished'. `removal` is whether
+ * they can delete or hide it.
  */
 export function openChallenges(data, uid, now) {
   return Object.entries(data ?? {})
@@ -46,6 +48,7 @@ export function openChallenges(data, uid, now) {
         closesAt: c.closesAt,
         about: describeSettings(c.settings),
         finished: Object.values(c.results ?? {}).filter((r) => hasFinished(r, c.settings?.rounds)).length,
+        removal: removalFor(code, c, uid),
         mine: me?.finishedAt ? 'finished' : me ? 'started' : 'new',
       }
     })

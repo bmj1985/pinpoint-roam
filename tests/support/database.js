@@ -1,7 +1,8 @@
 /**
  * Stands in for firebase/database: the parts the game uses, kept in the tab's
  * session storage so that it survives a reload. `log` lists every write. Like
- * the real rules, it gives whole lists only to admins.
+ * the real rules, it gives whole lists only to admins, and won't delete a
+ * challenge that still has results.
  */
 const KEY = 'test:database'
 const read = () => JSON.parse(sessionStorage.getItem(KEY) ?? '{"data":{},"log":[]}')
@@ -22,6 +23,9 @@ function write(path, values) {
   const db = read()
   for (const [key, value] of Object.entries(values)) {
     const keys = `${path}/${key}`.split('/').filter(Boolean)
+    if (value === null && keys.length === 2 && keys[0] === 'challenges' && Object.keys(at(keys.join('/'))?.results ?? {}).length) {
+      throw new Error('PERMISSION_DENIED: Permission denied')
+    }
     const last = keys.pop()
     const parent = keys.reduce((o, k) => (o[k] ??= {}), db.data)
     if (value === null) delete parent[last]

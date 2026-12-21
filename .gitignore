@@ -10,3 +10,4 @@ test-results
 playwright-report
 coverage
 .coverage-cache.json
+setup-rolling-limit.sh

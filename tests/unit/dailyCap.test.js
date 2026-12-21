@@ -11,17 +11,11 @@ afterEach(() => {
 })
 
 describe('whether the day\'s Google loads are used up', () => {
-  test('the cap is the 300 map loads a day set in Google Cloud', async () => {
-    const { DAILY_CAP } = await load()
-    expect(DAILY_CAP).toBe(300)
-  })
   test.each([
-    [{ maps: 0, viewers: 0 }, false],
-    [{ maps: 299, viewers: 120 }, false],
-    [{ maps: 300, viewers: 120 }, true],
-    [{ maps: 120, viewers: 300 }, true],
-    [{ maps: 412 }, true],
-    [{}, false],
+    [{ used: 0, limit: 755 }, false],
+    [{ used: 754, limit: 755 }, false],
+    [{ used: 755, limit: 755 }, true],
+    [{ used: 0, limit: 0 }, true], // the month's loads are gone
     [null, false], // the counts couldn't be read: never stop anyone playing
   ])('%j: %s', async (loads, used) => {
     const { capReached } = await load()
@@ -30,28 +24,42 @@ describe('whether the day\'s Google loads are used up', () => {
 })
 
 describe('reading today\'s loads', () => {
-  test('asks for just the two counters, for the Pacific day', async () => {
+  const DAY = '2026-12-15'
+  /** The database's answers, by the end of the path. */
+  const answers = (values) => vi.fn(async (url) => {
+    const value = values[url.match(/(\w+)\.json$/)[1]]
+    return value === 'refused' ? { ok: false, status: 401 } : { ok: true, json: async () => value ?? null }
+  })
+  const today = async (values) => {
     vi.setSystemTime(new Date('2026-12-16T05:00:00Z')) // still the 15th in California
-    const fetch = vi.fn(async (url) => ({ ok: true, json: async () => (url.includes('/maps.') ? 301 : 140) }))
-    vi.stubGlobal('fetch', fetch)
+    vi.stubGlobal('fetch', answers(values))
     const { fetchTodayLoads } = await load()
-    expect(await fetchTodayLoads()).toEqual({ maps: 301, viewers: 140 })
+    return fetchTodayLoads()
+  }
+  afterEach(() => vi.useRealTimers())
+
+  test('asks for just the limit and the two counters, for the Pacific day', async () => {
+    await today({})
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
       'https://stats.test/stats/daily/2026-12-15/maps.json',
       'https://stats.test/stats/daily/2026-12-15/viewers.json',
+      'https://stats.test/stats/limit.json',
     ])
-    vi.useRealTimers()
   })
-  test('a day with nothing counted yet is zero', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => null })))
-    const { fetchTodayLoads } = await load()
-    expect(await fetchTodayLoads()).toEqual({ maps: 0, viewers: 0 })
-  })
-  test.each([
-    ['a refused read', async () => ({ ok: false, json: async () => ({ error: 'Permission denied' }) })],
-    ['no connection', async () => { throw new Error('offline') }],
-  ])('%s gives null, so nobody is stopped', async (_, answer) => {
-    vi.stubGlobal('fetch', vi.fn(answer))
+  test("maps and Street View count together, as in Google's limit", async () =>
+    expect(await today({ maps: 180, viewers: 121, limit: { day: DAY, loads: 755, used: 20 } })).toEqual({ used: 301, limit: 755 }))
+  test("Google's own count is used when it's higher: it sees loads the game doesn't", async () =>
+    expect(await today({ maps: 95, viewers: 40, limit: { day: DAY, loads: 755, used: 226 } })).toEqual({ used: 226, limit: 755 }))
+  test("yesterday's count is not today's, but its limit stands until the job sets another", async () =>
+    expect(await today({ maps: 2, viewers: 1, limit: { day: '2026-12-14', loads: 400, used: 390 } })).toEqual({ used: 3, limit: 400 }))
+  test('a limit of nothing is a limit', async () =>
+    expect(await today({ limit: { day: DAY, loads: 0, used: 0 } })).toEqual({ used: 0, limit: 0 }))
+  test.each([['no limit saved yet', null], ['a limit that can\'t be read', 'refused']])('%s: the 300 a day set by hand', async (_, limit) =>
+    expect(await today({ maps: 5, viewers: 4, limit })).toEqual({ used: 9, limit: 300 }))
+  test('counters that can\'t be read give null, so nobody is stopped', async () =>
+    expect(await today({ maps: 'refused' })).toBeNull())
+  test('so does no connection', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
     const { fetchTodayLoads } = await load()
     expect(await fetchTodayLoads()).toBeNull()
   })

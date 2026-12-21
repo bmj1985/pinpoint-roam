@@ -4,12 +4,13 @@ import { mapLoads } from './sharedMap'
 import { panoramaLoads } from './sharedPanorama'
 
 /** What the game last read of today's Google loads. */
-export const cap = reactive({ reached: false, resetAt: '' })
+export const cap = reactive({ reached: false, limit: 0, resetAt: '' })
 
 /** Reads today's loads again: each time a screen with a Start button opens. */
 export async function checkCap() {
   const loads = await fetchTodayLoads()
   cap.reached = capReached(loads)
+  cap.limit = loads?.limit ?? 0
   cap.resetAt = cap.reached ? resetTime() : ''
 }
 

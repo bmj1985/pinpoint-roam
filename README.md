@@ -38,7 +38,7 @@ The game walks with the arrow keys (and W and S) itself, in `src/lib/stepKeys.js
 3. Restrict the key so it is useless to anyone who copies it:
    - Under **Application restrictions**, choose **Websites** and add `http://localhost:5173/*` plus the address you deploy to, if any.
    - Under **API restrictions**, allow only **Maps JavaScript API**.
-4. Cap daily usage under APIs & Services, Maps JavaScript API, **Quotas**: set the per-day map-load and Street View quotas to something like 300, which is far above family use and well under the free monthly allowance.
+4. Cap daily usage under APIs & Services, Maps JavaScript API, **Quotas**: set **Map loads per day** to 300. Google counts map and Street View loads together towards it. To let unused loads carry forward, set up the job in [`job/`](job/README.md), which then sets this number every night.
 5. Add a budget alert under Billing, **Budgets & alerts**: create a $1 budget with email alerts at 50%, 90% and 100%, so you hear about any charge right away.
 6. For production styling you can create your own Map ID under Map Management and set `VITE_GOOGLE_MAP_ID`. The default `DEMO_MAP_ID` is fine for personal use.
 
@@ -48,11 +48,11 @@ Prices from the [Google Maps Platform pricing page](https://developers.google.co
 
 | SKU | Free per month | Price after that | Used per 5-round game |
 |---|---|---|---|
-| Dynamic Street View | 5,000 loads | $14 per 1,000 | 1 per visit, if Google bills only new viewers |
+| Dynamic Street View | 5,000 loads | $14 per 1,000 | 1 per visit |
 | Dynamic Maps | 10,000 loads | $7 per 1,000 | 1 per visit |
 | Street View Metadata | Unlimited | Free | location lookups |
 
-Street View is the limit, at roughly 5,000 visits a month before anything is billed (or 1,000 five-round games, if moving the viewer turns out to be billed too). Family play should cost $0, and the daily quota cap above makes an accidental bill impossible.
+Street View is the limit, at roughly 5,000 visits a month before anything is billed. Moving around inside the viewer isn't a new load. Family play should cost $0. The daily limit keeps normal play inside both free allowances, but it can't tell maps from Street View: someone who deliberately loaded only Street View up to the limit every day could cost about $60 a month.
 
 ## Usage stats
 
@@ -103,7 +103,7 @@ Challenges from before `myChallenges` existed are added once with `node scripts/
 - `checks/CODE/UID/ROUND` holds each round's `startedAt` and `guessedAt`, set by the database's clock, and `away` and `awaySeconds` from `src/lib/away.js`. Only admins can read it, and each value is set once. The game saves it beside the result and carries on if that fails.
 - It can't see a second device, or someone reading the places from the database, and time away comes from the player's own browser.
 
-**Daily cap** (`src/lib/dailyCap.js`, `CapNotice.vue`): Google gives no sign when the 300 a day cap is reached, so the game reads its own `maps` and `viewers` counters for the Pacific day (the only counters anyone can read) and turns Start off until midnight Pacific. A visit that already has its map carries on.
+**Daily limit** (`src/lib/dailyCap.js`, `CapNotice.vue`): Google gives no sign when its daily limit is reached, so the game compares the limit (`stats/limit`, saved by the job in [`job/`](job/README.md), or 300 without it) with today's loads and turns Start off until midnight Pacific. Today's loads are the game's own `maps` and `viewers` counters added together, or Google's count from the job's last hourly run if that's higher, since Google also counts testing. A visit that already has its map carries on. This is only a message: Google's limit is what stops the loads.
 
 Setup:
 

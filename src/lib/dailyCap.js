@@ -1,30 +1,37 @@
 import { dayOf } from './usage'
 
 /**
- * Google Cloud stops the game's maps after 300 loads a day (see the README),
- * so nothing is ever billed. Past that, Google just shows a broken map, and
- * it gives the page no way to find out. So the game reads its own daily
- * counters (the ones the admin page adds up) and says so before anyone starts.
+ * Google stops the game's maps after a number of loads a day, so nothing is
+ * billed. Maps and Street View count together. A job in Google Cloud sets the
+ * number each night, carrying unused loads forward (see job/README.md), and
+ * saves it in the database. Past it, Google just shows a broken map and gives
+ * the page no way to find out, so the game compares the limit with today's
+ * loads and says so before anyone starts.
  */
-export const DAILY_CAP = 300
+export const DEFAULT_LIMIT = 300 // set by hand in Google Cloud, before the job's first run
 
 const databaseURL = () => (import.meta.env?.VITE_FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '')
 
-/** Whether today's map or Street View loads have reached the cap. Unknown counts never stop anyone. */
-export const capReached = (loads) => Math.max(loads?.maps ?? 0, loads?.viewers ?? 0) >= DAILY_CAP
+/** Whether today's loads have reached the limit. Unknown counts never stop anyone. */
+export const capReached = (loads) => Boolean(loads) && loads.used >= loads.limit
 
-/** Today's map and Street View loads, e.g. { maps: 120, viewers: 118 }, or null if they can't be read. */
+/** Today's loads and their limit, e.g. { used: 226, limit: 755 }, or null if they can't be read. */
 export async function fetchTodayLoads() {
   const base = databaseURL()
   if (!base) return null
-  const read = async (key) => {
-    const answer = await fetch(`${base}/stats/daily/${dayOf()}/${key}.json`)
+  const today = dayOf()
+  const read = async (path) => {
+    const answer = await fetch(`${base}/stats/${path}.json`)
     if (!answer.ok) throw new Error(`stats ${answer.status}`)
-    return Number(await answer.json()) || 0
+    return answer.json()
   }
   try {
-    const [maps, viewers] = await Promise.all([read('maps'), read('viewers')])
-    return { maps, viewers }
+    const [maps, viewers, set] = await Promise.all([
+      read(`daily/${today}/maps`), read(`daily/${today}/viewers`), read('limit').catch(() => null),
+    ])
+    // Google also counts loads the game doesn't, such as testing, but its count is up to an hour old.
+    const google = set?.day === today ? set.used ?? 0 : 0
+    return { used: Math.max((Number(maps) || 0) + (Number(viewers) || 0), google), limit: set?.loads ?? DEFAULT_LIMIT }
   } catch {
     return null
   }

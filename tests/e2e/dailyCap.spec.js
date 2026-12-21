@@ -3,12 +3,15 @@ import { expect, guess, openNewChallenge, startGame, test } from '../support/gam
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const notice = (page) => page.getByRole('status').filter({ hasText: 'used up' })
 
-test.describe('with the day\'s 300 map loads used up', () => {
-  test.use({ loads: { maps: 300, viewers: 296 } })
+const pacificDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now())
+
+test.describe('with the day\'s loads used up', () => {
+  test.use({ loads: { maps: 420, viewers: 335, limit: { day: pacificDay, loads: 755, used: 700 } } })
 
   test('single player says so, and when they come back, instead of starting', async ({ page }) => {
     await page.goto('/single')
     await expect(notice(page)).toContainText("Today's free plays are used up")
+    await expect(notice(page)).toContainText("Today's limit is 755 Google map and Street View loads")
     await expect(notice(page)).toContainText(/after \d{1,2}:00/)
     await expect(button(page, 'Start game')).toBeDisabled()
     expect(await page.evaluate(() => window.testMaps?.maps ?? 0)).toBe(0)
@@ -30,8 +33,8 @@ test.describe('with the day\'s 300 map loads used up', () => {
   })
 })
 
-test.describe('with Street View loads used up', () => {
-  test.use({ loads: { maps: 120, viewers: 300 } })
+test.describe('with loads used up that only Google counted', () => {
+  test.use({ loads: { maps: 95, viewers: 40, limit: { day: pacificDay, loads: 300, used: 300 } } })
   test('the same', async ({ page }) => {
     await page.goto('/single')
     await expect(notice(page)).toBeVisible()
@@ -39,9 +42,9 @@ test.describe('with Street View loads used up', () => {
   })
 })
 
-test.describe('with loads to spare', () => {
-  test.use({ loads: { maps: 120, viewers: 118 } })
-  test('nothing is said, and games start', async ({ page }) => {
+test.describe('with loads carried forward from quieter days', () => {
+  test.use({ loads: { maps: 320, viewers: 218, limit: { day: pacificDay, loads: 755, used: 540 } } })
+  test('nothing is said past 300, and games start', async ({ page }) => {
     await page.goto('/single')
     await expect(button(page, 'Start game')).toBeEnabled()
     await expect(notice(page)).toHaveCount(0)

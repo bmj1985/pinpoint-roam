@@ -75,6 +75,36 @@ describe('database rules', () => {
       ['open for days', daily({ closesAt: NOW + 48 * HOUR })],
       ['no day', daily({ daily: undefined })],
     ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
+    describe("tomorrow's places, saved ahead", () => {
+      const ahead = rules.dailyAhead.$code
+      const run = (rule, { code = dailyCode('2026-12-22'), saved, value, uid = 'me' } = {}) => {
+        const node = (v) => ({
+          val: () => v ?? null,
+          exists: () => v != null,
+          isNumber: () => typeof v === 'number',
+          child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
+          hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
+        })
+        const $code = { matches: (re) => re.test(code), beginsWith: (p) => code.startsWith(p) }
+        const auth = { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
+        return new Function('$code', 'data', 'newData', 'now', 'auth', `return ${rule}`)($code, node(saved), node(value), NOW, auth)
+      }
+      const places = (change = {}) => ({ createdBy: 'me', opensAt: NOW + 5 * HOUR, locations: [{}], ready: true, ...change })
+      test('are hidden until their day starts', () => {
+        expect(run(ahead['.read'], { saved: places() })).toBe(false)
+        expect(run(ahead['.read'], { saved: places({ opensAt: NOW - 1 }) })).toBe(true)
+      })
+      test('anyone signed in can see whether they are ready', () => expect(run(ahead.ready['.read'])).toBe(true))
+      test('saved once, for the next day only', () => {
+        expect(run(ahead['.write'], { value: places() })).toBe(true)
+        expect(run(ahead['.write'], { saved: places(), value: places() })).toBe(false)
+        expect(run(ahead['.validate'], { value: places() })).toBe(true)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW - HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW + 30 * HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ createdBy: 'luke' }) })).toBe(false)
+        expect(run(ahead['.validate'], { code: 'ABCDE', value: places() })).toBe(false)
+      })
+    })
     test('other codes can have any settings', () =>
       expect(accepts('ABCDE', daily({ daily: undefined, settings: { ...DAILY_SETTINGS, region: 'usa' }, closesAt: NOW + 48 * HOUR }))).toBe(true))
   })

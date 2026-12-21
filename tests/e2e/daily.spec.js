@@ -70,3 +70,46 @@ test('no yesterday\'s results when nobody played yesterday', async ({ page }) =>
   await expect(card(page)).toBeVisible()
   await expect(card(page).getByRole('button', { name: "Yesterday's results" })).toHaveCount(0)
 })
+
+const tomorrow = dayIn(dailyCloses() + 3_600_000)
+const ahead = (day, locations) => ({ [dailyCode(day)]: { createdBy: 'luke', opensAt: dailyCloses(Date.parse(`${previousDay(day)}T18:00:00Z`)), locations, ready: true } })
+
+test.describe("tomorrow's places", () => {
+  test.use({ data: { challenges: daily(today) } })
+  test("opening today's daily finds tomorrow's places in the background, hidden until midnight in Chicago", async ({ page }) => {
+    await page.goto('/')
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+    await expect.poll(async () => (await database(page)).data.dailyAhead?.[dailyCode(tomorrow)], { timeout: 15_000 }).toMatchObject({
+      createdBy: 'me', opensAt: dailyCloses(), ready: true, locations: expect.any(Array),
+    })
+    expect((await database(page)).data.dailyAhead[dailyCode(tomorrow)].locations).toHaveLength(5)
+  })
+})
+
+test.describe("tomorrow's places already saved", () => {
+  const SAVED = Array(5).fill({ panoId: 'ahead,1', lat: 5, lng: 6 })
+  test.use({ data: { challenges: daily(today), dailyAhead: ahead(tomorrow, SAVED) } })
+  test('are left alone', async ({ page }) => {
+    await page.goto('/')
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+    await page.waitForTimeout(1000)
+    const { data, log } = await database(page)
+    expect(data.dailyAhead[dailyCode(tomorrow)].locations).toEqual(SAVED)
+    expect(log.filter((w) => w.path.startsWith('dailyAhead'))).toEqual([])
+  })
+})
+
+test.describe("today's places saved yesterday", () => {
+  const SAVED = Array(5).fill({ panoId: 'ahead,2', lat: 7, lng: 8 })
+  test.use({ data: { dailyAhead: ahead(today, SAVED) } })
+  test('become the daily, with no wait to find places', async ({ page }) => {
+    await page.goto('/')
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+    const saved = (await database(page)).data.challenges[dailyCode(today)]
+    expect(saved).toMatchObject({ daily: today, createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 7 } })
+    expect(saved.locations).toEqual(SAVED)
+  })
+})

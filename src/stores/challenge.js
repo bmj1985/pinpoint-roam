@@ -23,6 +23,7 @@ const onValue = (...args) => database.onValue(...args)
 const runTransaction = (...args) => database.runTransaction(...args)
 const serverTimestamp = () => database.serverTimestamp()
 const update = (...args) => database.update(...args)
+const set = (...args) => database.set(...args)
 const HOUR_MS = 3_600_000
 export const MAX_WINDOW_HOURS = 168
 
@@ -222,22 +223,28 @@ export const useChallengeStore = defineStore('challenge', () => {
     })
   }
 
-  /**
-   * Finds the places for a new challenge and saves it under a free code, or
-   * under `codes` given (the daily's), and opens it. False if every code was taken.
-   */
-  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true } = {}) {
-    const { rounds, region, movement } = fields.settings
-    let found = 0
-    busy.value = `Finding locations… 0 / ${rounds}`
-    const picked = await Promise.all(
+  /** Finds `rounds` places at once, calling `onEach` as each is found. */
+  const findPlaces = (rounds, region, movement, onEach = () => {}) =>
+    Promise.all(
       Array.from({ length: rounds }, () =>
         findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
-          busy.value = `Finding locations… ${++found} / ${rounds}`
+          onEach()
           return { panoId, lat, lng }
         }),
       ),
     )
+
+  /**
+   * Finds the places for a new challenge and saves it under a free code, or
+   * under `codes` given (the daily's), and opens it. False if every code was taken.
+   */
+  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations } = {}) {
+    const { rounds, region, movement } = fields.settings
+    let found = 0
+    if (!locations) busy.value = `Finding locations… 0 / ${rounds}`
+    const picked = locations ?? await findPlaces(rounds, region, movement, () => {
+      busy.value = `Finding locations… ${++found} / ${rounds}`
+    })
     busy.value = 'Saving the challenge…'
     const data = { ...fields, createdAt: serverTimestamp(), locations: picked }
     for (const candidate of codes) {
@@ -269,17 +276,43 @@ export const useChallengeStore = defineStore('challenge', () => {
       watchServerTime()
       const day = dayIn(serverNow())
       const c = dailyCode(day)
-      if (!(await get(dbRef(getDb(), `challenges/${c}`))).exists()) {
-        busy.value = 'Finding locations…'
+      try {
+        if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn)
+        // Saved yesterday by whoever opened that day's daily, and readable since midnight.
+        const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
           name: dailyName(day), daily: day, createdBy: user.uid,
           closesAt: dailyCloses(serverNow()), settings: { ...DAILY_SETTINGS, scoring: SCORING_VERSION },
         }
-        if (await saveNew(fields, { codes: [c], created: false })) return
+        if (!ahead) busy.value = 'Finding locations…'
+        if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
+      } finally {
+        prepareTomorrow(user.uid)
       }
-      await load(c, turn)
     })
   }
+
+  /**
+   * Finds tomorrow's daily places in the background and saves them, hidden
+   * until tomorrow starts in Chicago (see database.rules.json), so nobody
+   * waits for them. Once a day: if they're ready, nothing happens.
+   */
+  let preparing = ''
+  async function prepareTomorrow(uid) {
+    const opensAt = dailyCloses(serverNow())
+    const c = dailyCode(dayIn(opensAt))
+    if (preparing === c) return
+    preparing = c
+    try {
+      if ((await get(dbRef(getDb(), `dailyAhead/${c}/ready`))).val()) return
+      const { rounds, region, movement } = DAILY_SETTINGS
+      const locations = await findPlaces(rounds, region, movement)
+      await set(dbRef(getDb(), `dailyAhead/${c}`), { createdBy: uid, opensAt, locations, ready: true })
+    } catch {
+      preparing = '' // someone else got there first, or no connection: tried again next time
+    }
+  }
+
 
   /** The new challenge form filled in like the one just left, waiting for the menu to take it. */
   const rematchFrom = ref(null)

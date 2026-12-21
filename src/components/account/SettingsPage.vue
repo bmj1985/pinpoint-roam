@@ -8,14 +8,14 @@ import { usePlayerStore } from '../../stores/player'
 import { ui } from '../../lib/ui'
 import AccountBar from './AccountBar.vue'
 import NameForm from './NameForm.vue'
-import PlayerBadge from './PlayerBadge.vue'
+import PrivacyBox from './PrivacyBox.vue'
 import StreakLines from './StreakLines.vue'
 
 /** Display choices for this device, and for signed-in players their name, badges and account. */
 const player = usePlayerStore()
 const UNITS = [['miles', 'Miles'], ['km', 'Kilometers']]
 const earned = computed(() => BADGES.filter((b) => player.saved.badges?.[b.id]))
-const email = computed(() => currentUser.value && accountDetails()?.email)
+const google = computed(() => currentUser.value && accountDetails())
 </script>
 
 <template>
@@ -65,13 +65,18 @@ const email = computed(() => currentUser.value && accountDetails()?.email)
         <legend :class="ui.legend">Account</legend>
         <AccountBar v-if="!authReady || !currentUser" />
         <template v-else>
-          <div class="grid min-w-0 gap-1">
-            <PlayerBadge :name="currentUser.name" :photo-u-r-l="currentUser.photoURL" class="font-semibold" />
-            <p v-if="email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ email }} (only you see this)</p>
+          <div class="flex min-w-0 items-center gap-3">
+            <img v-if="currentUser.photoURL" :src="currentUser.photoURL" alt="" referrerpolicy="no-referrer" class="size-10 flex-none rounded-full object-cover" />
+            <div class="min-w-0">
+              <p class="font-semibold wrap-anywhere">{{ google?.googleName }}</p>
+              <p v-if="google?.email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ google.email }} (only you see this)</p>
+            </div>
           </div>
           <button type="button" :class="ui.btn" @click="signOutUser()">Sign out</button>
         </template>
       </fieldset>
+
+      <PrivacyBox />
 
       <button :class="ui.btn" @click="leave('settings')">Back to menu</button>
     </div>

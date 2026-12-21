@@ -102,6 +102,30 @@ export async function saveName(name) {
   if (currentUser.value?.uid === user.uid) Object.assign(currentUser.value, namesOf(name))
 }
 
+/**
+ * Has Google check it's really them, which Firebase wants before an account
+ * can be deleted. False if they closed Google's window.
+ */
+export async function confirmGoogle() {
+  const user = await ensureUser()
+  const provider = new sdk.GoogleAuthProvider()
+  provider.setCustomParameters({ login_hint: user.email ?? '' })
+  try {
+    await sdk.reauthenticateWithPopup(user, provider)
+    return true
+  } catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return false
+    if (e.code === 'auth/user-mismatch') throw new Error('That was a different Google account. Pick the one you play with.')
+    if (e.code === 'auth/popup-blocked') throw new Error('Allow pop-ups for this site, then try again: Google needs to check it’s you.')
+    throw e
+  }
+}
+
+/** Deletes the sign-in itself (name, photo and email), which also signs out. Right after confirmGoogle. */
+export async function deleteAccount() {
+  await (await ensureUser()).delete()
+}
+
 async function restoreName() {
   const user = sdk.getAuth(app).currentUser
   const name = user && rememberedName(user.uid)

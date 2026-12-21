@@ -40,3 +40,9 @@ export async function saveName(name) {
   Object.assign(currentUser.value, ME)
 }
 export const accountDetails = () => (currentUser.value ? { email: 'test@example.com', googleName: GOOGLE_NAME } : null)
+/** Google's "is it you?" popup before deleting: closed without an answer if a test says so. */
+export const confirmGoogle = async () => sessionStorage.getItem('test:close-popup') !== 'yes'
+export async function deleteAccount() {
+  sessionStorage.setItem('test:account-deleted', 'yes')
+  await signOutUser()
+}

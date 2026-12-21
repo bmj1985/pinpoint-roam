@@ -1,0 +1,34 @@
+import { dailyCode, dayIn, FIRST_DAILY, nextDay } from './daily'
+import { currentUser, database, deleteAccount, getDb } from './firebase'
+
+/**
+ * Everything the database holds under a player. Their results sit inside
+ * challenges: the ones on their own list, and any daily so far, as those are
+ * never listed. Taking away one that isn't there does no harm.
+ */
+export function pathsOf(uid, codes, today = dayIn()) {
+  const all = new Set(codes)
+  for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) all.add(dailyCode(day))
+  return [
+    ...['players', 'myChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
+    ...[...all].map((code) => `challenges/${code}/results/${uid}`),
+  ]
+}
+
+/** What this browser kept: games in progress, best scores and so on, but not the display settings. */
+function clearDevice() {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+    for (const key of keys) if (key.startsWith('pinpoint-roam:') && key !== 'pinpoint-roam:settings') localStorage.removeItem(key)
+  } catch {}
+}
+
+/** Deletes the signed-in player's data, all at once or not at all, and then their account. */
+export async function deleteMyData() {
+  const { uid } = currentUser.value
+  const read = async (path) => Object.keys((await database.get(database.ref(getDb(), path))).val() ?? {})
+  const codes = [...(await read(`myChallenges/${uid}`)), ...(await read(`players/${uid}/wins`))]
+  await database.update(database.ref(getDb()), Object.fromEntries(pathsOf(uid, codes).map((path) => [path, null])))
+  clearDevice()
+  await deleteAccount()
+}

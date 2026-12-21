@@ -57,7 +57,7 @@ Street View is the limit, at roughly 5,000 visits a month before anything is bil
 `/admin` shows games per day, the settings people choose, average scores with and without speed, the time zones games come from, challenge totals, join codes for open challenges, signed-in players by name and an estimate of Google usage.
 
 - `src/lib/usage.js` adds to plain daily counters in the database (`stats/daily/DATE`), only on the live site. Nothing that identifies a player is sent; the time zone ("America/Denver") comes from the device's clock settings, and no IP addresses are looked up or saved. Challenge numbers come from the saved challenges (`src/lib/adminStats.js`).
-- `src/lib/playerGames.js` saves a small record of each single player game (name, settings including whether speed counts, rounds played, points, start and finish times) under the player's account, only if they're already signed in with Google. Other single player games are in the daily totals only. Players can write only their own records, and can't change finished ones or delete any.
+- `src/lib/playerGames.js` saves a small record of each single player game (name, settings including whether speed counts, rounds played, points, start and finish times) under the player's account, only if they're already signed in with Google. Other single player games are in the daily totals only. Players can write only their own records, and can't change finished ones. Delete my data (in Settings) removes all of theirs.
 - Only accounts listed in the database under `admins/ACCOUNT_ID: true` can read the numbers; `database.rules.json` enforces it. Add one in the Firebase console, under Realtime Database. A Google account that isn't listed sees its own ID on the page.
 - Anyone can add to the counters, because single player has no sign-in, but only one step at a time, and nobody can lower, delete or read them.
 
@@ -86,6 +86,13 @@ Challenges from before `myChallenges` existed are added once with `node scripts/
 **Share** (`src/lib/shareResult.js`): a finished player can share their place and round scores as text (no places or distances).
 
 **Streaks and badges** (`src/lib/badges.js`, `src/stores/player.js`, `/badges`): each player's daily streak, continents played and badges are saved under `players/UID`, written and read only by that player (others can read the streak), each badge once. Wins count when a closed board is seen.
+
+**Settings** (`/settings`, the gear on the start card, `src/components/account/SettingsPage.vue`):
+
+- Units and Reduce motion are kept in the browser (`src/lib/settings.js`), so they work signed out. Every distance shown goes through `formatDistance` in `src/lib/geo.js`; scoring and saved distances stay in kilometres. Reduce motion starts as the device has it, and `src/lib/calmMotion.js` then replaces Google's gliding zoom with jumps and covers each step in Street View.
+- The name on leaderboards is saved as the Firebase account's display name, which is what the database rules check names against. Finished challenges keep the old one.
+- "What we store" lists what is saved and who sees it. Update it (`PrivacyBox.vue`) whenever the game starts saving something new.
+- Delete my data (`src/lib/deleteData.js`) removes everything under the player's account ID in one write, their results in challenges included, then their Firebase account. A new place that stores player data must be added to `pathsOf`, with a rule that lets its owner delete it. It finds challenges through `myChallenges/UID`. An admin who uses it loses admin access.
 
 **Daily cap** (`src/lib/dailyCap.js`, `CapNotice.vue`): Google gives no sign when the 300 a day cap is reached, so the game reads its own `maps` and `viewers` counters for the Pacific day (the only counters anyone can read) and turns Start off until midnight Pacific. A visit that already has its map carries on.
 

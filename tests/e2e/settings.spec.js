@@ -1,5 +1,5 @@
 import { answer, database, expect, expectFits, guess, pano, path, placePin, startGame, tab, test } from '../support/game.js'
-import { dayIn, previousDay } from '../../src/lib/daily.js'
+import { dailyCode, dayIn, previousDay } from '../../src/lib/daily.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const box = (page, name) => page.getByRole('group', { name, exact: true })
@@ -109,8 +109,73 @@ test('the account: who is signed in, and Sign out', async ({ page }) => {
   await expect(box(page, 'Name on leaderboards')).toHaveCount(0)
 })
 
+test.describe('Delete my data', () => {
+  const today = dayIn()
+  const result = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 1, rounds: [{ score: 1, distanceKm: 1 }] })
+  const daily = (day) => ({ name: 'd', daily: day, closesAt: Date.now() + 1000, settings: {}, locations: [], results: { me: result('Test Player'), luke: result('Luke') } })
+  test.use({
+    data: {
+      challenges: { [dailyCode(today)]: daily(today) },
+      players: { me: { badges: { 'spot-on': 1 } }, luke: { wins: { ABCDE: true } } },
+      singlePlayer: { me: { g: { name: 'Test Player' } }, luke: { g: { name: 'Luke' } } },
+      soloResults: { me: { [dailyCode(today)]: { total: 1 } } },
+    },
+  })
+  const start = async (page) => {
+    await open(page)
+    await button(page, 'Delete my data').click()
+    await expect(page.getByRole('dialog')).toContainText('This can’t be undone')
+  }
+
+  test('removes everything saved under you, and nothing of anyone else', async ({ page }) => {
+    await start(page)
+    await page.evaluate(() => {
+      localStorage.setItem('pinpoint-roam:best', '{"x":1}')
+      localStorage.setItem('pinpoint-roam:settings', '{"units":"km"}')
+    })
+    await button(page, 'Delete everything').click()
+    await expect(page.getByRole('status')).toHaveText('Your data has been deleted.')
+    await expect(button(page, 'Sign in with Google')).toBeVisible()
+    const { data } = await database(page)
+    for (const list of ['players', 'singlePlayer', 'soloResults', 'myChallenges']) expect(data[list]?.me).toBeUndefined()
+    for (const [code, c] of Object.entries(data.challenges)) expect(c.results?.me, code).toBeUndefined()
+    expect(data.challenges.DNE22.results.luke).toBeTruthy()
+    expect(data.challenges[dailyCode(today)].results.luke).toBeTruthy()
+    expect(data.players.luke).toBeTruthy()
+    expect(data.singlePlayer.luke).toBeTruthy()
+    expect(await page.evaluate(() => sessionStorage.getItem('test:account-deleted'))).toBe('yes')
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['pinpoint-roam:settings'])
+  })
+  test('nothing goes if you cancel, or close Google’s window', async ({ page }) => {
+    await start(page)
+    await button(page, 'Cancel').click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.evaluate(() => sessionStorage.setItem('test:close-popup', 'yes'))
+    await button(page, 'Delete my data').click()
+    await button(page, 'Delete everything').click()
+    await expect(button(page, 'Delete everything')).toBeEnabled()
+    const { data } = await database(page)
+    expect(data.players.me).toBeTruthy()
+    expect(data.challenges.DNE22.results.me).toBeTruthy()
+  })
+  test('says so if it fails, and keeps you signed in', async ({ page }) => {
+    await start(page)
+    await page.evaluate(() => sessionStorage.setItem('test:refuse-writes', 'yes'))
+    await button(page, 'Delete everything').click()
+    await expect(page.getByRole('alert')).toContainText("Your data couldn't be deleted")
+    expect(await page.evaluate(() => sessionStorage.getItem('test:account-deleted'))).toBeNull()
+  })
+})
+
 test.describe('signed out', () => {
   test.use({ as: 'signed-out' })
+  test('the privacy note is there for anyone to read', async ({ page }) => {
+    await page.goto('/settings')
+    await page.getByText('What we store', { exact: true }).click()
+    for (const text of [/Google name, photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /email address/])
+      await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
+    await expect(button(page, 'Delete my data')).toHaveCount(0)
+  })
   test('units and motion still work', async ({ page }) => {
     await open(page, '/single')
     await expect(button(page, 'Sign in with Google')).toBeVisible()

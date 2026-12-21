@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const auth = vi.hoisted(() => ({ currentUser: null, authStateReady: async () => {}, tell: null, popup: null, redirect: null, signOut: null, updateProfile: null }))
+const auth = vi.hoisted(() => ({ currentUser: null, authStateReady: async () => {}, tell: null, popup: null, redirect: null, signOut: null, updateProfile: null, reauth: null }))
 vi.mock('firebase/app', () => ({ initializeApp: vi.fn(() => ({})) }))
 const { initializeApp } = await import('firebase/app')
 vi.mock('firebase/database', () => ({ getDatabase: () => 'db' }))
@@ -12,6 +12,7 @@ vi.mock('firebase/auth', () => ({
   signInWithRedirect: (...args) => auth.redirect(...args),
   signOut: (...args) => auth.signOut(...args),
   updateProfile: (...args) => auth.updateProfile(...args),
+  reauthenticateWithPopup: (...args) => auth.reauth(...args),
 }))
 
 /** The game's Firebase module, with the library itself fetched too unless `fetched` is false. */
@@ -26,7 +27,7 @@ async function load(configured = true, fetched = configured) {
 const user = (extra) => ({ uid: 'u1', displayName: 'Ana de Armas', photoURL: 'photo', email: 'ana@example.com', providerData: [{ providerId: 'google.com' }], ...extra })
 
 beforeEach(() => {
-  Object.assign(auth, { currentUser: null, tell: null, popup: vi.fn(), redirect: vi.fn(), signOut: vi.fn(),
+  Object.assign(auth, { currentUser: null, tell: null, popup: vi.fn(), redirect: vi.fn(), signOut: vi.fn(), reauth: vi.fn(),
     updateProfile: vi.fn(async (who, { displayName }) => { who.displayName = displayName }),
   })
   const kept = {}
@@ -157,5 +158,27 @@ describe('choosing a name in Settings', () => {
     expect(accountDetails()).toEqual({ email: 'ana@example.com', googleName: 'Ana de Armas' })
     auth.currentUser = null
     expect(accountDetails()).toBeNull()
+  })
+})
+
+describe('deleting an account', () => {
+  test('Google first asks who it is; closing that, or another account, stops it', async () => {
+    const { confirmGoogle } = await load()
+    auth.currentUser = user()
+    expect(await confirmGoogle()).toBe(true)
+    auth.reauth.mockRejectedValue({ code: 'auth/popup-closed-by-user' })
+    expect(await confirmGoogle()).toBe(false)
+    auth.reauth.mockRejectedValue({ code: 'auth/user-mismatch' })
+    await expect(confirmGoogle()).rejects.toThrow('different Google account')
+    auth.reauth.mockRejectedValue({ code: 'auth/popup-blocked' })
+    await expect(confirmGoogle()).rejects.toThrow('Allow pop-ups')
+    auth.reauth.mockRejectedValue(new Error('offline'))
+    await expect(confirmGoogle()).rejects.toThrow('offline')
+  })
+  test('removes the sign-in itself', async () => {
+    const { deleteAccount } = await load()
+    auth.currentUser = user({ delete: vi.fn() })
+    await deleteAccount()
+    expect(auth.currentUser.delete).toHaveBeenCalledTimes(1)
   })
 })

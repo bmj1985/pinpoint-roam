@@ -66,7 +66,7 @@ function resetView() {
 
 /** Jumps back to the panorama the round started at. */
 function returnToStart() {
-  panorama?.setPano(props.location.panoId)
+  session?.goTo(props.location.panoId)
 }
 
 defineExpose({ returnToStart })

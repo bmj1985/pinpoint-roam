@@ -108,6 +108,13 @@ class Map extends Listens {
   }
 }
 
+/** What's next door to a photo: a road running north to south. A test can set testMaps.links to a function from [lat, lng] to other links. */
+function neighbours(pano) {
+  const [lat, lng] = pano.split(',').map(Number)
+  if (loads.links) return loads.links([lat, lng])
+  return [{ heading: 0, pano: `${lat + 1},${lng}` }, { heading: 180, pano: `${lat - 1},${lng}` }]
+}
+
 class StreetViewPanorama extends Listens {
   pov = { heading: 0, pitch: 0 }
   zoom = 0
@@ -123,9 +130,23 @@ class StreetViewPanorama extends Listens {
     if (pano) this.setPano(pano)
   }
   setPano(pano) {
-    this.element.dataset.pano = pano
-    this.fire('position_changed')
+    this.arrive(pano)
+    // Google glides there, and says it's there again at the end, even if it has been sent on since.
+    // A test can turn that on with testMaps.glide (ms).
+    if (loads.glide) setTimeout(() => this.getPano() !== pano && this.arrive(pano), loads.glide)
   }
+  arrive(pano) {
+    this.element.dataset.pano = pano
+    this.fire('pano_changed')
+    this.fire('position_changed')
+    // The viewer's own links follow a moment later. Mid-glide they can be another spot's: testMaps.staleLinks.
+    setTimeout(() => {
+      this.links = loads.staleLinks ?? neighbours(this.getPano())
+      this.fire('links_changed')
+    }, loads.linksTake ?? 0)
+  }
+  links = []
+  getLinks() { return this.links }
   getPano() { return this.element.dataset.pano }
   // Test places are named by where they are, "40,-83"; real ids (famous places) put it nowhere in particular.
   getPosition() {
@@ -143,15 +164,16 @@ class StreetViewPanorama extends Listens {
 }
 
 class StreetViewService {
-  // Every photo is named after where it is, and links to one about 1 km north,
+  // Every photo is named after where it is, and links to its neighbours, far enough off
   // so a round always has somewhere to walk to.
   async getPanorama({ location, pano }) {
     loads.lookups++
+    if (loads.linksTake) await new Promise((done) => setTimeout(done, loads.linksTake))
     if (loads.noPhotos) throw new Error('ZERO_RESULTS')
     const { lat, lng } = location ?? (([lat, lng]) => ({ lat, lng }))(pano.split(',').map(Number))
     return { data: {
       location: { pano: `${lat},${lng}`, latLng: latLng({ lat, lng }), description: '' },
-      links: [{ pano: `${lat + 0.01},${lng}` }], copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },
+      links: neighbours(`${lat},${lng}`), copyright: '© Google', tiles: { worldSize: { width: 8192, height: 4096 } },
     } }
   }
 }

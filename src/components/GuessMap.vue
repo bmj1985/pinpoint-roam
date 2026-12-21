@@ -154,6 +154,7 @@ watch(compact, () => {
 
   <div
     v-show="!compact || expanded"
+    :data-covers-view="(compact ? expanded : full) || null"
     :class="
       compact || full
         ? 'fixed inset-0 z-20 flex flex-col gap-2 bg-ink p-2'
@@ -191,7 +192,7 @@ watch(compact, () => {
       </template>
     </div>
     <div class="relative flex min-h-0 flex-1">
-      <div ref="el" class="relative flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
+      <div ref="el" data-keeps-keys class="relative flex-1 overflow-hidden rounded-xl border-3 border-paper"></div>
       <div
         class="pointer-events-none absolute top-2 left-2 z-1 flex items-center gap-1.5 rounded-md bg-white/90 px-2 py-0.5 text-[0.75rem] font-semibold text-ink shadow"
       >

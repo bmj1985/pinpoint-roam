@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { currentUser, firebaseConfigured } from '../lib/firebase'
 import { capBlocks } from '../lib/capState'
-import { DAILY_SETTINGS, dailyCloses, dayIn } from '../lib/daily'
+import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
 import { describeSettings } from '../lib/openChallenges'
 import { formatCountdown } from '../lib/time'
 import { useGameStore } from '../stores/game'
@@ -36,12 +36,12 @@ const action = computed(() => (done.value ? 'See your result' : solo.mine ? 'Car
       <div :class="ui.small">
         <template v-if="done">
           <p class="text-[1rem] font-bold">Today: {{ done.total.toLocaleString() }}</p>
-          <p :class="ui.muted">Next one in {{ formatCountdown(dailyCloses(now) - now) }}</p>
+          <p :class="ui.muted">Next one in {{ formatCountdown(nextMidnight(now) - now) }}</p>
         </template>
         <template v-else>
           <p class="font-semibold">{{ describeSettings(DAILY_SETTINGS) }}</p>
           <p v-if="solo.stats.games">Your average is {{ Math.round(solo.stats.average).toLocaleString() }}. Can you beat it?</p>
-          <p :class="ui.muted">One game a day against your own scores. Only you see them. · {{ formatCountdown(dailyCloses(now) - now) }} left</p>
+          <p :class="ui.muted">One game a day against your own scores. Only you see them. · {{ formatCountdown(nextMidnight(now) - now) }} left</p>
         </template>
       </div>
       <button :class="done ? ui.btn : ui.btnPrimary" :disabled="game.loading || !solo.results || capBlocks()" @click="game.startDaily()">{{ action }}</button>

@@ -86,9 +86,9 @@ export function nextStreak(streak, day) {
   return { count, best: Math.max(count, streak?.best ?? 0), lastDay: day }
 }
 
-/** The streak as it stands on `day`: still alive if the last daily was today or yesterday. */
+/** The streak as it stands on `day`: still alive if the last daily was yesterday's or later (tomorrow's, for a friend whose day has started). */
 export const streakNow = (streak, day) =>
-  streak && (streak.lastDay === day || streak.lastDay === previousDay(day)) ? streak.count : 0
+  streak?.lastDay >= previousDay(day) ? streak.count : 0
 
 /**
  * What a finished challenge earns: { badges, countries, right, close, streak }.

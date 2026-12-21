@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { allTime, FEWEST_GAMES, inMyGames, pastEntries, pastRow, PRACTICE_GAMES } from '../../src/lib/pastChallenges'
-import { dailyCode, dayStarts } from '../../src/lib/daily'
+import { boardCloses, dailyCode } from '../../src/lib/daily'
 
 const settings = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false, scoring: 7 }
 const result = (name, total, more = {}) => ({ name, finishedAt: 9, total, rounds: Array(5).fill({ score: total / 5, distanceKm: 100 }), ...more })
@@ -9,14 +9,19 @@ const game = (results, more = {}) => ({ name: 'A game', closesAt: 1000, settings
 describe('what has closed', () => {
   const noon = Date.parse('2026-12-23T18:00:00Z')
   test('every daily since the first, up to yesterday, and your own closed challenges, newest first', () => {
-    const between = dayStarts('2026-12-22') + 5
+    const between = boardCloses('2026-12-21') + 5
     const list = pastEntries({ OPEN2: noon + 1, MINE2: between }, noon)
     expect(list).toEqual([
-      { code: dailyCode('2026-12-22'), closesAt: dayStarts('2026-12-23'), daily: true },
+      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true },
       { code: 'MINE2', closesAt: between, daily: false },
-      { code: dailyCode('2026-12-21'), closesAt: dayStarts('2026-12-22'), daily: true },
-      { code: dailyCode('2026-12-20'), closesAt: dayStarts('2026-12-21'), daily: true },
+      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true },
+      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true },
     ])
+  })
+  test("a daily isn't past until its day is over everywhere", () => {
+    const codes = (time) => pastEntries(null, Date.parse(time)).map((e) => e.code)
+    expect(codes('2026-12-21T11:59:00Z')).toEqual([])
+    expect(codes('2026-12-21T12:00:00Z')).toEqual([dailyCode('2026-12-20')])
   })
   test('nothing yet on the first day', () => expect(pastEntries(null, Date.parse('2026-12-20T18:00:00Z'))).toEqual([]))
 })

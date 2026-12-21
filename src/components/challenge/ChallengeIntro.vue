@@ -14,7 +14,7 @@ import CapNotice from '../CapNotice.vue'
 import { capBlocks } from '../../lib/capState'
 
 const ch = useChallengeStore()
-const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
+const closesIn = computed(() => formatCountdown(ch.playBy - ch.now))
 const finishedCount = computed(() => ch.standings.length)
 </script>
 

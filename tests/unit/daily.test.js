@@ -1,27 +1,44 @@
-import { describe, expect, test } from 'vitest'
-import { DAILY_SETTINGS, DAILY_ZONE, dailyCode, dailyCloses, dailyName, dayIn, isDailyCode, previousDay } from '../../src/lib/daily'
+import { afterEach, describe, expect, test } from 'vitest'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, earliestDay, isDailyCode, latestDay, nextMidnight, previousDay } from '../../src/lib/daily'
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 
 describe('the daily challenge', () => {
-  test('runs on Chicago days: World, Move around, 5 rounds of 5 minutes, accuracy only', () => {
-    expect(DAILY_ZONE).toBe('America/Chicago')
-    expect(DAILY_SETTINGS).toEqual({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false })
-  })
-  test.each([
-    ['2026-12-21T05:59:00Z', '2026-12-20'],
-    ['2026-12-21T06:00:00Z', '2026-12-21'],
-    ['2026-07-04T04:59:00Z', '2026-07-03'],
-    ['2026-07-04T05:00:00Z', '2026-07-04'],
-  ])('%s is %s in Chicago', (time, day) => expect(dayIn(Date.parse(time))).toBe(day))
+  test('World, Move around, 5 rounds of 5 minutes, accuracy only', () =>
+    expect(DAILY_SETTINGS).toEqual({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false }))
 
-  test.each([
-    ['in winter at 06:00 UTC', '2026-12-20T20:00:00Z', '2026-12-21T06:00:00.000Z'],
-    ['in summer at 05:00 UTC', '2026-07-04T12:00:00Z', '2026-07-05T05:00:00.000Z'],
-    ['a minute before', '2026-12-21T05:59:00Z', '2026-12-21T06:00:00.000Z'],
-    ['when the clocks go back', '2026-11-01T12:00:00Z', '2026-11-02T06:00:00.000Z'],
-    ['when the clocks go forward', '2026-03-08T03:00:00Z', '2026-03-08T06:00:00.000Z'],
-  ])('closes at midnight in Chicago, %s', (_, now, closes) =>
-    expect(new Date(dailyCloses(Date.parse(now))).toISOString()).toBe(closes))
+  describe("days follow the player's own time zone", () => {
+    const usual = process.env.TZ
+    afterEach(() => (usual === undefined ? delete process.env.TZ : (process.env.TZ = usual)))
+    test.each([
+      ['America/Denver', '2026-12-21T06:59:00Z', '2026-12-20', '2026-12-21T07:00:00.000Z'],
+      ['America/Denver', '2026-12-21T07:00:00Z', '2026-12-21', '2026-12-22T07:00:00.000Z'],
+      ['America/Chicago', '2026-12-21T06:00:00Z', '2026-12-21', '2026-12-22T06:00:00.000Z'],
+      ['Asia/Tokyo', '2026-12-21T15:00:00Z', '2026-12-22', '2026-12-22T15:00:00.000Z'],
+      ['Pacific/Kiritimati', '2026-12-20T10:00:00Z', '2026-12-21', '2026-12-21T10:00:00.000Z'],
+      ['Asia/Kolkata', '2026-12-20T18:30:00Z', '2026-12-21', '2026-12-21T18:30:00.000Z'],
+      // The clocks change: a 25 hour day and a 23 hour one.
+      ['America/Denver', '2026-11-01T06:00:00Z', '2026-11-01', '2026-11-02T07:00:00.000Z'],
+      ['America/Denver', '2026-03-08T07:00:00Z', '2026-03-08', '2026-03-09T06:00:00.000Z'],
+    ])('in %s, %s is %s', (zone, time, day, ends) => {
+      process.env.TZ = zone
+      expect(dayIn(Date.parse(time))).toBe(day)
+      expect(new Date(nextMidnight(Date.parse(time))).toISOString()).toBe(ends)
+    })
+  })
+
+  test('a board closes once its day is over everywhere', () => {
+    expect(new Date(boardCloses('2026-12-21')).toISOString()).toBe('2026-12-22T12:00:00.000Z')
+    expect(new Date(boardCloses('2026-07-04')).toISOString()).toBe('2026-07-05T12:00:00.000Z')
+  })
+  test('the first and the last day it is anywhere', () => {
+    const time = Date.parse('2026-12-21T11:00:00Z')
+    expect([earliestDay(time), latestDay(time)]).toEqual(['2026-12-20', '2026-12-22'])
+  })
+  test("a day's mark in the database is still midnight in Chicago, as saved before", () => {
+    expect(new Date(dayStarts('2026-12-21')).toISOString()).toBe('2026-12-21T06:00:00.000Z')
+    expect(new Date(dayStarts('2026-07-04')).toISOString()).toBe('2026-07-04T05:00:00.000Z')
+    expect(new Date(dayStarts('2026-03-08')).toISOString()).toBe('2026-03-08T06:00:00.000Z')
+  })
 
   test('each day has its own code, the same on every device', () => {
     const codes = ['2026-12-20', '2026-12-21', '2027-01-01', '2030-06-15'].map(dailyCode)

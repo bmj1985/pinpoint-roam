@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
-import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dayStarts, nextDay } from '../../src/lib/daily'
 import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 
@@ -66,14 +66,20 @@ describe('database rules', () => {
     const daily = (change = {}) => ({
       createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
-    test('takes the day\'s settings, closing within a day', () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test('open from the first place its day starts until the last where it ends', () => {
+      const day = '2026-12-21'
+      const at = (time) => accepts(dailyCode(day), daily({ closesAt: boardCloses(day) - Date.parse(time) + NOW }))
+      expect(at('2026-12-20T10:00:00Z')).toBe(true) // Kiritimati, UTC+14
+      expect(at('2026-12-20T09:00:00Z')).toBe(false)
+    })
     test.each([
       ['another region', daily({ settings: { ...DAILY_SETTINGS, region: 'usa' } })],
       ['No move', daily({ settings: { ...DAILY_SETTINGS, movement: 'none' } })],
       ['3 rounds', daily({ settings: { ...DAILY_SETTINGS, rounds: 3 } })],
       ['a longer limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 600 } })],
       ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
-      ['open for days', daily({ closesAt: NOW + 48 * HOUR })],
+      ['open for days', daily({ closesAt: NOW + 52 * HOUR })],
       ['no day', daily({ daily: undefined })],
     ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
     describe("tomorrow's places, saved ahead", () => {
@@ -92,16 +98,17 @@ describe('database rules', () => {
       }
       const places = (change = {}) => ({ createdBy: 'me', opensAt: NOW + 5 * HOUR, locations: [{}], ready: true, ...change })
       test('are hidden until their day starts', () => {
-        expect(run(ahead['.read'], { saved: places() })).toBe(false)
-        expect(run(ahead['.read'], { saved: places({ opensAt: NOW - 1 }) })).toBe(true)
+        // The mark is midnight in Chicago; the first midnight anywhere is up to 20 hours before.
+        expect(run(ahead['.read'], { saved: places({ opensAt: NOW + 20 * HOUR + 1 }) })).toBe(false)
+        expect(run(ahead['.read'], { saved: places({ opensAt: NOW + 20 * HOUR }) })).toBe(true)
       })
       test('anyone signed in can see whether they are ready', () => expect(run(ahead.ready['.read'])).toBe(true))
       test('saved once, for the next day only', () => {
         expect(run(ahead['.write'], { value: places() })).toBe(true)
         expect(run(ahead['.write'], { saved: places(), value: places() })).toBe(false)
         expect(run(ahead['.validate'], { value: places() })).toBe(true)
-        expect(run(ahead['.validate'], { value: places({ opensAt: NOW - HOUR }) })).toBe(false)
-        expect(run(ahead['.validate'], { value: places({ opensAt: NOW + 30 * HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW - 9 * HOUR }) })).toBe(false)
+        expect(run(ahead['.validate'], { value: places({ opensAt: NOW + 46 * HOUR }) })).toBe(false)
         expect(run(ahead['.validate'], { value: places({ createdBy: 'luke' }) })).toBe(false)
         expect(run(ahead['.validate'], { code: 'ABCDE', value: places() })).toBe(false)
       })
@@ -332,8 +339,8 @@ describe('database rules', () => {
     const mine = rules.soloResults.$uid
     const saved = (opensAt = NOW - 5) => ({ soloDaily: { [CODE]: { opensAt } } })
     test('its places are hidden until the day starts, and saved once', () => {
-      expect(run(places['.read'], { data: { opensAt: NOW + 1 } })).toBe(false)
-      expect(run(places['.read'], { data: { opensAt: NOW } })).toBe(true)
+      expect(run(places['.read'], { data: { opensAt: NOW + (20 / 24) * DAY + 1 } })).toBe(false)
+      expect(run(places['.read'], { data: { opensAt: NOW + (20 / 24) * DAY } })).toBe(true)
       const value = { createdBy: 'me', opensAt: NOW - DAY / 2, locations: [{}], ready: true }
       expect(run(places['.write'], { value })).toBe(true)
       expect(run(places['.write'], { data: value, value })).toBe(false)
@@ -342,6 +349,25 @@ describe('database rules', () => {
       expect(run(places['.validate'], { value: { ...value, opensAt: NOW - 2 * DAY } })).toBe(false)
       expect(run(places['.validate'], { value, $code: 'ABCDE' })).toBe(false)
     })
+    test.each([
+      ['Kiritimati, first to start a day', 14], ['Tokyo', 9], ['London', 0], ['Chicago', -6], ['Denver', -7], ['Samoa', -11], ['the last to end it', -12],
+    ])('%s can play both dailies from midnight to midnight, and find the next day ahead', (_, offset) => {
+      for (const day of ['2026-12-21', '2026-07-04']) {
+        const starts = Date.parse(`${day}T00:00:00Z`) - offset * 3_600_000
+        for (const time of [starts, starts + DAY - 1]) {
+          const from = (opensAt) => NOW + opensAt - time // as if it were `time` now
+          const today = from(dayStarts(day))
+          const tomorrow = from(dayStarts(nextDay(day)))
+          const value = (opensAt) => ({ createdBy: 'me', opensAt, locations: [{}], ready: true })
+          for (const { $code: list } of [rules.soloDaily, rules.dailyAhead]) {
+            expect(run(list['.read'], { data: { opensAt: today } })).toBe(true)
+            expect(run(list['.validate'], { value: value(tomorrow) })).toBe(true)
+          }
+          expect(run(places['.validate'], { value: value(today) })).toBe(true)
+          expect(run(mine.$code['.write'], { saved: saved(today), value: {} })).toBe(true)
+        }
+      }
+    })
     test('your results are yours alone to read and write', () => {
       expect(run(mine['.read'])).toBe(true)
       expect(run(mine['.read'], { uid: 'luke' })).toBe(false)
@@ -349,7 +375,7 @@ describe('database rules', () => {
       expect(run(mine.$code['.write'], { saved: saved(), value: {}, uid: 'luke' })).toBe(false)
     })
     test('one play a day: no early start, none long after, and nothing changes once finished', () => {
-      expect(run(mine.$code['.write'], { saved: saved(NOW + 5), value: {} })).toBe(false)
+      expect(run(mine.$code['.write'], { saved: saved(NOW + DAY), value: {} })).toBe(false)
       expect(run(mine.$code['.write'], { saved: saved(NOW - 3 * DAY), value: {} })).toBe(false)
       expect(run(mine.$code['.write'], { value: {} })).toBe(false)
       expect(run(mine.$code['.write'], { saved: saved(), data: { finishedAt: 1 }, value: {} })).toBe(false)

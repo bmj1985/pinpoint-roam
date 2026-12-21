@@ -13,7 +13,7 @@ import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 import { listChallenge } from '../lib/myChallenges'
-import { DAILY_SETTINGS, dailyCloses, dailyCode, dailyName, dayIn, isDailyCode } from '../lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -76,6 +76,13 @@ export const useChallengeStore = defineStore('challenge', () => {
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
+  /**
+   * Whether this is the daily of a day that's over here, though its board stays open until it's over everywhere.
+   * Midnight is a hard stop: from then on it can't be started, carried on or finished.
+   */
+  const dayOver = computed(() => isDaily.value && challenge.value?.daily < dayIn(now.value))
+  /** When your own time to play it is up: for a daily, your midnight. */
+  const playBy = computed(() => (isDaily.value ? Math.min(nextMidnight(now.value), closesAt.value) : closesAt.value))
   const myResult = computed(() => challenge.value?.results?.[uid.value] ?? null)
   const myRounds = computed(() => asList(myResult.value?.rounds))
   const finished = computed(() => Boolean(myResult.value?.finishedAt))
@@ -87,7 +94,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Which screen to show: created | intro | playing | round-result | standings. */
   const view = computed(() => {
     if (!challenge.value) return null
-    if (finished.value || closed.value) return 'standings'
+    if (finished.value || closed.value || dayOver.value) return 'standings'
     if (justCreated.value && !myResult.value) return 'created'
     if (!myResult.value) return 'intro'
     if (myResult.value.roundStartedAt) return 'playing'
@@ -110,7 +117,9 @@ export const useChallengeStore = defineStore('challenge', () => {
         .map(({ done, ...r }, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] })),
     ),
   )
-  const stillPlaying = computed(() => allResults.value.filter((r) => !r.done))
+  const stillPlaying = computed(() => allResults.value.filter((r) => !r.done && !(dayOver.value && r.id === uid.value)))
+  /** Whether your midnight came before you had finished this daily. */
+  const cutOff = computed(() => dayOver.value && allResults.value.some((r) => r.id === uid.value && !r.done))
   /** Everyone who has started, in the order they started: who's playing, without scores. */
   const players = computed(() =>
     [...allResults.value]
@@ -215,6 +224,10 @@ export const useChallengeStore = defineStore('challenge', () => {
     const snap = await get(dbRef(getDb(), `challenges/${c}`))
     if (turn !== opening) return
     if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
+    const { daily, results } = snap.val()
+    if (isDailyCode(c) && daily > dayIn(serverNow()) && !results?.[uid.value]) { // from a friend whose day has started
+      throw new Error('This daily starts at midnight your time.')
+    }
     code.value = c
     challenge.value = snap.val()
     now.value = Date.now()
@@ -299,11 +312,11 @@ export const useChallengeStore = defineStore('challenge', () => {
       const c = dailyCode(day)
       try {
         if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn)
-        // Saved yesterday by whoever opened that day's daily, and readable since midnight.
+        // Saved yesterday by whoever opened that day's daily, and readable by now.
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
           name: dailyName(day), daily: day, createdBy: user.uid,
-          closesAt: dailyCloses(serverNow()), settings: { ...DAILY_SETTINGS, scoring: SCORING_VERSION },
+          closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: SCORING_VERSION },
         }
         if (!ahead) busy.value = 'Finding locations…'
         if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
@@ -315,20 +328,20 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   /**
    * Finds tomorrow's daily places in the background and saves them, hidden
-   * until tomorrow starts in Chicago (see database.rules.json), so nobody
+   * until tomorrow starts somewhere (see database.rules.json), so nobody
    * waits for them. Once a day: if they're ready, nothing happens.
    */
   let preparing = ''
   async function prepareTomorrow(uid) {
-    const opensAt = dailyCloses(serverNow())
-    const c = dailyCode(dayIn(opensAt))
+    const day = nextDay(dayIn(serverNow()))
+    const c = dailyCode(day)
     if (preparing === c) return
     preparing = c
     try {
       if ((await get(dbRef(getDb(), `dailyAhead/${c}/ready`))).val()) return
       const { rounds, region, movement } = DAILY_SETTINGS
       const locations = await findPlaces(rounds, region, movement)
-      await set(dbRef(getDb(), `dailyAhead/${c}`), { createdBy: uid, opensAt, locations, ready: true })
+      await set(dbRef(getDb(), `dailyAhead/${c}`), { createdBy: uid, opensAt: dayStarts(day), locations, ready: true })
     } catch {
       preparing = '' // someone else got there first, or no connection: tried again next time
     }
@@ -414,7 +427,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, isDaily, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

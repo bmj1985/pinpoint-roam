@@ -9,7 +9,7 @@ import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/play
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, rememberSeen } from '../lib/famousPlaces'
-import { DAILY_SETTINGS, dayIn } from '../lib/daily'
+import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
 import { useSoloDailyStore } from './soloDaily'
 
 /** The code "your daily" has in the address. No other game can have it: codes leave out I and L. */
@@ -162,7 +162,23 @@ export const useGameStore = defineStore('game', () => {
     save()
   }
 
+  let midnight // the timer that ends the daily
+  function endAtMidnight() {
+    clearTimeout(midnight)
+    midnight = setTimeout(() => dailyOver() || (daily.value && endAtMidnight()), nextMidnight() - Date.now())
+  }
+  /** Midnight is a hard stop: a daily that isn't finished by then closes. True if it just did. */
+  function dailyOver() {
+    const played = rounds.value.filter((r) => r.score != null).length
+    if (!daily.value || daily.value >= dayIn() || played >= DAILY_SETTINGS.rounds) return false
+    leaveDaily()
+    toMenu()
+    error.value = "It's past midnight, so yesterday's daily is over."
+    return true
+  }
+
   function leaveDaily() {
+    clearTimeout(midnight)
     daily.value = ''
     settings.value = usual ?? settings.value
     usual = null
@@ -193,6 +209,7 @@ export const useGameStore = defineStore('game', () => {
       }
       if (!daily.value) usual = settings.value
       daily.value = day
+      endAtMidnight()
       places = locations
       code.value = DAILY_GAME
       settings.value = { ...DAILY_SETTINGS, scoring: result?.scoring ?? SCORING_VERSION }
@@ -231,6 +248,7 @@ export const useGameStore = defineStore('game', () => {
 
   /** Records a guess ({ lat, lng }) or a timeout (null) for the current round. */
   async function submitGuess(guess) {
+    if (dailyOver()) return // the timer may not run while the device sleeps
     const round = currentRound.value
     if (!round || round.judging || phase.value !== 'playing') return
     round.judging = true // one guess per round, even while this one is being scored
@@ -256,6 +274,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   async function nextRound() {
+    if (dailyOver()) return
     if (isLastRound.value) {
       finishGame()
       return
@@ -306,6 +325,10 @@ export const useGameStore = defineStore('game', () => {
       if (playing) pausing = pauseDaily(daily.value, startedAt)
       leaveDaily()
     } else if (playing || phase.value === 'result') save({ pausedAfter: playing ? Date.now() - startedAt : 0 })
+    toMenu()
+  }
+
+  function toMenu() {
     phase.value = 'menu'
     rounds.value = []
     currentIndex.value = 0

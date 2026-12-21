@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
 import { database, getDb } from '../../lib/firebase'
-import { DAILY_SETTINGS, dailyCloses, dailyCode, dayIn, previousDay } from '../../lib/daily'
+import { DAILY_SETTINGS, dailyCode, dayIn, nextMidnight, previousDay } from '../../lib/daily'
 import { describeSettings } from '../../lib/openChallenges'
 import { hasFinished } from '../../lib/roundRankings'
 import { formatCountdown } from '../../lib/time'
@@ -10,7 +10,7 @@ import { ui } from '../../lib/ui'
 import { usePlayerStore } from '../../stores/player'
 import { streakNow } from '../../lib/badges'
 
-/** Today's daily challenge at the top of the Challenge tab, and yesterday's final board. */
+/** Today's daily challenge at the top of the Challenge tab, and yesterday's board. */
 const ch = useChallengeStore()
 const now = ref(Date.now())
 const today = ref(dayIn())
@@ -46,6 +46,8 @@ const action = computed(() => (mine.value?.finishedAt ? 'See scores' : mine.valu
 const player = usePlayerStore()
 const streak = computed(() => streakNow(player.saved.streak, today.value))
 const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
+/** Your midnight, or the board's own closing time if that's sooner (as for days before each had their own midnight). */
+const closes = computed(() => Math.min(nextMidnight(now.value), todays.value?.closesAt ?? Infinity))
 </script>
 
 <template>
@@ -54,7 +56,7 @@ const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
     <div :class="[ui.small, 'text-left']">
       <p class="font-semibold">{{ describeSettings(DAILY_SETTINGS) }}</p>
       <p :class="ui.muted">
-        Same places for everyone · closes in {{ formatCountdown(dailyCloses(now) - now) }}
+        Same places for everyone · closes in {{ formatCountdown(closes - now) }}
         · {{ finishedCount(todays) }} finished
       </p>
       <p v-if="streak" class="font-semibold">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>

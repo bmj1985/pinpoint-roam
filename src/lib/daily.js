@@ -5,34 +5,53 @@ import { CODE_CHARS } from './codes'
  * person to open it each day finds its places and saves them under the day's
  * code. The database keeps only the first save (see database.rules.json),
  * so everyone else plays the same places.
+ *
+ * A day is a date, and each player's starts and ends at their own midnight.
+ * Everyone on the same date shares its places and leaderboard, which closes
+ * once that date is over everywhere.
  */
-export const DAILY_ZONE = 'America/Chicago'
 export const DAILY_SETTINGS = Object.freeze({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false })
 /** Daily codes start with this; other codes never do. */
 export const DAILY_MARK = '9'
 /** The first day with a daily. */
 export const FIRST_DAILY = '2026-12-20'
 const FIRST_DAY = Date.UTC(2026, 0, 1)
-const DAY = 86_400_000
-
-const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: DAILY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
-
-/** A moment as its day in Chicago, "2026-12-21". */
-export const dayIn = (time = Date.now()) => dayFormat.format(time)
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 const utcOf = (day) => Date.parse(`${day}T00:00:00Z`)
 const dayOfUtc = (time) => new Date(time).toISOString().slice(0, 10)
+
+/** A moment as its day where this device is, "2026-12-21". */
+export function dayIn(time = Date.now()) {
+  const d = new Date(time)
+  return dayOfUtc(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+}
+/** When this device's day ends: its next midnight. */
+export function nextMidnight(time = Date.now()) {
+  const d = new Date(time)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
+}
+
+// Time zones run from 12 hours behind UTC to 14 ahead.
+/** The day it is where days start last, and first. */
+export const earliestDay = (time = Date.now()) => dayOfUtc(time - 12 * HOUR)
+export const latestDay = (time = Date.now()) => dayOfUtc(time + 14 * HOUR)
+/** When a day's leaderboard closes: once the day has ended everywhere. */
+export const boardCloses = (day) => utcOf(day) + DAY + 12 * HOUR
 export const previousDay = (day) => dayOfUtc(utcOf(day) - DAY)
 export const nextDay = (day) => dayOfUtc(utcOf(day) + DAY)
 
-/** When a day starts: midnight in Chicago. */
+const chicagoHour = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' })
+/**
+ * The time saved with a day's places (`opensAt`): midnight in Chicago, where
+ * every day used to start. The database's rules count from it, to 20 hours
+ * before for the places where the day starts first (see database.rules.json).
+ */
 export function dayStarts(day) {
-  // Chicago is 5 or 6 hours behind UTC: the first quarter hour that's that day there.
-  for (let t = utcOf(day) + 4 * 3_600_000; ; t += 900_000) if (dayIn(t) === day) return t
+  const summer = utcOf(day) + 5 * HOUR
+  return Number(chicagoHour.format(summer)) === 0 ? summer : summer + HOUR
 }
-
-/** When the daily for a moment's day closes: the next midnight in Chicago. */
-export const dailyCloses = (time = Date.now()) => dayStarts(nextDay(dayIn(time)))
 
 /** The day's code: the mark, then the number of days since 2026 in four code characters. */
 export function dailyCode(day) {

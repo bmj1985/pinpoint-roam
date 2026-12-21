@@ -1,15 +1,15 @@
 import { expect, expectFits, test } from '../support/game.js'
-import { DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, FIRST_DAILY, nextDay, previousDay } from '../../src/lib/daily.js'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, FIRST_DAILY, nextDay, previousDay } from '../../src/lib/daily.js'
 
 // Late enough for three past dailies, whenever the tests run.
 const today = nextDay(nextDay(nextDay(FIRST_DAILY)))
-const NOW = dayStarts(today) + 12 * 3_600_000
+const NOW = boardCloses(previousDay(today)) + 6 * 3_600_000
 const HOUR = 3_600_000
 const PLACE = { panoId: '40,-83', lat: 40, lng: -83 }
 const settings = { region: 'usa', movement: 'none', rounds: 5, timeLimit: 0, speed: false, scoring: 7 }
 const result = (name, total) => ({ name, startedAt: 1, finishedAt: 2, total, rounds: Array(5).fill({ lat: 41, lng: -84, distanceKm: 100, score: total / 5 }) })
 const daily = (day, results) => ({ [dailyCode(day)]: {
-  name: dailyName(day), daily: day, createdBy: 'luke', closesAt: dayStarts(nextDay(day)), settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PLACE), results,
+  name: dailyName(day), daily: day, createdBy: 'luke', closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PLACE), results,
 } })
 const yesterday = previousDay(today)
 const past = {

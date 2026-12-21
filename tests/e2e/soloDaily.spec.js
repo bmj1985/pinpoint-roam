@@ -43,6 +43,7 @@ test('leave part way and carry on, even after a reload', async ({ page }) => {
   await button(page, 'Next round').click()
   await expect(page.getByText('Round 2 / 5')).toBeVisible()
   expect(path(page)).toBe('/play/DAILY/2')
+  await expect.poll(() => mine(page)).toMatchObject({ roundStartedAt: expect.any(Number) }) // saved before the reload
   await page.reload()
   await expect(page.getByText('Round 2 / 5')).toBeVisible()
   await expect(page.getByText('Score 5,000')).toBeVisible()
@@ -77,5 +78,57 @@ test.describe('on a small phone', () => {
     await card(page).getByRole('button', { name: 'See your result' }).click()
     await expect(page.getByText('10,000 is the average to beat tomorrow.')).toBeVisible()
     await expectFits(page)
+  })
+})
+
+test.describe("your own midnight", () => {
+  const DAY = '2027-01-12'
+  const EVE = previousDay(DAY)
+  const places = (day) => ({ [dailyCode(day)]: { createdBy: 'luke', opensAt: dayStarts(day), locations: Array(5).fill(PLACE), ready: true } })
+  test.use({ timezoneId: 'America/Denver', data: { soloDaily: { ...places(EVE), ...places(DAY) }, soloResults: { me: played(EVE, 10000) } } })
+  test('ends the day, not midnight in Chicago', async ({ page }) => {
+    await page.clock.install({ time: new Date(`${DAY}T06:59:55Z`) })
+    await page.clock.resume()
+    await page.goto('/single')
+    await expect(card(page)).toContainText('Today: 10,000')
+    await expect(card(page)).toContainText('Next one in 0m')
+    await expect(card(page).getByRole('button', { name: 'Play your daily' })).toBeVisible({ timeout: 10_000 })
+    await expect(card(page)).toContainText('23h 59m left')
+    await expect(card(page)).toContainText('🔥 1')
+  })
+
+  test.describe('not finished', () => {
+    const EVE_CODE = dailyCode(EVE)
+    const saved = (rounds) => ({ soloDaily: { ...places(EVE), ...places(DAY) }, soloResults: { me: { [EVE_CODE]: { day: EVE, startedAt: 1, total: 4000 * rounds, rounds: Array(rounds).fill(round) } } } })
+    const open = async (page, time) => {
+      await page.clock.install({ time: new Date(time) })
+      await page.clock.resume()
+      await page.goto('/single')
+      await card(page).getByRole('button', { name: 'Carry on' }).click()
+    }
+    test.describe('part way', () => {
+      test.use({ data: saved(1) })
+      test('midnight ends it, even in the middle of a round', async ({ page }) => {
+        await open(page, `${DAY}T06:59:50Z`)
+        await button(page, 'Next round').click()
+        await expect(page.getByText('Round 2 / 5')).toBeVisible()
+        await expect(page.getByText("It's past midnight, so yesterday's daily is over.")).toBeVisible({ timeout: 15_000 })
+        await expect(page).toHaveURL('/single')
+        await expect(card(page).getByRole('button', { name: 'Play your daily' })).toBeVisible()
+      })
+    })
+    test.describe('the last guess made just before midnight', () => {
+      test.use({ data: saved(4) })
+      test('it counts, though the summary is opened after', async ({ page }) => {
+        await open(page, `${DAY}T06:59:45Z`)
+        await button(page, 'Next round').click()
+        await guess(page, await answer(page))
+        await expect(button(page, 'See summary')).toBeVisible()
+        await page.clock.fastForward(20_000)
+        await button(page, 'See summary').click()
+        await expect(page.getByText('21,000').first()).toBeVisible()
+        await expect.poll(async () => (await database(page)).data.soloResults.me[EVE_CODE]).toMatchObject({ total: 21000, finishedAt: expect.any(Number) })
+      })
+    })
   })
 })

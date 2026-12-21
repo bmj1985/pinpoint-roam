@@ -1,5 +1,5 @@
 import { database, expect, test } from '../support/game.js'
-import { DAILY_SETTINGS, dailyCloses, dailyCode, dailyName, dayIn, previousDay } from '../../src/lib/daily.js'
+import { DAILY_SETTINGS, boardCloses, dailyCode, dailyName, dayIn, previousDay } from '../../src/lib/daily.js'
 
 const HOUR = 3_600_000
 const PARIS = { panoId: 'paris', lat: 48.85, lng: 2.35 }
@@ -10,7 +10,7 @@ const far = { lat: 40, lng: 2, distanceKm: 980, score: 3000 }
 const result = (name, rounds) => ({ name, startedAt: 1, finishedAt: 2, total: rounds.reduce((s, r) => s + r.score, 0), rounds })
 const dailyToday = (results) => ({
   [dailyCode(today)]: {
-    name: dailyName(today), daily: today, createdBy: 'luke', closesAt: dailyCloses(),
+    name: dailyName(today), daily: today, createdBy: 'luke', closesAt: boardCloses(today),
     settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PARIS), results,
   },
 })

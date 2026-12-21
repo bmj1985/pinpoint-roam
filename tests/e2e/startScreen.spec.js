@@ -74,6 +74,18 @@ test.describe('"How scoring works"', () => {
   const dialog = (page) => page.getByRole('dialog', { name: 'How scoring works' })
   const open = (page) => page.getByRole('button', { name: 'How scoring works' }).click()
 
+  test('it credits the border data, with its licence', async ({ page }) => {
+    await open(page)
+    for (const choice of ['Accuracy only', 'Speed counts']) {
+      await dialog(page).getByRole('button', { name: choice }).click()
+      await expect(dialog(page).getByText('Borders: geoBoundaries (CC BY 4.0), simplified.').filter({ visible: true })).toHaveCount(1)
+      for (const [name, href] of [['geoBoundaries', 'https://www.geoboundaries.org/'], ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/']]) {
+        await expect(dialog(page).getByRole('link', { name })).toHaveAttribute('href', href)
+        await expect(dialog(page).getByRole('link', { name })).toHaveAttribute('target', '_blank') // a game stays open
+      }
+    }
+  })
+
   test('its tabs compare the two ways of scoring', async ({ page }) => {
     await open(page)
     await expect(dialog(page).getByRole('button', { name: 'Accuracy only' })).toHaveAttribute('aria-pressed', 'true')

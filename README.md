@@ -120,4 +120,4 @@ To change the landmarks:
 
 Country shapes on the guess map, used to grey out countries without Street View, come from [Natural Earth](https://www.naturalearthdata.com/) (public domain), via the [world-atlas](https://github.com/topojson/world-atlas) package (ISC licence).
 
-The exact borders used to check which country a photo is in come from [geoBoundaries](https://www.geoboundaries.org/) CGAZ (Runfola et al., 2020, CC BY 4.0).
+The exact borders used to check which country a photo is in come from [geoBoundaries](https://www.geoboundaries.org/) CGAZ (Runfola et al., 2020, CC BY 4.0), simplified. The licence asks for credit, so the "How scoring works" window shows it too.

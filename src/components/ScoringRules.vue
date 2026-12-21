@@ -215,5 +215,10 @@ const example = computed(() =>
       If time runs out, a pin you've placed still counts. No pin scores 0.
       The most a round can earn is {{ maxRoundScore(rules).toLocaleString() }}.
     </p>
+    <!-- The licence of the border data (public/geo/borders) asks for this credit. -->
+    <p :class="[ui.muted, ui.small]">
+      Borders: <a class="underline" href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a>
+      (<a class="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), simplified.
+    </p>
   </div>
 </template>

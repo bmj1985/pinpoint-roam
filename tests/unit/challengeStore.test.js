@@ -2,6 +2,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { challengeLink, normaliseCode, useChallengeStore } from '../../src/stores/challenge'
+import { watchAway } from '../../src/lib/away'
 import { currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { replace, route } from '../../src/lib/route'
@@ -30,6 +31,7 @@ let ch
 beforeEach(() => {
   serveOutlines()
   sessionStorage.clear()
+  localStorage.clear()
   vi.clearAllMocks()
   history.replaceState(null, '', '/challenge')
   replace('/challenge')
@@ -64,6 +66,30 @@ describe('playing a challenge', () => {
     expect(ch).toMatchObject({ view: 'standings', finished: true })
     expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
     expect(mine().roundStartedAt).toBeUndefined()
+  })
+  test('each round saves its start, its guess and any time away, apart from the results others can read', async () => {
+    const checks = () => database().checks?.GAME2.me
+    await ch.open('GAME2')
+    await ch.start()
+    await vi.waitFor(() => expect(checks()[0].startedAt).toBeGreaterThan(0))
+    const stop = watchAway('me/GAME2/0')
+    stop() // left the round
+    await ch.submitGuess({ lat: 40, lng: -83 })
+    await vi.waitFor(() => expect(checks()[0]).toMatchObject({ guessedAt: expect.any(Number), away: 1, awaySeconds: 0 }))
+    await ch.nextRound()
+    await vi.waitFor(() => expect(checks()[1].startedAt).toBeGreaterThan(0))
+    await ch.submitGuess(null)
+    await vi.waitFor(() => expect(checks()[1]).toMatchObject({ guessedAt: expect.any(Number), away: 0 }))
+    expect(JSON.stringify(mine())).not.toMatch(/away|guessedAt/)
+  })
+  test('the game goes on if those are refused', async () => {
+    sessionStorage.setItem('test:refuse-checks', 'yes')
+    await ch.open('GAME2')
+    await ch.start()
+    await ch.submitGuess({ lat: 40, lng: -83 })
+    expect(ch).toMatchObject({ view: 'round-result', error: '' })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(database().checks).toBeUndefined()
   })
   test('starting saves the device type with the player', async () => {
     await ch.open('GAME2')

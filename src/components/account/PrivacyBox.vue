@@ -41,6 +41,7 @@ async function remove() {
         <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. Your daily's results are shown only to you.</li>
         <li><b>Streak, badges, wins, right and close guesses, countries guessed right and challenges you hid:</b> other players can see your streak. The rest is shown only to you.</li>
         <li><b>Phone or a larger screen:</b> which one you started a challenge on, used to monitor the app, such as finding bugs that only affect phones.</li>
+        <li><b>Round times and time away in challenges:</b> when each round starts and ends, and how often and how long you leave the game during it, but not where you go. Used to spot possible cheating, and only whoever runs the game sees it.</li>
         <li><b>Your email address:</b> kept by the sign-in service, Google Firebase. Other players never see it.</li>
         <li><b>Daily totals,</b> such as games played and time zones: counted without saying who.</li>
       </ul>

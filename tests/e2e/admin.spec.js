@@ -19,6 +19,37 @@ test.use({ data: {
   } },
 } })
 
+// An honest game, one with a raised score, and one that left before a perfect guess.
+const PLACE = { panoId: 'P', lat: 40, lng: -83 }
+const perfect = { ...PLACE, distanceKm: 0, score: 5000 }
+const suspects = {
+  challenges: { CHT22: {
+    name: 'Tuesday', createdAt: Date.now() - 1000, closesAt: Date.now() - 500, locations: [PLACE],
+    settings: { rounds: 1, region: 'world', movement: 'move', timeLimit: 300, speed: false, scoring: 7 },
+    results: {
+      ana: { name: 'Ana Lee', startedAt: Date.now() - 1000, total: 5000, rounds: [perfect] },
+      bo: { name: 'Bo Kim', startedAt: Date.now() - 1000, total: 9000, rounds: [perfect] },
+      cy: { name: 'Cy Ng', startedAt: Date.now() - 1000, total: 5000, rounds: [perfect] },
+    },
+  } },
+  checks: { CHT22: { cy: { 0: { startedAt: 1000, guessedAt: 91_000, away: 1, awaySeconds: 48 } } } },
+}
+
+test.describe('worth a look', () => {
+  test.use({ as: 'admin', data: suspects })
+  test('lists who, where and why, for the owner only', async ({ page }) => {
+    await page.goto('/admin')
+    const look = section(page, 'Worth a look')
+    await expect(look).toContainText('hints, not proof')
+    await expect(look.getByRole('listitem').filter({ hasText: 'Bo Kim' })).toContainText('Tuesday')
+    await expect(look.getByText('The total is 9,000, but the rounds add up to 5,000.')).toBeVisible()
+    await expect(look.getByText('Round 1: away 48 seconds, then guessed 0 ft off.')).toBeVisible()
+    await expect(look).not.toContainText('Ana Lee')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectFits(page)
+  })
+})
+
 test.describe('anyone else', () => {
   test('is refused, and sees their account ID', async ({ page }) => {
     await page.goto('/admin')

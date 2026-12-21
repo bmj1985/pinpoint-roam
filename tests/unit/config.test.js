@@ -238,6 +238,81 @@ describe('database rules', () => {
       expect(run(rule, { data: {}, value: {} })).toBe(true)
     })
   })
+  describe('round checks and result times', () => {
+    const NOW = 1000
+    /** Runs a rule at `path` with the whole database before and after the write. */
+    const run = (rule, path, { before = {}, after = before, uid = 'me', admin = false, provider = 'google.com' } = {}) => {
+      const node = (db, keys) => {
+        const v = keys.reduce((o, k) => o?.[k], db)
+        return {
+          val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number',
+          child: (p) => node(db, [...keys, ...String(p).split('/')]), parent: () => node(db, keys.slice(0, -1)),
+          hasChildren: (names) => names.every((k) => v?.[k] !== undefined),
+        }
+      }
+      const keys = path.split('/')
+      const root = { ...before, admins: admin ? { [uid]: true } : {} }
+      const auth = uid && { uid, token: { firebase: { sign_in_provider: provider } } }
+      const $round = { matches: (re) => re.test(keys[3]), toString: () => keys[3] }
+      return Boolean(new Function('$uid', '$code', '$round', 'root', 'data', 'newData', 'auth', 'now', `return ${rule}`)(
+        'me', 'ABCDE', $round, node(root, []), node(before, keys), node(after, keys), auth, NOW))
+    }
+    const mine = rules.checks?.$code.$uid
+    const round = mine?.$round
+    const db = (check, { closesAt = 2000, result = { total: 0 } } = {}) => ({
+      challenges: { ABCDE: { closesAt, ...(result && { results: { me: result } }) } }, ...(check && { checks: { ABCDE: { me: { 0: check } } } }),
+    })
+    const AT = 'checks/ABCDE/me/0'
+    test('only an admin can read them, not even the player', () => {
+      expect(run(rules.checks['.read'], 'checks')).toBe(false)
+      expect(run(rules.checks['.read'], 'checks', { admin: true })).toBe(true)
+      for (const level of [rules.checks.$code, mine, round]) expect(level['.read']).toBeUndefined()
+    })
+    test('only the player writes theirs, while the challenge is open', () => {
+      const after = db({ startedAt: NOW })
+      expect(run(round['.write'], AT, { before: db(), after })).toBe(true)
+      expect(run(round['.write'], AT, { before: db(), after, uid: 'luke' })).toBe(false)
+      expect(run(round['.write'], AT, { before: db(), after, uid: null })).toBe(false)
+      expect(run(round['.write'], AT, { before: db(null, { closesAt: 500 }), after })).toBe(false)
+      expect(run(round['.write'], AT, { before: after, after: db() })).toBe(false) // no deleting one round
+    })
+    test('times are the database clock, and set once', () => {
+      const start = round.startedAt['.validate']
+      expect(run(start, `${AT}/startedAt`, { before: db(), after: db({ startedAt: NOW }) })).toBe(true)
+      expect(run(start, `${AT}/startedAt`, { before: db(), after: db({ startedAt: 5 }) })).toBe(false)
+      expect(run(start, `${AT}/startedAt`, { before: db({ startedAt: 5 }), after: db({ startedAt: NOW }) })).toBe(false)
+      const guess = round.guessedAt['.validate']
+      const started = db({ startedAt: 5 })
+      expect(run(guess, `${AT}/guessedAt`, { before: started, after: db({ startedAt: 5, guessedAt: NOW }) })).toBe(true)
+      expect(run(guess, `${AT}/guessedAt`, { before: started, after: db({ startedAt: 5, guessedAt: 9 }) })).toBe(false)
+      expect(run(guess, `${AT}/guessedAt`, { before: db({ startedAt: 5, guessedAt: 9 }), after: db({ startedAt: 5, guessedAt: NOW }) })).toBe(false)
+      expect(run(round['.validate'], AT, { after: db({ guessedAt: NOW }) })).toBe(false)
+      expect(run(round['.validate'], 'checks/ABCDE/me/10', { after: { checks: { ABCDE: { me: { 10: { startedAt: NOW } } } } } })).toBe(false)
+    })
+    test('time away is whole numbers, set once', () => {
+      for (const key of ['away', 'awaySeconds']) {
+        const ok = (value, saved) => run(round[key]['.validate'], `${AT}/${key}`, { before: db({ startedAt: 5, [key]: saved }), after: db({ startedAt: 5, [key]: value }) })
+        expect(ok(0) && ok(604800)).toBe(true)
+        for (const bad of [-1, 1.5, 604801, 'x']) expect(ok(bad)).toBe(false)
+        expect(ok(0, 40)).toBe(false)
+      }
+      expect(round.$other['.validate']).toBe(false)
+    })
+    test('they go only together with the result, as Delete my data does', () => {
+      const before = db({ startedAt: 5 })
+      expect(run(mine['.write'], 'checks/ABCDE/me', { before, after: db(null, { result: null }) })).toBe(true)
+      expect(run(mine['.write'], 'checks/ABCDE/me', { before, after: {} })).toBe(true) // the challenge is gone
+      expect(run(mine['.write'], 'checks/ABCDE/me', { before, after: db() })).toBe(false)
+      expect(run(mine['.write'], 'checks/ABCDE/me', { before, after: db(null, { result: null }), uid: 'luke' })).toBe(false)
+    })
+    test("a result's start and finish are the database clock", () => {
+      const result = rules.challenges.$code.results.$uid
+      const at = (key, before, value) => run(result[key]['.validate'], `challenges/ABCDE/results/me/${key}`, {
+        before: db(null, { result: { [key]: before } }), after: db(null, { result: { [key]: value } }) })
+      expect(at('startedAt', undefined, NOW) && at('startedAt', 5, 5) && at('finishedAt', undefined, NOW)).toBe(true)
+      expect(at('startedAt', undefined, 5) || at('startedAt', 5, NOW) || at('finishedAt', undefined, 5)).toBe(false)
+    })
+  })
   describe('your daily (single player)', () => {
     const DAY = 86_400_000
     const NOW = 1_800_000_000_000

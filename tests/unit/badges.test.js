@@ -78,10 +78,10 @@ describe('badges from a finished game', () => {
     test('opening the same finished board again does not count it twice', () =>
       expect(gameBadges(game(['France'], 'OLD22'), saved(49)).badges).toEqual([]))
   })
-  describe('close guesses, within 100, 25 and 1 miles', () => {
+  describe('close guesses, in one of three distance bands', () => {
     const game = (kms, code = 'NEW22') => ({ code, rounds: kms.map((km) => round(1, km)), total: 1 })
-    test('a guess counts for its range and every wider one', () =>
-      expect(gameBadges(game([1.6, 16, 40, 80, 160, 161]), none).close).toEqual({ mi1: 1, mi25: 3, mi100: 5 }))
+    test('a guess counts for its own band only, and not beyond 100 miles', () =>
+      expect(gameBadges(game([1.6, 1.61, 16, 16.1, 160, 161]), none).close).toEqual({ mi1: 1, mi10: 2, mi100: 2 }))
     test('no pin, or a timed-out round, adds nothing', () => {
       const rounds = [{ score: 0, timedOut: true }, { score: 0, timedOut: true, distanceKm: 1 }, { score: 0, distanceKm: null }]
       expect(gameBadges({ code: 'NEW22', rounds, total: 0 }, none).close).toEqual({})
@@ -129,13 +129,13 @@ describe('the badges with levels', () => {
   })
   afterEach(() => (units.value = 'miles'))
   test('three for close guesses, the same levels each, named in your units', () => {
-    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 100 miles', 'Within 25 miles', 'Within 1 mile'])
+    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['10 to 100 miles', '1 to 10 miles', 'Within 1 mile'])
     for (const t of CLOSE_TRACKS) expect(t.tiers.map((x) => x.at)).toEqual([10, 50, 200, 500])
     expect(TRACKS.slice(2)).toEqual(CLOSE_TRACKS)
-    expect(trackLevel(CLOSE_TRACKS[0], { close: { A: { mi100: 9 }, B: { mi100: 2, mi25: 1 } } }).count).toBe(11)
+    expect(trackLevel(CLOSE_TRACKS[0], { close: { A: { mi100: 9 }, B: { mi100: 2, mi10: 1 } } }).count).toBe(11)
     units.value = 'km'
-    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 161 km', 'Within 40 km', 'Within 1.6 km'])
-    expect(CLOSE_TRACKS[0].tiers[0].name).toBe('Within 161 km: Bronze')
+    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['16 to 161 km', '1.6 to 16 km', 'Within 1.6 km'])
+    expect(CLOSE_TRACKS[0].tiers[0].name).toBe('16 to 161 km: Bronze')
   })
   test('where a player is: their count, their level and the next', () => {
     expect(trackLevel(right, {})).toMatchObject({ count: 0, tier: undefined, next: { level: 'Bronze', at: 50 } })

@@ -136,7 +136,7 @@ describe('database rules', () => {
       const key = (k) => ({ matches: (re) => re.test(k) })
       const ok = (code, range, n) => rule(key(code), key(range), { isNumber: () => typeof n === 'number', val: () => n })
       for (const { range } of CLOSE_TRACKS) expect(ok('9ABCD', range, 10)).toBe(true)
-      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi50', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
+      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi25', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })

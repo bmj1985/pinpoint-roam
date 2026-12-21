@@ -66,14 +66,14 @@
           ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
         },
         "badges": {
-          "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|five-wins|spot-on|perfect|streak-7|streak-30|(right|countries|close-(1|25|100))-(bronze|silver|gold|platinum))$/)" }
+          "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|five-wins|spot-on|perfect|streak-7|streak-30|(right|countries|close-(1|10|100))-(bronze|silver|gold|platinum))$/)" }
         },
         "countries": {
           "$c": { ".validate": "newData.val() === true && $c.length <= 60" }
         },
         "close": {
           "$code": {
-            "$range": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 10 && $range.matches(/^mi(1|25|100)$/) && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)" }
+            "$range": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 10 && $range.matches(/^mi(1|10|100)$/) && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)" }
           }
         },
         "right": {

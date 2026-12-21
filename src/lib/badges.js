@@ -37,21 +37,22 @@ const levels = (track, steps) => ({
   })),
 })
 
-/** A guess within this many miles counts for the range, wherever the border is. */
-const closeTrack = (miles) => {
-  const range = `mi${miles}`
+const inUnits = (miles) => (units.value !== 'km' ? miles : miles === 1 ? '1.6' : Math.round(miles * KM_PER_MILE))
+/** Guesses more than `from` and up to `to` miles away, in any country. Each guess is in one band. */
+const closeTrack = ([from, to]) => {
+  const range = `mi${to}`
   const track = {
-    id: `close-${miles}`, icon: '📏', range, km: miles * KM_PER_MILE,
+    id: `close-${to}`, icon: '📏', range, fromKm: from * KM_PER_MILE, toKm: to * KM_PER_MILE,
     get name() {
-      if (units.value !== 'km') return `Within ${miles} ${miles === 1 ? 'mile' : 'miles'}`
-      return `Within ${miles === 1 ? '1.6' : Math.round(miles * KM_PER_MILE)} km`
+      const unit = units.value === 'km' ? 'km' : to === 1 ? 'mile' : 'miles'
+      return from ? `${inUnits(from)} to ${inUnits(to)} ${unit}` : `Within ${inUnits(to)} ${unit}`
     },
     count: (saved) => Object.values(saved?.close ?? {}).reduce((sum, game) => sum + (game[range] ?? 0), 0),
   }
   const { tiers } = levels(track, [10, 50, 200, 500])
   return Object.assign(track, { tiers }) // not a copy, so the name follows the units
 }
-export const CLOSE_TRACKS = [100, 25, 1].map(closeTrack)
+export const CLOSE_TRACKS = [[10, 100], [1, 10], [0, 1]].map(closeTrack)
 
 /** The badges with levels, each shown as one badge that moves up. */
 export const TRACKS = [
@@ -97,7 +98,7 @@ export function gameBadges({ code, rounds, total, countries = [], daily }, saved
   const seen = new Set(Object.keys(saved.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)))
   const added = [...new Set(countries.filter(Boolean).map(countryKey))].filter((key) => PICKABLE_KEYS.has(key) && !seen.has(key))
   const right = countries.filter(Boolean).length
-  const close = Object.fromEntries(CLOSE_TRACKS.map(({ range, km }) => [range, within(km)]).filter(([, n]) => n))
+  const close = Object.fromEntries(CLOSE_TRACKS.map(({ range, fromKm, toKm }) => [range, within(toKm) - (fromKm && within(fromKm))]).filter(([, n]) => n))
   // Saved by challenge, so a board opened again counts once.
   const after = {
     right: { ...saved.right, [code]: right },

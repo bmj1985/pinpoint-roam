@@ -32,7 +32,8 @@ onMounted(() => {
 onUnmounted(() => clearInterval(timer))
 
 function exitGame() {
-  if (window.confirm('Leave for now? Your rounds so far are saved; open the challenge again to carry on.')) ch.close()
+  const clock = ch.settings.timeLimit ? "This round's clock keeps running while you're away, and if time runs out the round scores 0. " : ''
+  if (window.confirm(`Leave for now? ${clock}Your rounds so far are saved; open the challenge again to carry on.`)) ch.close()
 }
 </script>
 

@@ -1,4 +1,4 @@
-import { clock, database, expect, guess, lookupsSettled, pano, path, placePin, startGame, tab, test } from '../support/game.js'
+import { clock, database, expect, expectFits, guess, lookupsSettled, pano, path, placePin, startGame, tab, test } from '../support/game.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const total = async (page) => (await page.getByText(/total [\d,]+/).innerText()).match(/total ([\d,]+)/)[1]
@@ -6,6 +6,7 @@ const onStartScreen = async (page) => {
   await expect(page).toHaveURL('/single')
   await expect(button(page, 'Start game')).toBeVisible()
 }
+const paused = (page) => page.getByRole('group', { name: 'Paused games' })
 const savedGames = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pinpoint-roam:game:')))
 
 /** Moves the round's start back, as if that much time had passed while the page was closed. */
@@ -182,7 +183,7 @@ test.describe("when the next place can't be found", () => {
     await expect(page.getByText(`Score ${scored}`)).toBeVisible()
   })
 
-  test('"Home" asks first, because it ends the game', async ({ page }) => {
+  test('"Home" asks first, and pauses the game', async ({ page }) => {
     await startGame(page)
     await lookupsSettled(page)
     await noPhotos(page, true)
@@ -198,7 +199,7 @@ test.describe("when the next place can't be found", () => {
     page.once('dialog', (d) => d.accept())
     await button(page, 'Home').click()
     await onStartScreen(page)
-    expect(await savedGames(page)).toEqual([])
+    await expect(paused(page)).toContainText('2 of 3 rounds played')
   })
 
   test('after "Play again", the finished game stays put and "Try again" starts the new one', async ({ page }) => {
@@ -219,7 +220,13 @@ test.describe("when the next place can't be found", () => {
   })
 })
 
-test('Back asks before leaving a game; leaving deletes it', async ({ page }) => {
+const exit = async (page) => {
+  page.once('dialog', (d) => d.accept())
+  await page.getByTitle('Exit game').click()
+  await onStartScreen(page)
+}
+
+test('Back asks before leaving a game; leaving pauses it, and Forward carries on', async ({ page }) => {
   await startGame(page)
   const address = page.url()
   page.once('dialog', (d) => d.dismiss())
@@ -229,30 +236,67 @@ test('Back asks before leaving a game; leaving deletes it', async ({ page }) => 
   page.once('dialog', (d) => d.accept())
   await page.evaluate(() => history.back())
   await onStartScreen(page)
-  expect(await savedGames(page)).toEqual([])
+  await expect(paused(page)).toContainText('Round 1 of 3')
   await page.evaluate(() => history.forward())
-  await onStartScreen(page)
+  await expect(page).toHaveURL(address)
+  await expect(page.getByText('Round 1 / 3')).toBeVisible()
 })
 
-test('the Exit button leaves the game', async ({ page }) => {
+test('Exit stops the clock, and "Carry on" starts it again at the same place', async ({ page }) => {
+  await page.clock.install()
+  await startGame(page, { minutes: '5' })
+  const place = await pano(page)
+  await page.clock.fastForward(100_000)
+  await expect.poll(() => clock(page)).toBeLessThanOrEqual(200)
+  await exit(page)
+  await expect(paused(page)).toContainText(/Round 1 of 3 · 0 points · 3:(20|1\d) left/)
+  await page.clock.fastForward(3_600_000)
+  await page.reload()
+  await paused(page).getByRole('button', { name: 'Carry on' }).click()
+  await expect(page.getByText('Round 1 / 3')).toBeVisible()
+  expect(await pano(page)).toBe(place)
+  expect(await clock(page)).toBeGreaterThan(180)
+  expect(await clock(page)).toBeLessThanOrEqual(200)
+})
+
+test('a paused game waits while you play another, and can be deleted, after asking', async ({ page }) => {
   await startGame(page)
+  await exit(page)
+  await startGame(page, { rounds: '5' })
+  await exit(page)
+  await expect(paused(page).getByRole('listitem')).toHaveCount(2)
+  const first = paused(page).getByRole('listitem').first()
+  await expect(first).toContainText('5 rounds') // the latest first
+  page.once('dialog', (d) => d.dismiss())
+  await first.getByRole('button', { name: 'Delete' }).click()
+  await expect(paused(page).getByRole('listitem')).toHaveCount(2)
   page.once('dialog', (d) => d.accept())
-  await page.getByTitle('Exit game').click()
-  await onStartScreen(page)
-  expect(await savedGames(page)).toEqual([])
+  await first.getByRole('button', { name: 'Delete' }).click()
+  await expect(paused(page).getByRole('listitem')).toHaveCount(1)
+  expect(await savedGames(page)).toHaveLength(1)
 })
 
-test('the Exit button on the round result leaves the game, after asking', async ({ page }) => {
+test('the Exit button on the round result pauses the game, after asking', async ({ page }) => {
   await startGame(page)
   await guess(page)
   await expect(button(page, 'Next round')).toBeVisible()
   page.once('dialog', (d) => d.dismiss())
   await page.getByTitle('Exit game').click()
   await expect(button(page, 'Next round')).toBeVisible()
-  page.once('dialog', (d) => d.accept())
-  await page.getByTitle('Exit game').click()
-  await onStartScreen(page)
-  expect(await savedGames(page)).toEqual([])
+  await exit(page)
+  await expect(paused(page)).toContainText('1 of 3 rounds played')
+  await paused(page).getByRole('button', { name: 'Carry on' }).click()
+  await expect(button(page, 'Next round')).toBeVisible()
+})
+
+test.describe('on a small phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+  test('the paused games fit', async ({ page }) => {
+    await startGame(page, { minutes: '5' })
+    await exit(page)
+    await expect(paused(page)).toBeVisible()
+    await expectFits(page)
+  })
 })
 
 test.describe("an address with no saved game goes to the start screen", () => {

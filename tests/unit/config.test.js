@@ -259,6 +259,9 @@ describe('database rules', () => {
       expect(run(mine.$code['.write'], { saved: saved(NOW - 3 * DAY), value: {} })).toBe(false)
       expect(run(mine.$code['.write'], { value: {} })).toBe(false)
       expect(run(mine.$code['.write'], { saved: saved(), data: { finishedAt: 1 }, value: {} })).toBe(false)
+      expect(run(mine.$code.pausedAfter['.validate'], { value: 60_000 })).toBe(true)
+      expect(run(mine.$code.pausedAfter['.validate'], { value: -1 })).toBe(false)
+      expect(run(mine.$code.pausedAfter['.validate'], { value: 'x' })).toBe(false)
       const round = mine.$code.rounds.$round['.validate']
       expect(run(round, { value: { score: 5000 } })).toBe(true)
       expect(run(round, { value: { score: 5001 } })).toBe(false)

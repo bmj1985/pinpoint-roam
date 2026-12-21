@@ -48,42 +48,48 @@ export function pastRow(code, c, uid) {
 /** Only the challenges a player took part in. */
 export const inMyGames = (challenges, uid) => challenges.filter((c) => c?.results?.[uid])
 
-/** Finished games it takes to be ranked. */
-export const FEWEST_GAMES = 3
+/** Finished games it takes to be ranked, the practice ones included. Brandon plans to raise this to 50. */
+export const FEWEST_GAMES = 20
+/** Each player's first games on a board, while they learn: left out of their average. */
+export const PRACTICE_GAMES = 10
 /** Each player's rating starts from this many games at the group's average, so a few good games count for less than many. */
 export const STARTING_GAMES = 10
 
 /**
  * The all-time standings over some closed challenges: { ranked, waiting }.
  * A game's average per round is its share of the most it could earn, out of
- * 5,000, so older rules and shorter games compare fairly. The rating is a
- * player's average with STARTING_GAMES games at the group's average added in.
- * `waiting` has the players with too few games to be ranked.
+ * 5,000, so older rules and shorter games compare fairly. A player's first
+ * PRACTICE_GAMES don't count toward it. The rating is their average with STARTING_GAMES games at the group's average added in.
+ * `waiting` has the players with too few games to be ranked, whose average is
+ * null until a game counts.
  */
 export function allTime(challenges) {
   const players = new Map()
   let points = 0
-  let games = 0
+  let counted = 0 // games past each player's practice
   for (const c of [...challenges].filter(Boolean).sort((a, b) => a.closesAt - b.closesAt)) {
     const finished = board(c)
     for (const { id, name, photoURL, total, place } of finished) {
       const average = (total / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
       const p = players.get(id) ?? { id, points: 0, games: 0, wins: 0 }
+      const counts = p.games >= PRACTICE_GAMES
       players.set(id, {
         ...p, name, photoURL, // as in their latest game
-        points: p.points + average,
+        points: p.points + (counts ? average : 0),
         games: p.games + 1,
         wins: p.wins + (place === 1 && finished.length > 1 ? 1 : 0),
       })
-      points += average
-      games++
+      if (counts) {
+        points += average
+        counted++
+      }
     }
   }
-  const all = [...players.values()].map(({ points: own, ...p }) => ({
-    ...p,
-    average: own / p.games,
-    rating: (own + STARTING_GAMES * (points / games)) / (p.games + STARTING_GAMES),
-  }))
+  const all = [...players.values()].map(({ points: own, ...p }) => {
+    const n = p.games - PRACTICE_GAMES
+    if (n <= 0) return { ...p, average: null, rating: null }
+    return { ...p, average: own / n, rating: (own + STARTING_GAMES * (points / counted)) / (n + STARTING_GAMES) }
+  })
   const ranked = all.filter((p) => p.games >= FEWEST_GAMES).sort((a, b) => b.rating - a.rating || b.average - a.average)
   let place = 0
   return {

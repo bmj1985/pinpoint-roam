@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted } from 'vue'
 import { currentUser } from '../../lib/firebase'
-import { FEWEST_GAMES } from '../../lib/pastChallenges'
+import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
 import { shortName } from '../../lib/playerNames'
 import { leave } from '../../lib/route'
 import { ordinal } from '../../lib/roundRankings'
@@ -82,11 +82,11 @@ function outcome({ winners, finished, myPlace }) {
                 <td :class="[ui.td, 'w-8 pl-1 align-top font-bold']">{{ p.place === 1 ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
                 <td :class="[ui.td, 'w-full max-w-0']">
                   <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" class="max-w-full font-semibold" />
-                  <span :class="[ui.muted, ui.small, 'block']">avg {{ points(p.average) }} · {{ count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
+                  <span :class="[ui.muted, ui.small, 'block']"><template v-if="p.average != null">avg {{ points(p.average) }} · </template>{{ count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
                 </td>
                 <td :class="[ui.tdNum, 'pr-1 align-top whitespace-nowrap']">
                   <template v-if="p.place">{{ points(p.rating) }}</template>
-                  <span v-else :class="[ui.muted, ui.small, 'font-normal']">{{ count(FEWEST_GAMES - p.games, 'more game') }}</span>
+                  <span v-else :class="[ui.muted, ui.small, 'font-normal']">{{ p.games }}/{{ FEWEST_GAMES }}</span>
                 </td>
               </tr>
             </table>
@@ -94,7 +94,8 @@ function outcome({ winners, finished, myPlace }) {
               <summary class="cursor-pointer">How the rating works</summary>
               <p :class="[ui.muted, 'mt-1']">
                 It's your average points per round, out of 5,000. With only a few games it's pulled toward everyone's
-                average, so a lucky start counts for less than many good games. You need {{ FEWEST_GAMES }} finished games to be ranked.
+                average, so a lucky run counts for less than many good games. You need {{ FEWEST_GAMES }} finished games to be ranked,
+                and your first {{ PRACTICE_GAMES }} are practice: they don't count toward your average.
               </p>
             </details>
           </template>

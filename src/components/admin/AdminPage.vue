@@ -4,6 +4,8 @@ import { get, ref as dbRef } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { worthALook } from '../../lib/cheatFlags'
 import { summarise } from '../../lib/adminStats'
+import { DEFAULT_LIMIT } from '../../lib/dailyCap'
+import { dayOf } from '../../lib/usage'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
@@ -21,8 +23,8 @@ const CHALLENGE = '#d97706'
 const PHONE = '#7c3aed'
 const WIDE = '#0d9488'
 const SPANS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']]
-// The daily cap is set in Google Cloud; the monthly numbers are Google's free allowance.
-const LIMITS = { mapsToday: 300, mapsMonth: 10_000, viewersMonth: 5_000 }
+// Google's free allowance for a month. The daily limit is read from the database.
+const LIMITS = { mapsMonth: 10_000, viewersMonth: 5_000 }
 
 const span = ref(30)
 const data = ref(null)
@@ -38,12 +40,14 @@ async function load() {
   denied.value = false
   try {
     const read = (path) => get(dbRef(getDb(), path)).then((s) => s.val())
-    const [challenges, daily, single, checks] = await Promise.all([
+    const [challenges, daily, single, checks, limit] = await Promise.all([
       ...['challenges', 'stats/daily', 'singlePlayer'].map(read),
-      read('checks').catch(() => null), // the rest of the page works without them
+      // The rest of the page works without these.
+      read('checks').catch(() => null),
+      read('stats/limit').catch(() => null),
     ])
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily, single, checks }
+    data.value = { challenges, daily, single, checks, limit }
     updated.value = Date.now()
   } catch (e) {
     if (currentUser.value?.uid !== user) return
@@ -67,6 +71,12 @@ async function signIn() {
 const stats = computed(() => {
   const d = data.value
   return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
+})
+/** Today against Google's limit, by Google's own count when that's higher. */
+const today = computed(() => {
+  const set = data.value?.limit
+  const counted = set?.day === dayOf(updated.value) ? set.used ?? 0 : 0
+  return { loads: Math.max(stats.value?.google.loadsToday ?? 0, counted), limit: set?.loads ?? DEFAULT_LIMIT }
 })
 const suspects = computed(() => {
   const d = data.value
@@ -365,7 +375,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
         </p>
       </div>
       <div class="grid gap-5 sm:grid-cols-3">
-        <LimitMeter label="Map loads today (daily cap)" :value="stats.google.mapsToday" :limit="LIMITS.mapsToday" />
+        <LimitMeter label="Loads today (Google's limit)" :value="today.loads" :limit="today.limit" />
         <LimitMeter label="Map loads this month (free)" :value="stats.google.mapsMonth" :limit="LIMITS.mapsMonth" />
         <LimitMeter label="Street View loads this month (free)" :value="stats.google.viewersMonth" :limit="LIMITS.viewersMonth" />
       </div>

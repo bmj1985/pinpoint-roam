@@ -7,7 +7,7 @@ const props = defineProps({
   value: { type: Number, required: true },
   limit: { type: Number, required: true },
 })
-const share = computed(() => props.value / props.limit)
+const share = computed(() => (props.limit ? props.value / props.limit : 1))
 const state = computed(() =>
   share.value >= 1 ? { text: '⚠ Limit reached', bar: 'bg-urgent', track: 'bg-urgent/15' }
   : share.value >= 0.75 ? { text: '⚠ Getting close', bar: 'bg-accent', track: 'bg-accent/20' }

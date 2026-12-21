@@ -27,7 +27,7 @@ export const test = base.extend({
   as: ['player', { option: true }],
   /** More for the database, by path, e.g. { challenges: { CODE2: … } }. Set with test.use. */
   data: [{}, { option: true }],
-  /** Today's Google loads as the counters have them, e.g. { maps: 300 }. Set with test.use. */
+  /** Today's Google loads and limit, e.g. { maps: 300, limit: { day, loads: 755, used: 310 } }. Set with test.use. */
   loads: [{}, { option: true }],
 
   /** Everything the game sent to the daily counters, added up, e.g. { games: 1 }. */
@@ -43,8 +43,8 @@ export const test = base.extend({
         errors.push(`tried to reach ${request.url()}`)
         return route.abort()
       }
-      // Today's map and Street View loads, which the game reads to see if Google's daily cap is used up.
-      const read = request.method() === 'GET' && request.url().match(/\/stats\/daily\/[\d-]+\/(maps|viewers)\.json$/)
+      // Today's loads and their limit, which the game reads to see if Google's daily limit is used up.
+      const read = request.method() === 'GET' && request.url().match(/\/stats\/(?:daily\/[\d-]+\/(?=maps|viewers)|(?=limit))(\w+)\.json$/)
       if (read) return route.fulfill({ json: loads[read[1]] ?? null })
       for (const [key, value] of Object.entries(request.postDataJSON())) counted[key] = (counted[key] ?? 0) + value['.sv'].increment
       await route.fulfill({ status: 204 })

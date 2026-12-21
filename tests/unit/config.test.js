@@ -49,6 +49,11 @@ describe('database rules', () => {
     expect(reads('viewers')).toBe(true)
     expect(['visits', 'games', 'tz-America|Denver', 'points-move'].some(reads)).toBe(false)
   })
+  test("anyone may read Google's limit for the day, and only the nightly job can set it", () => {
+    expect(rules.stats.limit).toEqual({ '.read': true })
+    expect(rules.stats['.write']).toBeUndefined()
+    expect(rules['.write']).toBeUndefined()
+  })
   describe('a daily challenge (a code starting with 9)', () => {
     const NOW = 1_800_000_000_000
     const HOUR = 3_600_000

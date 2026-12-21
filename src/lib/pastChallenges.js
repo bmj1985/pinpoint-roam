@@ -1,0 +1,96 @@
+import { dailyCode, dayIn, dayStarts, FIRST_DAILY, nextDay } from './daily'
+import { MAX_ROUND_SCORE, maxRoundScore } from './geo'
+import { describeSettings } from './openChallenges'
+import { finalRanking, hasFinished } from './roundRankings'
+
+/** Closed challenges and the standings over all of them, for the Past challenges page. */
+
+const asList = (rounds) => (Array.isArray(rounds) ? rounds : Object.values(rounds ?? {}))
+/** Everyone who finished a challenge, best first, each with a place. */
+const board = (c) =>
+  finalRanking(
+    Object.entries(c?.results ?? {})
+      .filter(([, r]) => hasFinished(r, c.settings?.rounds))
+      .map(([id, r]) => ({ ...r, id, total: r.total ?? 0, rounds: asList(r.rounds) })),
+  )
+
+/**
+ * What has closed, newest first: every daily so far, whose codes follow from
+ * the date, and the player's own challenges ({ code: closesAt }).
+ */
+export function pastEntries(mine, now) {
+  const list = Object.entries(mine ?? {})
+    .filter(([, closesAt]) => closesAt <= now)
+    .map(([code, closesAt]) => ({ code, closesAt, daily: false }))
+  const today = dayIn(now)
+  for (let day = FIRST_DAILY; day < today; day = nextDay(day)) {
+    list.push({ code: dailyCode(day), closesAt: dayStarts(nextDay(day)), daily: true })
+  }
+  return list.sort((a, b) => b.closesAt - a.closesAt)
+}
+
+/** A closed challenge's line on the Past tab, or null if nobody finished it (or nobody opened that daily). */
+export function pastRow(code, c, uid) {
+  const players = board(c)
+  if (!players.length) return null
+  return {
+    code,
+    name: c.name ?? '',
+    about: describeSettings(c.settings),
+    closesAt: c.closesAt,
+    daily: Boolean(c.daily),
+    finished: players.length,
+    winners: players.filter((p) => p.place === 1).map(({ id, name }) => ({ id, name })),
+    myPlace: players.find((p) => p.id === uid)?.place ?? null,
+  }
+}
+
+/** Only the challenges a player took part in. */
+export const inMyGames = (challenges, uid) => challenges.filter((c) => c?.results?.[uid])
+
+/** Finished games it takes to be ranked. */
+export const FEWEST_GAMES = 3
+/** Each player's rating starts from this many games at the group's average, so a few good games count for less than many. */
+export const STARTING_GAMES = 10
+
+/**
+ * The all-time standings over some closed challenges: { ranked, waiting }.
+ * A game's average per round is its share of the most it could earn, out of
+ * 5,000, so older rules and shorter games compare fairly. The rating is a
+ * player's average with STARTING_GAMES games at the group's average added in.
+ * `waiting` has the players with too few games to be ranked.
+ */
+export function allTime(challenges) {
+  const players = new Map()
+  let points = 0
+  let games = 0
+  for (const c of [...challenges].filter(Boolean).sort((a, b) => a.closesAt - b.closesAt)) {
+    const finished = board(c)
+    for (const { id, name, photoURL, total, place } of finished) {
+      const average = (total / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
+      const p = players.get(id) ?? { id, points: 0, games: 0, wins: 0 }
+      players.set(id, {
+        ...p, name, photoURL, // as in their latest game
+        points: p.points + average,
+        games: p.games + 1,
+        wins: p.wins + (place === 1 && finished.length > 1 ? 1 : 0),
+      })
+      points += average
+      games++
+    }
+  }
+  const all = [...players.values()].map(({ points: own, ...p }) => ({
+    ...p,
+    average: own / p.games,
+    rating: (own + STARTING_GAMES * (points / games)) / (p.games + STARTING_GAMES),
+  }))
+  const ranked = all.filter((p) => p.games >= FEWEST_GAMES).sort((a, b) => b.rating - a.rating || b.average - a.average)
+  let place = 0
+  return {
+    ranked: ranked.map((p, i) => {
+      if (!i || p.rating !== ranked[i - 1].rating) place = i + 1
+      return { ...p, place }
+    }),
+    waiting: all.filter((p) => p.games < FEWEST_GAMES).sort((a, b) => b.games - a.games || b.average - a.average),
+  }
+}

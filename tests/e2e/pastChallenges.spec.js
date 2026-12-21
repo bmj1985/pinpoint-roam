@@ -1,0 +1,115 @@
+import { expect, expectFits, test } from '../support/game.js'
+import { DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, FIRST_DAILY, nextDay, previousDay } from '../../src/lib/daily.js'
+
+// Late enough for three past dailies, whenever the tests run.
+const today = nextDay(nextDay(nextDay(FIRST_DAILY)))
+const NOW = dayStarts(today) + 12 * 3_600_000
+const HOUR = 3_600_000
+const PLACE = { panoId: '40,-83', lat: 40, lng: -83 }
+const settings = { region: 'usa', movement: 'none', rounds: 5, timeLimit: 0, speed: false, scoring: 7 }
+const result = (name, total) => ({ name, startedAt: 1, finishedAt: 2, total, rounds: Array(5).fill({ lat: 41, lng: -84, distanceKm: 100, score: total / 5 }) })
+const daily = (day, results) => ({ [dailyCode(day)]: {
+  name: dailyName(day), daily: day, createdBy: 'luke', closesAt: dayStarts(nextDay(day)), settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PLACE), results,
+} })
+const yesterday = previousDay(today)
+const past = {
+  ...daily(yesterday, { luke: result('Luke Smith', 20000), ana: result('Ana Bell', 15000) }), // you didn't play
+  ...daily(previousDay(yesterday), { me: result('Test Player', 16000), luke: result('Luke Smith', 12000) }),
+  ...daily(FIRST_DAILY, { me: { name: 'Test Player', startedAt: 1, total: 0 } }), // nobody finished
+  FAM22: { name: 'Family night', createdBy: 'me', closesAt: NOW - 20 * HOUR, settings, locations: Array(5).fill(PLACE), results: { me: result('Test Player', 9000), luke: result('Luke Smith', 14000) } },
+  HID22: { name: 'Another group', createdBy: 'ana', closesAt: NOW - 2 * HOUR, settings, locations: Array(5).fill(PLACE), results: { ana: result('Ana Bell', 9000) } },
+}
+const rows = (page) => page.getByRole('listitem')
+const pick = (page, name) => page.getByRole('button', { name, exact: true }).click()
+
+const myChallenges = { me: { FAM22: past.FAM22.closesAt } }
+
+test.use({ data: { challenges: past, myChallenges } })
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: NOW })
+  await page.clock.resume()
+})
+
+test('closed dailies and your own challenges, newest first, without other groups\' games', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Past challenges' }).click()
+  await expect(page).toHaveURL('/past')
+  await expect(page.getByRole('heading', { name: 'Past challenges' })).toBeVisible()
+  await expect(rows(page)).toHaveCount(3)
+  const texts = await rows(page).allInnerTexts()
+  expect(texts[0]).toMatch(/Luke S\. won.*2 finished/s)
+  expect(texts[1]).toMatch(/Family night.*Luke S\. won.*you came 2nd of 2/s)
+  expect(texts[2]).toMatch(/You won.*2 finished/s)
+  await expect(page.getByText('Another group')).toHaveCount(0)
+  await expect(page.getByText(dailyName(FIRST_DAILY))).toHaveCount(0)
+})
+
+test('the switch shows dailies or your challenges', async ({ page }) => {
+  await page.goto('/past')
+  await pick(page, 'Daily')
+  await expect(rows(page)).toHaveCount(2)
+  await pick(page, 'My challenges')
+  await expect(page.getByText('Family night')).toBeVisible()
+  await expect(page.getByText(/^Daily ·/)).toHaveCount(0)
+})
+
+test('one opens its final leaderboard, and Back returns to the same list', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Past challenges' }).click()
+  await pick(page, 'Daily')
+  await rows(page).first().getByRole('button').click()
+  await expect(page.getByText('Final standings')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await expect(page).toHaveURL('/past')
+  await expect(rows(page)).toHaveCount(2)
+  await page.getByRole('button', { name: 'Back to menu' }).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('all-time: too few games waits, and your challenges have their own board', async ({ page }) => {
+  await page.goto('/past')
+  await page.getByRole('tab', { name: 'All-time' }).click()
+  await expect(page.getByText('Nobody has finished 3 games yet.')).toBeVisible()
+  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('1 more game')
+  await expect(page.getByTestId('map')).toHaveCount(0)
+})
+
+test.describe('with enough games', () => {
+  const more = Object.fromEntries(['AAAA2', 'BBBB2', 'CCCC2'].map((code, i) => [code, {
+    name: code, createdBy: 'luke', closesAt: NOW - (30 + i) * HOUR, settings, locations: Array(5).fill(PLACE),
+    results: { me: result('Test Player', 15000), luke: result('Luke Smith', 10000) },
+  }]))
+  test.use({ data: {
+    challenges: { ...past, ...more },
+    myChallenges: { me: { ...myChallenges.me, ...Object.fromEntries(Object.entries(more).map(([code, c]) => [code, c.closesAt])) } },
+  } })
+  test('all-time ranks by rating, with the average, games and wins', async ({ page }) => {
+    await page.goto('/past')
+    await page.getByRole('tab', { name: 'All-time' }).click()
+    await pick(page, 'My challenges')
+    const row = page.getByRole('row', { name: /Test P\./ })
+    await expect(row).toContainText('🏆')
+    await expect(row).toContainText(/avg 2,\d{3} · 4 games · 3 wins/)
+  })
+})
+
+test.describe('on a small phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+  test('everything fits', async ({ page }) => {
+    await page.goto('/past')
+    await expect(page.getByText('Family night')).toBeVisible()
+    await expectFits(page)
+    await page.getByRole('tab', { name: 'All-time' }).click()
+    await expect(page.getByRole('row', { name: /Luke S\./ })).toBeVisible()
+    await expectFits(page)
+  })
+})
+
+test.describe('signed out', () => {
+  test.use({ as: 'signed-out' })
+  test('it asks for a sign-in', async ({ page }) => {
+    await page.goto('/past')
+    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+    await expect(page.getByRole('tab')).toHaveCount(0)
+  })
+})

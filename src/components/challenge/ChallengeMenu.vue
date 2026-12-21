@@ -25,6 +25,7 @@ import AccountBar from "../account/AccountBar.vue";
 import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
+import { PAST, push } from "../../lib/route";
 
 const ch = useChallengeStore();
 const form = reactive({
@@ -102,6 +103,7 @@ function create() {
   <template v-if="ch.firebaseConfigured && currentUser">
     <DailyCard :key="`daily-${currentUser.uid}`" />
     <OpenChallenges :key="currentUser.uid" />
+    <button :class="ui.btn" @click="push(PAST)">Past challenges</button>
 
     <fieldset :class="ui.box">
       <legend :class="ui.legend">Got a code?</legend>

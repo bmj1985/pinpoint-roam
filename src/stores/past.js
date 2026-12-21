@@ -1,0 +1,91 @@
+import { defineStore } from 'pinia'
+import { computed, reactive, ref, watch } from 'vue'
+import { currentUser, database, getDb } from '../lib/firebase'
+import { allTime, inMyGames, pastEntries, pastRow } from '../lib/pastChallenges'
+
+const PAGE = 20
+
+/**
+ * The Past challenges page: closed challenges, read once each a visit, as they
+ * no longer change. What's picked stays while a leaderboard is open, so going
+ * back finds the same list. No screen here loads a map.
+ */
+export const usePastStore = defineStore('past', () => {
+  const tab = ref('past') // 'past' | 'all-time'
+  const filter = ref('all') // on the Past tab: 'all' | 'daily' | 'mine'
+  const group = ref('daily') // on the All-time tab: 'daily' | 'mine'
+  const limit = ref(PAGE)
+  const mine = ref(null)
+  const now = ref(Date.now())
+  const failed = ref(false)
+  const read = reactive({}) // challenges by code; null for a daily nobody opened
+
+  const uid = computed(() => currentUser.value?.uid ?? '')
+  const entries = computed(() => pastEntries(mine.value, now.value))
+  const picked = computed(() => entries.value.filter((e) => filter.value === 'all' || e.daily === (filter.value === 'daily')))
+  const page = computed(() => picked.value.slice(0, limit.value))
+  const more = computed(() => picked.value.length > limit.value)
+  const rows = computed(() => page.value.map(({ code }) => read[code] && pastRow(code, read[code], uid.value)).filter(Boolean))
+
+  // The daily board has everyone; the other only games the player was in.
+  const counted = computed(() => entries.value.filter((e) => e.daily === (group.value === 'daily')))
+  const standings = computed(() => {
+    const games = counted.value.map(({ code }) => read[code])
+    return allTime(group.value === 'daily' ? games : inMyGames(games, uid.value))
+  })
+
+  const needed = computed(() => (tab.value === 'past' ? page.value : counted.value).map((e) => e.code))
+  const loading = computed(() => !failed.value && (!mine.value || needed.value.some((code) => !(code in read))))
+
+  const fetchOne = async (path) => (await database.get(database.ref(getDb(), path))).val()
+  const asked = new Set()
+
+  /** Reads the challenges on screen that haven't been read yet. */
+  async function load() {
+    if (!mine.value) return
+    const codes = needed.value.filter((code) => !asked.has(code))
+    codes.forEach((code) => asked.add(code))
+    const user = uid.value
+    try {
+      await Promise.all(codes.map(async (code) => {
+        const c = await fetchOne(`challenges/${code}`)
+        if (uid.value === user) read[code] = c
+      }))
+    } catch {
+      codes.forEach((code) => code in read || asked.delete(code))
+      failed.value = true
+    }
+  }
+
+  /** Called each time the page opens: a challenge may have closed, or been joined, since. */
+  async function open() {
+    const user = uid.value
+    if (!user) return
+    now.value = Date.now()
+    failed.value = false
+    try {
+      const list = (await fetchOne(`myChallenges/${user}`)) ?? {}
+      if (uid.value !== user) return
+      mine.value = list
+      await load()
+    } catch {
+      failed.value = true
+    }
+  }
+
+  watch(needed, load)
+  // A page of dailies nobody finished shows nothing: go on to the next.
+  watch([loading, rows], () => {
+    if (tab.value === 'past' && !loading.value && !failed.value && !rows.value.length && more.value) limit.value += PAGE
+  })
+  watch(filter, () => (limit.value = PAGE))
+  watch(uid, () => {
+    mine.value = null
+    asked.clear()
+    for (const code of Object.keys(read)) delete read[code]
+    limit.value = PAGE
+    open()
+  })
+
+  return { tab, filter, group, rows, more, standings, loading, failed, uid, open, showMore: () => (limit.value += PAGE) }
+})

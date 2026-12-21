@@ -14,6 +14,7 @@
       { "source": "/challenge", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/c/**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/badges", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/past", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/admin", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

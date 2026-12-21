@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { googleLoads, summarise } from '../../src/lib/adminStats'
+import { evenPace, googleLoads, summarise } from '../../src/lib/adminStats'
 
 const NOW = Date.UTC(2026, 11, 16, 20)
 const DAY = 86_400_000
@@ -99,6 +99,18 @@ describe("Google's count, split into the live site and development", () => {
     ["last month's count", { ...set, day: '2026-11-30' }, { limit: 654, today: { total: 135, live: 135, dev: null }, month: { total: 373, live: 373, dev: null } }],
     ['nothing saved', null, { limit: 300, today: { total: 135, live: 135, dev: null }, month: { total: 373, live: 373, dev: null } }],
   ])('%s', (_, saved, expected) => expect(googleLoads(own, saved, TIME)).toEqual(expected))
+})
+
+describe('an even pace through the month, in Pacific days', () => {
+  test.each([
+    ['the month has just started', '2026-12-01T08:00:00Z', 0],
+    ['a day in', '2026-12-02T08:00:00Z', 290],
+    ['noon on the 16th of 31 days: half way', '2026-12-16T20:00:00Z', 4500],
+    ['late on the 20th', '2026-12-21T06:54:00Z', 5793],
+    ['the last minute', '2027-01-01T07:59:00Z', 9000],
+    ['a 30 day month', '2026-11-16T08:00:00Z', 4500],
+    ['midnight in summer', '2026-07-01T07:00:00Z', 0],
+  ])('%s', (_, now, pace) => expect(evenPace(9000, Date.parse(now))).toBe(pace))
 })
 
 test("Google's limits follow today and this month, whatever the span", () => {

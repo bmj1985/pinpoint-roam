@@ -280,3 +280,13 @@ export function googleLoads(own, saved, now = Date.now()) {
     month: split(own.loadsMonth, saved?.day?.slice(0, 7) === day.slice(0, 7) ? saved.month : null),
   }
 }
+
+const pacificClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** How much of a month's limit would be used by now if every day used the same. */
+export function evenPace(limit, now = Date.now()) {
+  const [y, m, d] = dayOf(now).split('-').map(Number)
+  const [hours, minutes] = pacificClock.format(now).split(':').map(Number)
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return Math.round((limit * (d - 1 + (hours + minutes / 60) / 24)) / days)
+}

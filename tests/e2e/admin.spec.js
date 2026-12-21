@@ -50,6 +50,23 @@ test.describe('worth a look', () => {
   })
 })
 
+for (const [when, words, month] of [
+  ['2026-12-21T06:54:00Z', '4,347 under an even pace (5,793 by now)', 1446],
+  ['2026-12-21T06:54:00Z', '207 over an even pace (5,793 by now)', 6000],
+  ['2026-12-21T06:54:00Z', 'Right on an even pace (5,793 by now)', 5793],
+]) {
+  test.describe(`${month} loads this month`, () => {
+    test.use({ as: 'admin', data: { stats: { limit: { day: '2026-12-20', loads: 654, used: 301, month }, daily: { '2026-12-20': { maps: 95, viewers: 40 } } } } })
+    test(`is "${words}"`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(when))
+      await page.goto('/admin')
+      await expect(section(page, 'Google usage').getByText(words)).toBeVisible()
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expectFits(page)
+    })
+  })
+}
+
 test.describe('anyone else', () => {
   test('is refused, and sees their account ID', async ({ page }) => {
     await page.goto('/admin')
@@ -98,6 +115,8 @@ test.describe('the owner', () => {
     await expect(month).toHaveAttribute('aria-valuenow', '1446')
     await expect(section(page, 'Google usage')).toContainText('Live site 245 · Development 6')
     await expect(section(page, 'Google usage')).toContainText('Live site 245 · Development 1,201')
+    // The page's own clock decides which side of the pace 1,446 is on.
+    await expect(section(page, 'Google usage')).toContainText(/[\d,]+ (under|over) an even pace \([\d,]+ by now\)/)
     await expect(month).toHaveAttribute('aria-valuemax', '9000')
     await expect(page.getByText("The two totals are Google's own count")).toBeVisible()
     await expect(page.getByText('⚠ Getting close')).toBeVisible()

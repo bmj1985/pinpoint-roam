@@ -23,8 +23,8 @@ const CHALLENGE = '#d97706'
 const PHONE = '#7c3aed'
 const WIDE = '#0d9488'
 const SPANS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']]
-// Google's free allowance for a month. The daily limit is read from the database.
-const LIMITS = { mapsMonth: 10_000, viewersMonth: 5_000 }
+// What the job in Google Cloud aims to stay under each month (MONTH in job/index.js).
+const MONTH_LIMIT = 9000
 
 const span = ref(30)
 const data = ref(null)
@@ -72,11 +72,19 @@ const stats = computed(() => {
   const d = data.value
   return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
 })
-/** Today against Google's limit, by Google's own count when that's higher. */
-const today = computed(() => {
+/**
+ * Today and this month by Google's own count, which the job in Google Cloud
+ * saves every hour. The game's count stands in when it's higher or alone.
+ */
+const google = computed(() => {
   const set = data.value?.limit
-  const counted = set?.day === dayOf(updated.value) ? set.used ?? 0 : 0
-  return { loads: Math.max(stats.value?.google.loadsToday ?? 0, counted), limit: set?.loads ?? DEFAULT_LIMIT }
+  const day = dayOf(updated.value)
+  const own = stats.value?.google
+  return {
+    today: Math.max(own?.loadsToday ?? 0, set?.day === day ? set.used ?? 0 : 0),
+    month: Math.max(own?.loadsMonth ?? 0, set?.day?.slice(0, 7) === day.slice(0, 7) ? set.month ?? 0 : 0),
+    limit: set?.loads ?? DEFAULT_LIMIT,
+  }
 })
 const suspects = computed(() => {
   const d = data.value
@@ -369,15 +377,14 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       <div>
         <h2 class="text-[1.2rem] font-bold">Google usage</h2>
         <p :class="[ui.muted, ui.small]">
-          An estimate from the game's own counts.
-          <a class="underline" href="https://console.cloud.google.com/google/maps-apis/metrics" target="_blank" rel="noopener">Google Cloud's numbers</a>
-          are the official ones. Days and months follow Pacific time, like Google's limits.
+          The two totals are Google's own count of maps and Street View together, testing included, updated every hour.
+          The charts are the game's count, for the live site only. See also <a class="underline" href="https://console.cloud.google.com/google/maps-apis/metrics" target="_blank" rel="noopener">Google Cloud's numbers</a>.
+          Days and months follow Pacific time, like Google's limits.
         </p>
       </div>
-      <div class="grid gap-5 sm:grid-cols-3">
-        <LimitMeter label="Loads today (Google's limit)" :value="today.loads" :limit="today.limit" />
-        <LimitMeter label="Map loads this month (free)" :value="stats.google.mapsMonth" :limit="LIMITS.mapsMonth" />
-        <LimitMeter label="Street View loads this month (free)" :value="stats.google.viewersMonth" :limit="LIMITS.viewersMonth" />
+      <div class="grid gap-5 sm:grid-cols-2">
+        <LimitMeter label="Loads today (Google's limit)" :value="google.today" :limit="google.limit" />
+        <LimitMeter label="Loads this month (our target)" :value="google.month" :limit="MONTH_LIMIT" />
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <ColumnChart :title="`Map loads per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'maps', name: 'Map loads', color: SINGLE }]" />

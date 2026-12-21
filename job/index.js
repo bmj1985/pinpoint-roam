@@ -125,7 +125,9 @@ export async function run({ project, database, now = Date.now(), dry = false, fe
   }
   if (!dry) {
     await ask(`${database.replace(/\/$/, '')}/stats/limit.json`, {
-      token: await pass(DATABASE_SCOPES), method: 'PUT', body: { day, loads: limit, used: usedToday, at: { '.sv': 'timestamp' } },
+      token: await pass(DATABASE_SCOPES), method: 'PUT', body: {
+        day, loads: limit, used: usedToday, month: usedBefore === null ? null : usedBefore + usedToday, at: { '.sv': 'timestamp' },
+      },
     })
   }
   return { day, daysLeft, usedBefore, usedToday, was, limit, changed, ...(dry && { byDay }) }

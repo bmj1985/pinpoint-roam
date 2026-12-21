@@ -8,7 +8,7 @@ A small job in Google Cloud that sets Google's daily limit on map and Street Vie
 - **Why 9,000.** 10,000 maps and 5,000 Street View loads a month are free. In normal play every Street View load comes with a map load, so 9,000 together stays inside both. Someone who deliberately loaded only Street View could cost about $56 a month.
 - **At most 1,000 a day,** in case the job stops with a high limit in place. If Google gives no count, at most 300.
 - **Google's own count is used,** because the game's counters miss testing.
-- **It runs at five past every hour.** The limit changes once a day, after midnight Pacific. The other runs put right a failed one and save Google's count so far today to `stats/limit` in the game's database, for the "free plays are used up" message.
+- **It runs at five past every hour.** The limit changes once a day, after midnight Pacific. The other runs put right a failed one and save Google's counts for today and this month to `stats/limit` in the game's database, for the "free plays are used up" message and the admin page.
 - **When a run fails,** the last limit stands and an email is sent, at most every 12 hours. No email is sent if the schedule itself is paused or deleted.
 - **Cost:** expected to be $0. It uses one of the three free Cloud Scheduler jobs, and about 730 short runs a month.
 

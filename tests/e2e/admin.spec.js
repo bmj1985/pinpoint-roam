@@ -4,7 +4,7 @@ const day = (ago) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_A
 const section = (page, name) => page.locator('section', { has: page.getByRole('heading', { name, level: 2 }) })
 
 test.use({ data: {
-  stats: { limit: { day: day(0), loads: 300, used: 251 }, daily: {
+  stats: { limit: { day: day(0), loads: 300, used: 251, month: 1446 }, daily: {
     [day(0)]: { visits: 12, games: 3, finished: 2, maps: 240, viewers: 5, 'region-world': 3, 'limit-300': 3, 'length-3': 3, 'movement-move-speed': 3, 'rounds-move-speed': 4, 'points-move-speed': 8000, 'tz-America|Denver': 3 },
     [day(20)]: { visits: 1000 },
   } },
@@ -94,6 +94,10 @@ test.describe('the owner', () => {
     await expect(devices).not.toContainText(/Ana Lee|Bo Kim|Cy Ng/)
     await expect(section(page, 'Settings used')).toContainText('5 minutes')
     await expect(page.getByRole('meter', { name: "Loads today (Google's limit)" })).toHaveAttribute('aria-valuenow', '251')
+    const month = page.getByRole('meter', { name: 'Loads this month' })
+    await expect(month).toHaveAttribute('aria-valuenow', '1446')
+    await expect(month).toHaveAttribute('aria-valuemax', '9000')
+    await expect(page.getByText("The two totals are Google's own count")).toBeVisible()
     await expect(page.getByText('⚠ Getting close')).toBeVisible()
   })
   test('can change the span, hover a chart and sign out', async ({ page }) => {

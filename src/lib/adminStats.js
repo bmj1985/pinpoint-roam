@@ -255,8 +255,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     google: {
       // Maps and Street View count together towards Google's daily limit.
       loadsToday: sum(daily.filter((d) => d.day === today), (d) => (d.maps ?? 0) + (d.viewers ?? 0)),
-      mapsMonth: sum(month, (d) => d.maps),
-      viewersMonth: sum(month, (d) => d.viewers),
+      loadsMonth: sum(month, (d) => (d.maps ?? 0) + (d.viewers ?? 0)),
     },
   }
 }

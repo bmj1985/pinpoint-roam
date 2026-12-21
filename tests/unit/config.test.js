@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
-import { BADGES, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
+import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
@@ -115,7 +115,7 @@ describe('database rules', () => {
     test('only the player writes them', () => expect(player['.write']).toContain('auth.uid === $uid'))
     test('every badge the game gives, and nothing else', () => {
       const ids = pattern(player.badges.$id['.validate'])
-      for (const { id } of BADGES) expect(id).toMatch(ids)
+      for (const { id } of ALL_BADGES) expect(id).toMatch(ids)
       expect('made-up').not.toMatch(ids)
       expect(player.badges.$id['.validate']).toContain('!data.exists()')
     })
@@ -124,6 +124,19 @@ describe('database rules', () => {
       for (const name of PICKABLE_COUNTRIES) expect(rule(countryKey(name), { val: () => true })).toBe(true)
       expect(rule('x'.repeat(61), { val: () => true })).toBe(false)
       expect(rule('France', { val: () => 1 })).toBe(false)
+    })
+    test('right guesses per challenge: a whole number, at most one a round', () => {
+      const rule = new Function('$code', 'newData', `return ${player.right.$code['.validate']}`)
+      const ok = (code, n) => rule({ matches: (re) => re.test(code) }, { isNumber: () => typeof n === 'number', val: () => n })
+      expect(ok('ABCDE', 1) && ok('9ABCD', 10)).toBe(true)
+      for (const [code, n] of [['ABCDE', 0], ['ABCDE', 11], ['ABCDE', 1.5], ['ABCDE', '3'], ['nope', 3]]) expect(ok(code, n)).toBe(false)
+    })
+    test('close guesses per challenge and range: a whole number, at most one a round', () => {
+      const rule = new Function('$code', '$range', 'newData', `return ${player.close.$code.$range['.validate']}`)
+      const key = (k) => ({ matches: (re) => re.test(k) })
+      const ok = (code, range, n) => rule(key(code), key(range), { isNumber: () => typeof n === 'number', val: () => n })
+      for (const { range } of CLOSE_TRACKS) expect(ok('9ABCD', range, 10)).toBe(true)
+      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi25', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })

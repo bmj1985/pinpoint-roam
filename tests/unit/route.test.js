@@ -34,3 +34,9 @@ test('"Back to menu" goes to the Challenge tab from a challenge, and to single p
   expect(menuOf('challenge')).toBe('/')
   expect(menuOf('play')).toBe('/single')
 })
+
+test('/badges is your Badges page, and goes back to the Challenge tab', () => {
+  expect(at('/badges')).toEqual({ page: 'badges', code: '' })
+  expect(at('/badges/')).toEqual({ page: 'badges', code: '' })
+  expect(menuOf('badges')).toBe('/')
+})

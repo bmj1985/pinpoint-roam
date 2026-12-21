@@ -8,6 +8,7 @@ import { ref } from 'vue'
  */
 export const CHALLENGES = '/'
 export const SINGLE = '/single'
+export const BADGES_PAGE = '/badges'
 export const challengePath = (code) => `/c/${code}`
 export const playPath = (code, round) => `/play/${code}/${round}`
 
@@ -20,6 +21,7 @@ export function parseRoute({ pathname, search }) {
   const game = pathname.match(/^\/play(?:\/([^/]+))?(?:\/[^/]*)?\/?$/)
   if (game) return { page: 'play', code: (game[1] ?? '').toUpperCase() }
   // Any other address shows the Challenge tab.
+  if (/^\/badges\/?$/.test(pathname)) return { page: 'badges', code: '' }
   return { page: /^\/single\/?$/.test(pathname) ? 'single' : 'challenges', code: '' }
 }
 

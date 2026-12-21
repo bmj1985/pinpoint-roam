@@ -1,0 +1,82 @@
+import { describe, expect, test } from 'vitest'
+import { BADGES, CONTINENTS, gameBadges, nextStreak, streakNow, winBadges } from '../../src/lib/badges'
+
+describe('the daily streak', () => {
+  test('the first daily starts it at 1', () =>
+    expect(nextStreak(null, '2026-12-21')).toEqual({ count: 1, best: 1, lastDay: '2026-12-21' }))
+  test('the next day adds one', () =>
+    expect(nextStreak({ count: 3, best: 5, lastDay: '2026-12-20' }, '2026-12-21')).toEqual({ count: 4, best: 5, lastDay: '2026-12-21' }))
+  test('and can set a new best', () =>
+    expect(nextStreak({ count: 5, best: 5, lastDay: '2026-12-31' }, '2027-01-01')).toEqual({ count: 6, best: 6, lastDay: '2027-01-01' }))
+  test('the same day again changes nothing', () =>
+    expect(nextStreak({ count: 3, best: 5, lastDay: '2026-12-21' }, '2026-12-21')).toEqual({ count: 3, best: 5, lastDay: '2026-12-21' }))
+  test('an older daily (yesterday\'s board, seen today) changes nothing', () =>
+    expect(nextStreak({ count: 3, best: 5, lastDay: '2026-12-21' }, '2026-12-20')).toEqual({ count: 3, best: 5, lastDay: '2026-12-21' }))
+  test('a missed day starts again, keeping the best', () =>
+    expect(nextStreak({ count: 9, best: 9, lastDay: '2026-12-19' }, '2026-12-21')).toEqual({ count: 1, best: 9, lastDay: '2026-12-21' }))
+  test('a streak shows while today\'s daily can still keep it going', () => {
+    expect(streakNow({ count: 4, lastDay: '2026-12-21' }, '2026-12-21')).toBe(4)
+    expect(streakNow({ count: 4, lastDay: '2026-12-20' }, '2026-12-21')).toBe(4)
+    expect(streakNow({ count: 4, lastDay: '2026-12-19' }, '2026-12-21')).toBe(0)
+    expect(streakNow(null, '2026-12-21')).toBe(0)
+  })
+})
+
+const round = (score, distanceKm = 50) => ({ score, distanceKm })
+const none = { badges: {}, continents: {}, streak: null, wins: {} }
+
+describe('badges from a finished game', () => {
+  test('Spot on: a guess within 200 m', () => {
+    expect(gameBadges({ rounds: [round(4000), round(5000, 0.19)], total: 9000 }, none).badges).toEqual(['spot-on'])
+    expect(gameBadges({ rounds: [round(5000, 0.21)], total: 5000 }, none).badges).toEqual([])
+  })
+  test('Perfect game: 25,000 in a 5-round game', () => {
+    const five = Array(5).fill(round(5000, 1))
+    expect(gameBadges({ rounds: five, total: 25000 }, none).badges).toEqual(['perfect'])
+    expect(gameBadges({ rounds: five.slice(0, 3), total: 15000 }, none).badges).toEqual([])
+  })
+  test('nothing earned twice', () => {
+    expect(gameBadges({ rounds: [round(5000, 0.1)], total: 5000 }, { ...none, badges: { 'spot-on': 1 } }).badges).toEqual([])
+  })
+  test('Every continent: rounds played on all six, over any number of games', () => {
+    const seen = { europe: true, asia: true, africa: true, northAmerica: true, oceania: true }
+    const result = gameBadges({ rounds: [round(100)], total: 100, continents: [['southAmerica']] }, { ...none, continents: seen })
+    expect(result.badges).toEqual(['every-continent'])
+    expect(result.continents).toEqual(['southAmerica'])
+    expect(CONTINENTS).toHaveLength(6)
+  })
+  test('a new continent is noted without a badge until all six', () => {
+    expect(gameBadges({ rounds: [round(100)], total: 100, continents: [['europe', 'asia'], []] }, none))
+      .toEqual({ badges: [], continents: ['europe', 'asia'], streak: null })
+  })
+  test('a daily adds to the streak, and 7 and 30 days in a row earn badges', () => {
+    const six = { count: 6, best: 6, lastDay: '2026-12-20' }
+    expect(gameBadges({ rounds: [round(100)], total: 100, daily: '2026-12-21' }, { ...none, streak: six }))
+      .toMatchObject({ badges: ['streak-7'], streak: { count: 7, best: 7, lastDay: '2026-12-21' } })
+    const longer = { count: 29, best: 29, lastDay: '2026-12-20' }
+    expect(gameBadges({ rounds: [round(100)], total: 100, daily: '2026-12-21' }, { ...none, streak: longer, badges: { 'streak-7': 1 } }).badges)
+      .toEqual(['streak-30'])
+  })
+})
+
+describe('wins', () => {
+  const board = (myPlace, players = 3) => ({ closed: true, players, myPlace })
+  test('First win: first of two or more in a closed challenge', () => {
+    expect(winBadges('ABCDE', board(1), none)).toEqual({ win: true, badges: ['first-win'] })
+  })
+  test('no win while it is still open, alone, or not first', () => {
+    expect(winBadges('ABCDE', { ...board(1), closed: false }, none).win).toBe(false)
+    expect(winBadges('ABCDE', board(1, 1), none).win).toBe(false)
+    expect(winBadges('ABCDE', board(2), none).win).toBe(false)
+  })
+  test('Five wins, counting each challenge once', () => {
+    const four = { ...none, badges: { 'first-win': 1 }, wins: { A: true, B: true, C: true, D: true } }
+    expect(winBadges('E', board(1), four)).toEqual({ win: true, badges: ['five-wins'] })
+    expect(winBadges('D', board(1), four)).toEqual({ win: false, badges: [] })
+  })
+})
+
+test('every badge has an icon, a name and what it takes', () => {
+  expect(BADGES.map((b) => b.id)).toEqual(['first-win', 'five-wins', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'every-continent'])
+  for (const b of BADGES) expect(b).toEqual({ id: expect.any(String), icon: expect.any(String), name: expect.any(String), about: expect.any(String) })
+})

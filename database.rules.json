@@ -37,6 +37,25 @@
         }
       }
     },
+    "players": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+        "streak": {
+          ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+        },
+        "badges": {
+          "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|five-wins|spot-on|perfect|streak-7|streak-30|every-continent)$/)" }
+        },
+        "continents": {
+          "$c": { ".validate": "newData.val() === true && $c.matches(/^(africa|asia|europe|northAmerica|oceania|southAmerica)$/)" }
+        },
+        "wins": {
+          "$code": { ".validate": "newData.val() === true && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)" }
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "challenges": {
       ".indexOn": "closesAt",
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 'closesAt' && query.startAt >= now - 24 * 60 * 60 * 1000))",

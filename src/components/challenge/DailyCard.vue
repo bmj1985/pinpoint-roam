@@ -7,6 +7,8 @@ import { hasFinished } from '../../lib/roundRankings'
 import { formatCountdown } from '../../lib/time'
 import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
+import { usePlayerStore } from '../../stores/player'
+import { streakNow } from '../../lib/badges'
 
 /** Today's daily challenge at the top of the Challenge tab, and yesterday's final board. */
 const ch = useChallengeStore()
@@ -41,6 +43,8 @@ onUnmounted(() => {
 const finishedCount = (c) => Object.values(c?.results ?? {}).filter((r) => hasFinished(r, DAILY_SETTINGS.rounds)).length
 const mine = computed(() => todays.value?.results?.[ch.uid])
 const action = computed(() => (mine.value?.finishedAt ? 'See scores' : mine.value ? 'Carry on' : "Play today's daily"))
+const player = usePlayerStore()
+const streak = computed(() => streakNow(player.saved.streak, today.value))
 const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
 </script>
 
@@ -53,6 +57,7 @@ const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
         Same places for everyone · closes in {{ formatCountdown(dailyCloses(now) - now) }}
         · {{ finishedCount(todays) }} finished
       </p>
+      <p v-if="streak" class="font-semibold">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>
     </div>
     <div :class="[ui.row, 'flex-wrap']">
       <button :class="ui.btnPrimary" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>

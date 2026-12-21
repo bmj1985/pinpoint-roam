@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
+import { BADGES, CONTINENTS } from '../../src/lib/badges'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 const { hosting } = json('firebase.json')
@@ -13,7 +14,7 @@ describe('hosting', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
   })
-  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/admin', '/index.html'])('%s always checks for a new version', (source) => {
+  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/admin', '/index.html'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])
   })
@@ -76,6 +77,26 @@ describe('database rules', () => {
     ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
     test('other codes can have any settings', () =>
       expect(accepts('ABCDE', daily({ daily: undefined, settings: { ...DAILY_SETTINGS, region: 'usa' }, closesAt: NOW + 48 * HOUR }))).toBe(true))
+  })
+  describe("a player's streak and badges", () => {
+    const player = rules.players.$uid
+    const pattern = (rule) => new RegExp(rule.match(/\$\w+\.matches\(\/(.*?)\/\)/)[1])
+    test('only the player writes them, and anyone signed in reads them', () => {
+      expect(player['.write']).toContain('auth.uid === $uid')
+      expect(player['.read']).toContain("sign_in_provider === 'google.com'")
+    })
+    test('every badge the game gives, and nothing else', () => {
+      const ids = pattern(player.badges.$id['.validate'])
+      for (const { id } of BADGES) expect(id).toMatch(ids)
+      expect('made-up').not.toMatch(ids)
+      expect(player.badges.$id['.validate']).toContain('!data.exists()')
+    })
+    test('the six continents', () => {
+      const names = pattern(player.continents.$c['.validate'])
+      for (const c of CONTINENTS) expect(c).toMatch(names)
+      expect('antarctica').not.toMatch(names)
+    })
+    test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })
   test('accept names as long as the game allows', () =>
     expect(rules.challenges.$code.name['.validate']).toContain(`length <= ${NAME_LENGTH}`))

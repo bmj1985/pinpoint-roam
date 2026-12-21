@@ -27,7 +27,7 @@ npm run dev                  # opens http://localhost:5173
 | Shared map and viewer | `src/lib/sharedMap.js`, `src/lib/sharedPanorama.js` | One Google map and one Street View viewer per visit, moved between screens, because Google bills each new one. |
 | Screens | `src/components/*.vue` | `StartScreen`, `PlayScreen` (Street View, HUD, timer, guess map), `RoundResult` and `GameSummary`. |
 
-Street View is shown with road labels and the address box turned off so the answer isn't given away.
+Street View is shown with road labels and the address box turned off so the answer isn't given away. Google's logo and "Report a problem" link to the exact spot, and its terms don't allow hiding them, so during a round they stay visible but do nothing when clicked (`stopSpotLinks` in `src/lib/sharedPanorama.js`). The Terms link works. It can't stop someone reading the address from the browser's developer tools.
 
 ## Google Cloud setup
 

@@ -16,6 +16,27 @@ const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S'])
 // A pano this close to the start is the same spot under another id.
 const SAME_SPOT_KM = 0.003
 
+/**
+ * Whether a link of Google's opens the spot being guessed: its logo (Google
+ * Maps, right there) and "Report a problem" (which names the photo). Its terms
+ * open as usual.
+ */
+function givesAway(link) {
+  try {
+    const { hostname, pathname } = new URL(link.href)
+    return hostname.startsWith('maps.google.') || /^\/(maps|local\/imagery)(\/|$)/.test(pathname)
+  } catch {
+    return false
+  }
+}
+/** The logo has to stay as Google draws it, so the link is stopped, not hidden. */
+function stopSpotLinks(e) {
+  const link = e.target.closest?.('a[href]')
+  if (!link || !givesAway(link)) return
+  e.preventDefault()
+  e.stopPropagation()
+}
+
 let panorama
 let element
 let current = null
@@ -33,6 +54,9 @@ function create(StreetViewPanorama, options) {
     },
     true,
   )
+  // A click or Enter, the middle button, a long press or right-click (copy link), and dragging it to a tab.
+  for (const type of ['click', 'auxclick', 'contextmenu', 'dragstart']) element.addEventListener(type, stopSpotLinks, true)
+  element.style.setProperty('-webkit-touch-callout', 'none') // iPhones have no contextmenu event
   panoramaLoads.count++
   count({ viewers: 1 })
   panorama = new StreetViewPanorama(element, options)

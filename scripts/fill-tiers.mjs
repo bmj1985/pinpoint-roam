@@ -1,7 +1,7 @@
 /**
  * One-time: adds up challenges finished before the badges with levels existed.
- * Saves each player's right guesses per challenge (players/UID/right/CODE),
- * the countries they were in, and the levels reached, dated by the game that
+ * Saves each player's right guesses per challenge (players/UID/right/CODE)
+ * and close ones (players/UID/close/CODE), the countries they were in, and the levels reached, dated by the game that
  * reached them. Only adds; running it twice does no harm. Put the site and the
  * database rules live first, so no finished game falls in between.
  *
@@ -14,7 +14,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /** The update to make: { "players/UID/right/CODE": 3, … }. `lib` is src/lib/badges.js and countryFound. */
-export async function fillTiers({ challenges, players }, { countryFound, countryKey, gameBadges }) {
+export async function fillTiers({ challenges, players }, { TRACKS, countryFound, countryKey, gameBadges }) {
+  const levels = new Set(TRACKS.flatMap((t) => t.tiers.map((tier) => tier.id)))
   const games = [] // every finished game, with the country of each round pinned right
   for (const [code, { locations, results }] of Object.entries(challenges ?? {})) {
     for (const [uid, result] of Object.entries(results ?? {})) {
@@ -23,7 +24,7 @@ export async function fillTiers({ challenges, players }, { countryFound, country
       for (const [i, guess] of Object.entries(result.rounds ?? {})) {
         countries.push(guess && locations?.[i] ? await countryFound(guess, locations[i]) : null)
       }
-      games.push({ code, uid, at: result.finishedAt, countries })
+      games.push({ code, uid, at: result.finishedAt, countries, rounds: Object.values(result.rounds ?? {}).filter(Boolean) })
     }
   }
   games.sort((a, b) => a.at - b.at)
@@ -35,16 +36,20 @@ export async function fillTiers({ challenges, players }, { countryFound, country
     const codes = new Set(mine.map((g) => g.code))
     const keys = new Set(mine.flatMap((g) => g.countries.filter(Boolean).map(countryKey)))
     const without = (from, drop) => Object.fromEntries(Object.entries(from ?? {}).filter(([key]) => !drop.has(key)))
-    const so = { badges: { ...saved.badges }, right: without(saved.right, codes), countries: without(saved.countries, keys) }
-    for (const { code, at, countries } of mine) {
-      const earned = gameBadges({ code, rounds: [], total: 0, countries }, so)
+    const so = { badges: { ...saved.badges }, right: without(saved.right, codes), close: without(saved.close, codes), countries: without(saved.countries, keys) }
+    for (const { code, at, countries, rounds } of mine) {
+      const earned = gameBadges({ code, rounds, total: 0, countries }, so)
       if (earned.right) so.right[code] = earned.right
       if (earned.right && saved.right?.[code] !== earned.right) changes[`players/${uid}/right/${code}`] = earned.right
+      so.close[code] = earned.close
+      for (const [range, n] of Object.entries(earned.close)) {
+        if (saved.close?.[code]?.[range] !== n) changes[`players/${uid}/close/${code}/${range}`] = n
+      }
       for (const key of earned.countries) {
         so.countries[key] = true
         if (!saved.countries?.[key]) changes[`players/${uid}/countries/${key}`] = true
       }
-      for (const id of earned.badges) so.badges[id] = changes[`players/${uid}/badges/${id}`] = at
+      for (const id of earned.badges.filter((id) => levels.has(id))) so.badges[id] = changes[`players/${uid}/badges/${id}`] = at
     }
   }
   return changes
@@ -65,7 +70,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const [n, uid] of [...new Set(paths.map((p) => p.split('/')[1]))].entries()) {
       const mine = (kind) => paths.filter((p) => p.startsWith(`players/${uid}/${kind}/`))
       const right = mine('right').reduce((sum, p) => sum + changes[p], 0)
-      console.error(`Player ${n + 1}: adds ${right} right guesses, ${mine('countries').length} countries, ${mine('badges').map((p) => p.split('/')[3]).join(', ') || 'no levels'}`)
+      const close = [100, 50, 25, 10, 1].map((m) => mine('close').filter((p) => p.endsWith(`/mi${m}`)).reduce((sum, p) => sum + changes[p], 0))
+      console.error(`Player ${n + 1}: adds ${right} right guesses, ${close.join('/')} within 100/50/25/10/1 miles, ${mine('countries').length} countries, ${mine('badges').map((p) => p.split('/')[3]).join(', ') || 'no levels'}`)
     }
   } finally {
     await vite.close()

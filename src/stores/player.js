@@ -43,7 +43,7 @@ export const usePlayerStore = defineStore('player', () => {
     } catch {} // a badge is never worth an error on screen
   }
 
-  /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, and the daily streak. */
+  /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, how close, and the daily streak. */
   async function recordGame({ code, rounds, total, locations, daily }) {
     if (!currentUser.value) return
     const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
@@ -52,6 +52,7 @@ export const usePlayerStore = defineStore('player', () => {
     const changes = {}
     for (const key of earned.countries) changes[`countries/${key}`] = true
     if (earned.right && saved.value.right?.[code] !== earned.right) changes[`right/${code}`] = earned.right
+    for (const [range, n] of Object.entries(earned.close)) if (saved.value.close?.[code]?.[range] !== n) changes[`close/${code}/${range}`] = n
     const before = saved.value.streak
     if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
       changes.streak = earned.streak

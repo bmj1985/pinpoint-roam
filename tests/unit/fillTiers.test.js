@@ -23,13 +23,20 @@ describe('counting challenges finished before the levels existed', () => {
     const challenges = { A: game([PARIS, PARIS, LIMA], [LYON, PARIS, BERLIN]), B: game([LIMA], [{ timedOut: true, score: 0 }]) }
     expect(await fillTiers({ challenges, players: null }, lib)).toEqual({ 'players/me/right/A': 2, 'players/me/countries/France': true })
   })
+  test('saves close guesses per challenge, and gives no badge without levels', async () => {
+    const rounds = [0.1, 30, 900].map((distanceKm) => ({ ...BERLIN, distanceKm }))
+    expect(await fillTiers({ challenges: { A: game([PARIS, PARIS, PARIS], rounds) }, players: {} }, lib)).toEqual({
+      'players/me/close/A/mi1': 1, 'players/me/close/A/mi10': 1, 'players/me/close/A/mi25': 2, 'players/me/close/A/mi50': 2, 'players/me/close/A/mi100': 2,
+    })
+  })
   test('an unfinished game does not count, and no games is fine', async () => {
     expect(await fillTiers({ challenges: { A: game([PARIS], [PARIS], null) }, players: {} }, lib)).toEqual({})
     expect(await fillTiers({ challenges: null, players: null }, lib)).toEqual({})
   })
   test('leaves what is saved alone, so running it again changes nothing', async () => {
     const challenges = games(['France', 'Peru'])
-    const players = { me: { right: { GAME2: 2 }, countries: { France: true, Peru: true, Chile: true } } }
+    challenges.GAME2.results.me.rounds[0].distanceKm = 100
+    const players = { me: { right: { GAME2: 2 }, close: { GAME2: { mi100: 1 } }, countries: { France: true, Peru: true, Chile: true } } }
     expect(await fillTiers({ challenges, players }, named)).toEqual({})
   })
   test('gives each level, dated by the game that reached it, oldest first', async () => {

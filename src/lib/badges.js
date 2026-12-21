@@ -1,5 +1,6 @@
 import { previousDay } from './daily'
-import { spotOnDistance } from './geo'
+import { KM_PER_MILE, spotOnDistance } from './geo'
+import { units } from './settings'
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
 import { NO_MOVE_EXTRAS } from './noMoveCountries'
 
@@ -29,18 +30,38 @@ export const countriesFound = (saved) => Object.keys(saved?.countries ?? {}).fil
 /** How many rounds a player has pinned in the right country, the same country as often as they like. */
 export const rightGuesses = (saved) => Object.values(saved?.right ?? {}).reduce((sum, n) => sum + n, 0)
 
-const levels = (id, icon, name, steps) =>
-  ['Bronze', 'Silver', 'Gold', 'Platinum'].map((level, i) => ({ id: `${id}-${level.toLowerCase()}`, icon, name: `${name}: ${level}`, level, at: steps[i] }))
+const levels = (track, steps) => ({
+  ...track,
+  tiers: ['Bronze', 'Silver', 'Gold', 'Platinum'].map((level, i) => ({
+    id: `${track.id}-${level.toLowerCase()}`, icon: track.icon, level, at: steps[i], get name() { return `${track.name}: ${level}` },
+  })),
+})
+
+/** A guess within this many miles counts for the range, wherever the border is. */
+const closeTrack = (miles) => {
+  const range = `mi${miles}`
+  const track = {
+    id: `close-${miles}`, icon: '📏', range, km: miles * KM_PER_MILE,
+    get name() {
+      if (units.value !== 'km') return `Within ${miles} ${miles === 1 ? 'mile' : 'miles'}`
+      return `Within ${miles === 1 ? '1.6' : Math.round(miles * KM_PER_MILE)} km`
+    },
+    count: (saved) => Object.values(saved?.close ?? {}).reduce((sum, game) => sum + (game[range] ?? 0), 0),
+  }
+  const { tiers } = levels(track, [10, 50, 200, 500])
+  return Object.assign(track, { tiers }) // not a copy, so the name follows the units
+}
+export const CLOSE_TRACKS = [100, 50, 25, 10, 1].map(closeTrack)
+
 /** The badges with levels, each shown as one badge that moves up. */
 export const TRACKS = [
-  {
-    id: 'right', icon: '📍', name: 'Right guesses', about: 'Put your pin in the right country, as often as you can',
-    count: rightGuesses, tiers: levels('right', '📍', 'Right guesses', [50, 200, 500, 1000]),
-  },
-  {
-    id: 'countries', icon: '🗺️', name: 'Different countries', about: `Put your pin in the right country, for up to all ${PICKABLE_COUNTRIES.size} the game picks`,
-    count: countriesFound, tiers: levels('countries', '🗺️', 'Different countries', [25, 50, 100, PICKABLE_COUNTRIES.size]),
-  },
+  levels({
+    id: 'right', icon: '📍', name: 'Right guesses', about: 'Put your pin in the right country, as often as you can', count: rightGuesses,
+  }, [50, 200, 500, 1000]),
+  levels({
+    id: 'countries', icon: '🗺️', name: 'Different countries', about: `Put your pin in the right country, for up to all ${PICKABLE_COUNTRIES.size} the game picks`, count: countriesFound,
+  }, [25, 50, 100, PICKABLE_COUNTRIES.size]),
+  ...CLOSE_TRACKS,
 ]
 /** Every badge that can be saved, each level on its own. */
 export const ALL_BADGES = [...BADGES, ...TRACKS.flatMap((t) => t.tiers)]
@@ -63,28 +84,31 @@ export const streakNow = (streak, day) =>
   streak && (streak.lastDay === day || streak.lastDay === previousDay(day)) ? streak.count : 0
 
 /**
- * What a finished challenge earns: { badges, countries, right, streak }.
+ * What a finished challenge earns: { badges, countries, right, close, streak }.
  * `game` is the challenge's code, the player's rounds and total, plus the country of each round the pin was in the right one for (else null) and
  * the daily's day, if it was one. `saved` is what the player has so far.
  */
 export function gameBadges({ code, rounds, total, countries = [], daily }, saved) {
   const has = (id) => Boolean(saved.badges?.[id])
   const badges = []
-  if (rounds.some((r) => !r.timedOut && r.distanceKm != null && r.distanceKm <= SPOT_ON_KM)) badges.push('spot-on')
+  const within = (km) => rounds.filter((r) => !r.timedOut && r.distanceKm != null && r.distanceKm <= km).length
+  if (within(SPOT_ON_KM)) badges.push('spot-on')
   if (rounds.length === 5 && total >= 25000) badges.push('perfect')
   const seen = new Set(Object.keys(saved.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)))
   const added = [...new Set(countries.filter(Boolean).map(countryKey))].filter((key) => PICKABLE_KEYS.has(key) && !seen.has(key))
   const right = countries.filter(Boolean).length
+  const close = Object.fromEntries(CLOSE_TRACKS.map(({ range, km }) => [range, within(km)]).filter(([, n]) => n))
   // Saved by challenge, so a board opened again counts once.
   const after = {
     right: { ...saved.right, [code]: right },
+    close: { ...saved.close, [code]: close },
     countries: { ...saved.countries, ...Object.fromEntries(added.map((key) => [key, true])) },
   }
   for (const { count, tiers } of TRACKS) badges.push(...tiers.filter((t) => count(after) >= t.at).map((t) => t.id))
   const streak = daily ? nextStreak(saved.streak, daily) : null
   if (streak?.count >= 7) badges.push('streak-7')
   if (streak?.count >= 30) badges.push('streak-30')
-  return { badges: badges.filter((id) => !has(id)), countries: added, right, streak }
+  return { badges: badges.filter((id) => !has(id)), countries: added, right, close, streak }
 }
 
 /**

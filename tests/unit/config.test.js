@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
 import { DAILY_SETTINGS, dailyCode } from '../../src/lib/daily'
-import { ALL_BADGES, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
+import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
@@ -130,6 +130,13 @@ describe('database rules', () => {
       const ok = (code, n) => rule({ matches: (re) => re.test(code) }, { isNumber: () => typeof n === 'number', val: () => n })
       expect(ok('ABCDE', 1) && ok('9ABCD', 10)).toBe(true)
       for (const [code, n] of [['ABCDE', 0], ['ABCDE', 11], ['ABCDE', 1.5], ['ABCDE', '3'], ['nope', 3]]) expect(ok(code, n)).toBe(false)
+    })
+    test('close guesses per challenge and range: a whole number, at most one a round', () => {
+      const rule = new Function('$code', '$range', 'newData', `return ${player.close.$code.$range['.validate']}`)
+      const key = (k) => ({ matches: (re) => re.test(k) })
+      const ok = (code, range, n) => rule(key(code), key(range), { isNumber: () => typeof n === 'number', val: () => n })
+      for (const { range } of CLOSE_TRACKS) expect(ok('9ABCD', range, 10)).toBe(true)
+      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi5', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
     })
     test('nothing else under a player', () => expect(player.$other['.validate']).toBe(false))
   })

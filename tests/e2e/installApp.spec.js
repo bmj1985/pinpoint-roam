@@ -132,7 +132,7 @@ test.describe('left open while a new version comes out', () => {
   test('it loads the new one when you come back to the menu', async ({ page, context }) => {
     await deploy(context)
     await away(page, 30)
-    await expect.poll(() => loadedAgain(page)).toBe(true)
+    await expect.poll(() => loadedAgain(page).catch(() => false)).toBe(true) // asked mid-reload, it fails: ask again
     await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   })
 

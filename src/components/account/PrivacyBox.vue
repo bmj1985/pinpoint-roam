@@ -1,0 +1,77 @@
+<script setup>
+import { ref } from 'vue'
+import { confirmGoogle, currentUser } from '../../lib/firebase'
+import { deleteMyData } from '../../lib/deleteData'
+import { ui } from '../../lib/ui'
+
+/** What the game stores and who can see it, for anyone to read, and Delete my data for signed-in players. */
+const dialog = ref(null)
+const busy = ref(false)
+const done = ref(false)
+const error = ref('')
+
+function ask() {
+  error.value = ''
+  dialog.value.showModal()
+}
+async function remove() {
+  busy.value = true
+  error.value = ''
+  try {
+    if (!(await confirmGoogle())) return
+    await deleteMyData()
+    dialog.value.close()
+    done.value = true
+  } catch (e) {
+    error.value = `Your data couldn't be deleted. ${e.message}`
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <fieldset :class="ui.box">
+    <legend :class="ui.legend">Privacy</legend>
+    <details>
+      <summary class="cursor-pointer font-semibold">What we store</summary>
+      <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5']">
+        <li><b>Google name, photo and account ID</b> (or the name you chose here): saved with each challenge you play. Other signed-in players can see them there.</li>
+        <li><b>Scores, guesses and round times in challenges:</b> shown to the others in the challenge. Anyone signed in with its link or code can open it, and daily challenges are open to every player.</li>
+        <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. Your daily's results are shown only to you.</li>
+        <li><b>Streak, badges, wins and countries played:</b> other players can see your streak. The rest is shown only to you.</li>
+        <li><b>Phone or a larger screen:</b> which one you started a challenge on, used to monitor the app, such as finding bugs that only affect phones.</li>
+        <li><b>Your email address:</b> kept by the sign-in service, Google Firebase. Other players never see it.</li>
+        <li><b>Daily totals,</b> such as games played and time zones: counted without saying who.</li>
+      </ul>
+      <p :class="[ui.small, 'mt-2']">
+        Whoever runs the game can see everything stored. It's kept on Google Firebase, and nothing is sold or used for ads.
+        Maps, Street View and sign-in come from Google, under
+        <a class="underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.
+      </p>
+    </details>
+    <button v-if="currentUser" type="button" class="justify-self-start font-semibold text-urgent underline" @click="ask">Delete my data</button>
+    <p v-if="done && !currentUser" role="status" class="font-semibold">Your data has been deleted.</p>
+
+    <dialog ref="dialog" :class="ui.dialog" aria-label="Delete my data" @cancel="busy && $event.preventDefault()">
+      <div class="grid gap-3 p-6">
+        <h2 class="text-[1.3rem] font-bold">Delete all your data?</h2>
+        <p>
+          This removes your scores and guesses from every challenge and leaderboard, your streak, badges and single player
+          games, and your account here. <b>This can’t be undone.</b>
+        </p>
+        <p :class="ui.small">
+          Challenges you created stay for the other players, without your name. Google will first ask you to confirm it's you.
+          Your Google account itself isn't affected.
+        </p>
+        <p v-if="error" role="alert" :class="[ui.small, 'text-urgent']">{{ error }}</p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" :class="ui.btn" :disabled="busy" @click="dialog.close()">Cancel</button>
+          <button type="button" :class="[ui.btn, 'border-urgent! bg-urgent! text-white!']" :disabled="busy" @click="remove">
+            {{ busy ? 'Deleting…' : 'Delete everything' }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </fieldset>
+</template>

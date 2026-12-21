@@ -8,7 +8,7 @@ import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
-import { CHALLENGES, replace, route, SINGLE } from "../lib/route";
+import { CHALLENGES, push, replace, route, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import CapNotice from "./CapNotice.vue";
@@ -43,6 +43,9 @@ function play() {
   <main :class="ui.screen">
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow]">
       <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :family="mode === 'family'" />
+      <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">
+        <span aria-hidden="true">⚙&#xFE0E;</span>
+      </button>
       <h1 :class="ui.title">luke is n00b</h1>
       <h2 class="-mt-2 text-center text-lg font-medium text-brand">
         A geolocation game for family and friends

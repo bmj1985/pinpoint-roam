@@ -15,7 +15,7 @@ describe('hosting', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
   })
-  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/past', '/admin', '/index.html', '/sw.js', '/offline.html', '/manifest.webmanifest'])('%s always checks for a new version', (source) => {
+  test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/past', '/settings', '/admin', '/index.html', '/sw.js', '/offline.html', '/manifest.webmanifest'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])
   })
@@ -163,6 +163,31 @@ describe('database rules', () => {
       expect(run(rules.players.$uid['.read'])).toBe(true)
       expect(run(rules.players.$uid['.read'], { uid: 'luke' })).toBe(false)
       expect(run(rules.players.$uid.streak['.read'], { uid: 'luke' })).toBe(true)
+    })
+  })
+  describe('Delete my data', () => {
+    const run = (rule, { data, value = null, uid = 'me', closesAt = 2000 } = {}) => {
+      const node = (v) => ({ val: () => v ?? null, exists: () => v != null, child: (path) => node(String(path).split('/').reduce((o, k) => o?.[k], v)) })
+      const auth = uid && { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
+      return new Function('$uid', '$code', 'root', 'data', 'newData', 'auth', 'now', `return ${rule}`)(
+        'me', 'ABCDE', node({ challenges: { ABCDE: { closesAt } } }), node(data), node(value), auth, 1000)
+    }
+    const finished = { finishedAt: 5 }
+    test.each(['players', 'myChallenges', 'soloResults', 'singlePlayer'])('a player can remove all of their own %s, and nobody else can', (list) => {
+      const rule = rules[list].$uid['.write']
+      expect(run(rule, { data: { a: 1 } })).toBe(true)
+      expect(run(rule, { data: { a: 1 }, uid: 'luke' })).toBe(false)
+      expect(run(rule, { data: { a: 1 }, uid: null })).toBeFalsy()
+    })
+    test.each(['myChallenges', 'soloResults', 'singlePlayer'])('changing or thinning out %s still goes by its own rules', (list) =>
+      expect(run(rules[list].$uid['.write'], { data: { a: 1, b: 1 }, value: { a: 1 } })).toBe(false))
+    test('a player can take their result off a challenge, even finished or closed, but not change it', () => {
+      const rule = rules.challenges.$code.results.$uid['.write']
+      expect(run(rule, { data: finished, closesAt: 500 })).toBe(true)
+      expect(run(rule, { data: finished, uid: 'luke' })).toBe(false)
+      expect(run(rule, { data: finished, value: finished })).toBe(false)
+      expect(run(rule, { data: {}, value: {}, closesAt: 500 })).toBe(false)
+      expect(run(rule, { data: {}, value: {} })).toBe(true)
     })
   })
   describe('your daily (single player)', () => {

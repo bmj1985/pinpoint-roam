@@ -21,7 +21,7 @@ function write(path, values) {
   if (sessionStorage.getItem('test:refuse-writes') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   const db = read()
   for (const [key, value] of Object.entries(values)) {
-    const keys = `${path}/${key}`.split('/')
+    const keys = `${path}/${key}`.split('/').filter(Boolean)
     const last = keys.pop()
     const parent = keys.reduce((o, k) => (o[k] ??= {}), db.data)
     if (value === null) delete parent[last]

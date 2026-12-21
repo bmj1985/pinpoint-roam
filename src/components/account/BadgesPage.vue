@@ -1,17 +1,14 @@
 <script setup>
-import { computed } from 'vue'
 import { currentUser } from '../../lib/firebase'
-import { BADGES, countriesPlayed, PICKABLE_COUNTRIES, streakNow } from '../../lib/badges'
-import { dayIn } from '../../lib/daily'
+import { BADGES } from '../../lib/badges'
 import { leave } from '../../lib/route'
 import { usePlayerStore } from '../../stores/player'
 import AccountBar from './AccountBar.vue'
+import StreakLines from './StreakLines.vue'
 import { ui } from '../../lib/ui'
 
 /** Your daily streak and every badge, earned or still to get. */
 const player = usePlayerStore()
-const streak = computed(() => streakNow(player.saved.streak, dayIn()))
-const best = computed(() => player.saved.streak?.best ?? 0)
 const earnedOn = (id) => player.saved.badges?.[id]
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 </script>
@@ -22,11 +19,7 @@ const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }
       <h1 :class="ui.title">Badges</h1>
       <AccountBar />
       <template v-if="currentUser">
-        <p class="text-center font-semibold">
-          <template v-if="streak">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row · best {{ best }}</template>
-          <template v-else>No daily streak going{{ best ? ` · best ${best}` : '' }}</template>
-        </p>
-        <p :class="[ui.muted, 'text-center']">{{ countriesPlayed(player.saved) }} of {{ PICKABLE_COUNTRIES.size }} countries played</p>
+        <StreakLines class="text-center" />
         <ul class="grid gap-2">
           <li
             v-for="b in BADGES"
@@ -45,7 +38,7 @@ const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }
         </ul>
         <p :class="[ui.muted, ui.small, 'text-center']">Badges count challenges played from Dec 2026 on.</p>
       </template>
-      <button :class="ui.btn" @click="leave('badges')">Back to menu</button>
+      <button :class="ui.btn" @click="leave('badges')">Back</button>
     </div>
   </main>
 </template>

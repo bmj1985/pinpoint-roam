@@ -17,6 +17,8 @@ export const ui = {
   /** Round "i" in a card's top right corner, and the window it opens. */
   infoBtn:
     'absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white font-serif text-[1.05rem] font-bold text-brand italic',
+  /** The gear in the start card's other top corner. */
+  settingsBtn: 'absolute top-3 left-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white text-[1.2rem] leading-none text-brand',
   closeBtn: 'grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink',
   dialog:
     'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',

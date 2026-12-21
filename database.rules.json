@@ -14,6 +14,7 @@
     "singlePlayer": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !newData.exists()",
         "$game": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.child('finishedAt').exists()",
           ".validate": "$game.matches(/^[A-Za-z0-9_-]{20}$/) && newData.hasChildren(['name', 'startedAt', 'region', 'movement', 'rounds', 'timeLimit', 'played', 'points'])",
@@ -40,6 +41,7 @@
     "myChallenges": {
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !newData.exists()",
         "$code": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
           ".validate": "!$code.beginsWith('9') && newData.isNumber() && newData.val() === root.child('challenges').child($code).child('closesAt').val()"
@@ -49,7 +51,7 @@
     "players": {
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         "streak": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
           ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
@@ -91,6 +93,7 @@
     "soloResults": {
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !newData.exists()",
         "$code": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.child('finishedAt').exists() && root.child('soloDaily').child($code).child('opensAt').exists() && root.child('soloDaily').child($code).child('opensAt').val() <= now && root.child('soloDaily').child($code).child('opensAt').val() > now - 48 * 60 * 60 * 1000",
           ".validate": "newData.hasChildren(['day', 'startedAt', 'total'])",
@@ -121,7 +124,7 @@
         },
         "results": {
           "$uid": {
-            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && now < root.child('challenges').child($code).child('closesAt').val() && !data.child('finishedAt').exists()",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && (!newData.exists() || (now < root.child('challenges').child($code).child('closesAt').val() && !data.child('finishedAt').exists()))",
             ".validate": "newData.hasChildren(['name', 'total'])",
             "name": {
               ".validate": "newData.isString() && ((auth.token.name != null && newData.val() === auth.token.name) || (auth.token.name == null && newData.val() === 'Player'))"

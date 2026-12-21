@@ -47,7 +47,7 @@ async function signIn() {
     </button>
     <p :class="[ui.muted, ui.small, 'text-center']">
       {{ why }}
-      Only your name and photo are shared.
+      Only the name and profile photo from your Google account are shared.
     </p>
   </template>
   <p v-if="error" :class="ui.errorText">{{ error }}</p>

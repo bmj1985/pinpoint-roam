@@ -188,7 +188,7 @@ test.describe('signed out', () => {
   test('the privacy note is there for anyone to read', async ({ page }) => {
     await page.goto('/settings')
     await page.getByText('What we store', { exact: true }).click()
-    for (const text of [/Google name, photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /email address/])
+    for (const text of [/Google name, Google profile photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /email address/])
       await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Round times and time away' })).toContainText('Used to keep games fair and to fix problems')
     await expect(page.locator('details')).not.toContainText(/cheat/i)

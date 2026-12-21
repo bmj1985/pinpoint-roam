@@ -36,7 +36,7 @@ async function remove() {
     <details>
       <summary class="cursor-pointer font-semibold">What we store</summary>
       <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5']">
-        <li><b>Google name, photo and account ID</b> (or the name you chose here): saved with each challenge you play. Other signed-in players can see them there.</li>
+        <li><b>Google name, Google profile photo and account ID</b> (or the name you chose here): saved with each challenge you play. Other signed-in players can see them there.</li>
         <li><b>Scores, guesses and round times in challenges:</b> shown to the others in the challenge. Anyone signed in with its link or code can open it, and daily challenges are open to every player.</li>
         <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. Your daily's results are shown only to you.</li>
         <li><b>Streak, badges, wins, right and close guesses, countries guessed right and challenges you hid:</b> other players can see your streak. The rest is shown only to you.</li>

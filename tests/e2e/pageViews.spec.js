@@ -39,6 +39,16 @@ test.describe('a player', () => {
     expect(JSON.stringify((await database(page)).data.pageViews)).not.toContain('LKE22')
   })
 
+  test("finishing one, then on to today's daily from its card", async ({ page }) => {
+    await page.goto('/c/LKE22')
+    await button(page, 'Start').click()
+    await guess(page, await answer(page))
+    await button(page, 'See the leaderboard').click()
+    await button(page, "Play today's daily").click()
+    await expect(button(page, 'Start')).toBeVisible()
+    await expectSteps(page, ['entry > /c/:code', '/c/:code > /c/:code/play', '/c/:code/play > /c/:code/leaderboard', '/c/:code/leaderboard > /daily'])
+  })
+
   test('one they created themselves is not an invitation', async ({ page }) => {
     await page.goto('/c/NEW22')
     await expectSteps(page, ['entry > /c/:code'])

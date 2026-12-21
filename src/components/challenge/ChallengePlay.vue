@@ -5,6 +5,7 @@ import StreetView from '../StreetView.vue'
 import GuessMap from '../GuessMap.vue'
 import PointsLeft from '../PointsLeft.vue'
 import { NO_MOVE, roundClock, speedCounts } from '../../lib/movement'
+import { watchAway } from '../../lib/away'
 import { ui } from '../../lib/ui'
 
 const ch = useChallengeStore()
@@ -14,6 +15,7 @@ const location = computed(() => ch.locations[ch.roundIndex])
 /** The pin on the guess map, if any, not yet sent with Guess. */
 const pin = ref(null)
 let timer
+let stopWatching
 
 const clock = computed(() => {
   const started = ch.myResult?.roundStartedAt
@@ -21,6 +23,7 @@ const clock = computed(() => {
 })
 
 onMounted(() => {
+  stopWatching = watchAway(ch.roundId(ch.roundIndex))
   timer = setInterval(() => {
     now.value = ch.serverNow()
     if (clock.value?.over) {
@@ -29,7 +32,10 @@ onMounted(() => {
     }
   }, 250)
 })
-onUnmounted(() => clearInterval(timer))
+onUnmounted(() => {
+  clearInterval(timer)
+  stopWatching()
+})
 
 function exitGame() {
   const clock = ch.settings.timeLimit ? "This round's clock keeps running while you're away, and if time runs out the round scores 0. " : ''

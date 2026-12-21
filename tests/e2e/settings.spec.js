@@ -122,6 +122,7 @@ test.describe('Delete my data', () => {
       players: { me: { badges: { 'spot-on': 1 } }, luke: { wins: { ABCDE: true } } },
       singlePlayer: { me: { g: { name: 'Test Player' } }, luke: { g: { name: 'Luke' } } },
       soloResults: { me: { [dailyCode(today)]: { total: 1 } } },
+      checks: { [dailyCode(today)]: { me: { 0: { startedAt: 1 } }, luke: { 0: { startedAt: 1 } } } },
     },
   })
   const start = async (page) => {
@@ -144,6 +145,8 @@ test.describe('Delete my data', () => {
     for (const [code, c] of Object.entries(data.challenges)) expect(c.results?.me, code).toBeUndefined()
     expect(data.challenges.DNE22.results.luke).toBeTruthy()
     expect(data.challenges[dailyCode(today)].results.luke).toBeTruthy()
+    for (const c of Object.values(data.checks)) expect(c.me).toBeUndefined()
+    expect(data.checks[dailyCode(today)].luke).toBeTruthy()
     expect(data.players.luke).toBeTruthy()
     expect(data.singlePlayer.luke).toBeTruthy()
     expect(await page.evaluate(() => sessionStorage.getItem('test:account-deleted'))).toBe('yes')
@@ -175,7 +178,7 @@ test.describe('signed out', () => {
   test('the privacy note is there for anyone to read', async ({ page }) => {
     await page.goto('/settings')
     await page.getByText('What we store', { exact: true }).click()
-    for (const text of [/Google name, photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /email address/])
+    for (const text of [/Google name, photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /email address/])
       await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
     await expect(button(page, 'Delete my data')).toHaveCount(0)
   })

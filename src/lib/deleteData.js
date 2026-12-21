@@ -3,7 +3,7 @@ import { currentUser, database, deleteAccount, getDb } from './firebase'
 
 /**
  * Everything the database holds under a player. Their results sit inside
- * challenges: the ones on their own list, and any daily so far, as those are
+ * challenges, with their round checks beside them: the ones on their own list, and any daily so far, as those are
  * never listed. Taking away one that isn't there does no harm.
  */
 export function pathsOf(uid, codes, today = dayIn()) {
@@ -11,7 +11,7 @@ export function pathsOf(uid, codes, today = dayIn()) {
   for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) all.add(dailyCode(day))
   return [
     ...['players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
-    ...[...all].map((code) => `challenges/${code}/results/${uid}`),
+    ...[...all].flatMap((code) => [`challenges/${code}/results/${uid}`, `checks/${code}/${uid}`]),
   ]
 }
 

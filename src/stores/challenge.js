@@ -1,3 +1,4 @@
+import { awayFrom, forgetAway } from '../lib/away'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { currentUser, database, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
@@ -119,6 +120,16 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   const challengeRef = (path = '') => dbRef(getDb(), `challenges/${code.value}${path ? `/${path}` : ''}`)
   const myRef = () => challengeRef(`results/${uid.value}`)
+  /** Names your round for away.js. */
+  const roundId = (index) => `${uid.value}/${code.value}/${index}`
+  /**
+   * Saves when a round started and ended, by the database's clock, and time
+   * away, where only an admin can read them (see cheatFlags.js). The game never
+   * waits for it, or stops if it fails.
+   */
+  function saveCheck(index, values) {
+    update(dbRef(getDb(), `checks/${code.value}/${uid.value}/${index}`), values).catch(() => {})
+  }
 
   async function withBusy(reason, fn) {
     busy.value = reason
@@ -336,6 +347,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const who = { name: user.displayName ?? 'Player', photoURL: user.photoURL ?? null }
       if (myResult.value) {
         await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
+        saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
         return
       }
       await update(myRef(), {
@@ -345,6 +357,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         device: deviceOf(), // where the game started, for the admin page
         roundStartedAt: Math.round(serverNow()),
       })
+      saveCheck(0, { startedAt: serverTimestamp() })
       listChallenge(uid.value, code.value, closesAt.value)
       count({ [zoneKey()]: 1 }) // a daily total, not saved with the player
     })
@@ -355,6 +368,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     const index = roundIndex.value
     const location = locations.value[index]
     if (view.value !== 'playing' || !location) return
+    const id = roundId(index)
+    const away = awayFrom(id)
     if (location.place) rememberSeen([location.place])
     let entry = { timedOut: true, score: 0 }
     if (guess) {
@@ -368,6 +383,8 @@ export const useChallengeStore = defineStore('challenge', () => {
         total: (myResult.value?.total ?? 0) + entry.score,
         roundStartedAt: null,
       })
+      forgetAway(id)
+      saveCheck(index, { guessedAt: serverTimestamp(), ...away })
     } catch (e) {
       error.value = closed.value ? 'This challenge has closed.' : e.message
     }
@@ -376,7 +393,11 @@ export const useChallengeStore = defineStore('challenge', () => {
   async function nextRound() {
     try {
       if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
-      else await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+      else {
+        const index = roundIndex.value
+        await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+        saveCheck(index, { startedAt: serverTimestamp() })
+      }
     } catch (e) {
       error.value = closed.value ? 'This challenge has closed.' : e.message
     }
@@ -395,7 +416,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
     active, name, isDaily, settings, locations, closesAt, closed, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
-    serverNow, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
+    serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,
   }
 })

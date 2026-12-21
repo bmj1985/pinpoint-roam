@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { get, ref as dbRef } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
+import { worthALook } from '../../lib/cheatFlags'
 import { summarise } from '../../lib/adminStats'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
@@ -36,11 +37,13 @@ async function load() {
   error.value = ''
   denied.value = false
   try {
-    const [challenges, daily, single] = await Promise.all(
-      ['challenges', 'stats/daily', 'singlePlayer'].map((path) => get(dbRef(getDb(), path)).then((s) => s.val())),
-    )
+    const read = (path) => get(dbRef(getDb(), path)).then((s) => s.val())
+    const [challenges, daily, single, checks] = await Promise.all([
+      ...['challenges', 'stats/daily', 'singlePlayer'].map(read),
+      read('checks').catch(() => null), // the rest of the page works without them
+    ])
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily, single }
+    data.value = { challenges, daily, single, checks }
     updated.value = Date.now()
   } catch (e) {
     if (currentUser.value?.uid !== user) return
@@ -64,6 +67,10 @@ async function signIn() {
 const stats = computed(() => {
   const d = data.value
   return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
+})
+const suspects = computed(() => {
+  const d = data.value
+  return d ? worthALook(d.challenges, d.checks, span.value ? updated.value - span.value * 86_400_000 : 0) : []
 })
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
 const tiles = computed(() => {
@@ -173,6 +180,27 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section :class="card">
+      <div>
+        <h2 class="text-[1.2rem] font-bold">Worth a look</h2>
+        <p :class="[ui.muted, ui.small]">
+          Challenge and daily games with a score that doesn't add up, two or more fast and very close guesses, a guess past
+          the time limit, or a very close guess after 20 seconds or more away. These are hints, not proof: a text message
+          or a lucky guess can cause one. Players don't see this.
+        </p>
+      </div>
+      <ul v-if="suspects.length" class="grid gap-4">
+        <li v-for="p in suspects" :key="p.id" class="min-w-0">
+          <h3 class="font-semibold break-words">{{ p.name }}</h3>
+          <div v-for="(r, i) in p.reasons" :key="i" class="mt-1 border-t border-[#e5e0cf] pt-1 text-[0.85rem]">
+            <p>{{ r.text }}</p>
+            <p :class="[ui.muted, 'break-words']">{{ r.challenge || 'Challenge' }} · {{ r.code }}</p>
+          </div>
+        </li>
+      </ul>
+      <p v-else :class="ui.muted">Nothing stands out in this period.</p>
     </section>
 
     <section :class="card">

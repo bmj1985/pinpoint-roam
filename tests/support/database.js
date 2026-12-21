@@ -12,7 +12,7 @@ const at = (path) => path.split('/').reduce((o, k) => o?.[k], read().data) ?? nu
 const snapshot = (value) => ({ val: () => copy(value), exists: () => value != null })
 const pause = () => new Promise((r) => setTimeout(r, 20))
 
-const LISTS = ['challenges', 'stats/daily', 'singlePlayer']
+const LISTS = ['checks', 'challenges', 'stats/daily', 'singlePlayer']
 function checkAllowed(path) {
   if (!LISTS.includes(path) || sessionStorage.getItem('test:admin') === 'yes') return
   throw new Error('Permission denied')
@@ -20,6 +20,7 @@ function checkAllowed(path) {
 
 function write(path, values) {
   if (sessionStorage.getItem('test:refuse-writes') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
+  if (path.startsWith('checks/') && sessionStorage.getItem('test:refuse-checks') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   const db = read()
   for (const [key, value] of Object.entries(values)) {
     const keys = `${path}/${key}`.split('/').filter(Boolean)

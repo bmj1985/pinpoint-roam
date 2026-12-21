@@ -94,7 +94,12 @@ Challenges from before `myChallenges` existed are added once with `node scripts/
 - Units are kept in the browser (`src/lib/settings.js`), so they work signed out. Every distance shown goes through `formatDistance` in `src/lib/geo.js`; scoring and saved distances stay in kilometres.
 - The name on leaderboards is saved as the Firebase account's display name, which is what the database rules check names against. Finished challenges keep the old one.
 - "What we store" lists what is saved and who sees it. Update it (`PrivacyBox.vue`) whenever the game starts saving something new.
-- Delete my data (`src/lib/deleteData.js`) removes everything under the player's account ID in one write, their results in challenges included, then their Firebase account. A new place that stores player data must be added to `pathsOf`, with a rule that lets its owner delete it. It finds challenges through `myChallenges/UID`. An admin who uses it loses admin access.
+- Delete my data (`src/lib/deleteData.js`) removes everything under the player's account ID in one write, their results and round checks in challenges included, then their Firebase account. A new place that stores player data must be added to `pathsOf`, with a rule that lets its owner delete it. It finds challenges through `myChallenges/UID`. An admin who uses it loses admin access.
+
+**Worth a look** (`src/lib/cheatFlags.js`, on the admin page): hints of cheating in challenges and the group daily. Players are never stopped or told. It lists scores that don't match the saved pin or total (past games too, except the first challenges, which had other scoring), two or more guesses within about 650 feet in under 15 seconds (not in Famous places), guesses more than 30 seconds past the limit, a speed score with a faster time than the database saw, and guesses within a mile after 20 seconds or more away.
+
+- `checks/CODE/UID/ROUND` holds each round's `startedAt` and `guessedAt`, set by the database's clock, and `away` and `awaySeconds` from `src/lib/away.js`. Only admins can read it, and each value is set once. The game saves it beside the result and carries on if that fails.
+- It can't see a second device, or someone reading the places from the database, and time away comes from the player's own browser.
 
 **Daily cap** (`src/lib/dailyCap.js`, `CapNotice.vue`): Google gives no sign when the 300 a day cap is reached, so the game reads its own `maps` and `viewers` counters for the Pacific day (the only counters anyone can read) and turns Start off until midnight Pacific. A visit that already has its map carries on.
 

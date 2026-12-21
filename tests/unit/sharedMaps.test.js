@@ -102,6 +102,38 @@ describe('one Street View viewer for the whole visit', () => {
     expect(panorama.getPano()).toBe('41,-83')
     expect(press('ArrowUp')).toBe(false)
   })
+  describe("Google's links", () => {
+    const LOGO = 'https://maps.google.com/maps/@40,-83,0a,112.6y,267.15h,90t/data=!3m4!1e1!3m2!1sABC!2e0?source=apiv3'
+    /** Puts one of Google's links in the viewer and uses it. Returns whether the browser would still act on it, and Google hear of it. */
+    async function use(href, type = 'click') {
+      await shared.takePanorama(box(), { start })
+      const viewer = document.querySelector('[data-testid=street-view]')
+      viewer.innerHTML = `<div><a target="_blank" href="${href}"><img></a></div>`
+      const heard = vi.fn((e) => e.preventDefault()) // the test page has nowhere to go
+      const blocked = vi.fn()
+      viewer.firstChild.addEventListener(type, heard)
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true })
+      viewer.querySelector('img').dispatchEvent(event)
+      if (event.defaultPrevented && !heard.mock.calls.length) blocked()
+      return blocked.mock.calls.length === 0
+    }
+    test.each(['click', 'auxclick', 'contextmenu', 'dragstart'])('the logo stays but does not open the spot: %s', async (type) => {
+      expect(await use(LOGO, type)).toBe(false)
+      expect(document.querySelector('[data-testid=street-view] a img')).not.toBeNull()
+    })
+    test.each([
+      'https://www.google.com/maps/@40,-83,13z?hl=en-US',
+      'https://www.google.com/local/imagery/report/?cb_client=apiv3&image_key=!1e2!2sABC',
+    ])('nor does %s', async (href) => expect(await use(href)).toBe(false))
+    test('the terms still open', async () =>
+      expect(await use('https://www.google.com/intl/en-US_US/help/terms_maps.html')).toBe(true))
+    test('looking around and walking are left alone', async () => {
+      await shared.takePanorama(box(), { start })
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+      document.querySelector('[data-testid=street-view]').dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    })
+  })
   test('a round that ends while it loads is not shown', async () => {
     const taking = shared.takePanorama(box(), { start })
     const second = shared.takePanorama(box(), { start: next })

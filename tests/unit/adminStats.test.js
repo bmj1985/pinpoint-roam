@@ -38,12 +38,42 @@ test('all time starts on the first day with anything in it', () => {
 test('charts have a column for every day, and months over a long span', () => {
   const week = stats(7).buckets
   expect(week).toHaveLength(7)
-  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4, phone: 0, wide: 0 })
-  expect(week[0]).toEqual({ key: '2026-12-10', single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0 })
+  expect(week.at(-1)).toEqual({ key: '2026-12-16', single: 2, challenge: 1, maps: 5, viewers: 4, phone: 0, wide: 0, players: 2 })
+  expect(week[0]).toEqual({ key: '2026-12-10', single: 0, challenge: 0, maps: 0, viewers: 0, phone: 0, wide: 0, players: 0 })
   const long = summarise({}, { '2026-01-15': { games: 3 } }, {}, 0, NOW)
   expect(long.unit).toBe('month')
   expect(long.buckets).toHaveLength(12)
   expect(long.buckets[0]).toMatchObject({ key: '2026-01', single: 3 })
+})
+
+describe('players: different people who played at least a round', () => {
+  const settings = { region: 'world', rounds: 3 }
+  const game = (results) => ({ createdAt: ago(3), closesAt: NOW + DAY, settings, results })
+  const alone = (days, played = 1) => ({ startedAt: ago(days), movement: 'move', timeLimit: 0, played, points: 1 })
+  const own = (days, rounds) => ({ startedAt: ago(days), total: 1, ...(rounds && { rounds }) })
+  const playersOn = (challenges, single, solo, span = 7) =>
+    Object.fromEntries(summarise(challenges, {}, single, span, NOW, solo).buckets.filter((b) => b.players).map((b) => [b.key, b.players]))
+
+  test('someone who plays several games, of any kind, counts once a day', () => {
+    const challenges = { A: game({ ana: play('Ana', 'phone', [1, 2]), ben: play('Ben', 'phone', [1], 1) }), B: game({ ana: play('Ana', 'wide', [3]) }) }
+    const single = { ana: { g1: alone(0), g2: alone(0), g3: alone(1) }, cat: { g1: alone(0) } }
+    const solo = { ana: { X: own(0, [round(1)]) }, dan: { X: own(0, { 0: round(1) }), W: own(2, [round(1)]) } }
+    expect(playersOn(challenges, single, solo)).toEqual({ '2026-12-14': 1, '2026-12-15': 2, '2026-12-16': 3 })
+  })
+  test('starting a game without finishing a round is not playing', () => {
+    expect(playersOn({ A: game({ ana: { name: 'Ana', startedAt: ago(0) } }) }, { ben: { g1: alone(0, 0) } }, { cat: { X: own(0) } })).toEqual({})
+  })
+  test('over a long span, once a month', () => {
+    const solo = { ana: { X: own(0, [round(1)]), Y: own(5, [round(1)]), Z: own(200, [round(1)]) }, ben: { X: own(3, [round(1)]) } }
+    expect(playersOn({}, {}, solo, 0)).toEqual({ '2026-05': 1, '2026-12': 2 })
+  })
+  test('works without the results of "Your daily", and leaves out days outside the span', () => {
+    expect(playersOn({}, { ana: { g1: alone(0), g2: alone(10) } }, null)).toEqual({ '2026-12-16': 1 })
+  })
+  test('days are Pacific days', () => {
+    const late = { ana: { X: { startedAt: Date.parse('2026-12-16T07:30:00Z'), rounds: [round(1)] } } }
+    expect(playersOn({}, {}, late)).toEqual({ '2026-12-15': 1 })
+  })
 })
 
 test('each way of playing has its own average, older No move counters being speed', () => {

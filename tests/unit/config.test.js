@@ -413,6 +413,16 @@ describe('database rules', () => {
     }
     const places = rules.soloDaily.$code
     const mine = rules.soloResults.$uid
+    test('results can be read by their player and by an admin, who gets them all', () => {
+      const admins = { admins: { me: true } }
+      expect(run(rules.soloResults['.read'])).toBe(false)
+      expect(run(rules.soloResults['.read'], { uid: null })).toBe(false)
+      expect(run(rules.soloResults['.read'], { saved: admins, uid: 'luke' })).toBe(false)
+      expect(run(rules.soloResults['.read'], { saved: admins })).toBe(true)
+      expect(run(mine['.read'])).toBe(true)
+      expect(run(mine['.read'], { uid: 'luke' })).toBe(false)
+      expect(rules.soloResults['.read']).toBe(rules.singlePlayer['.read'])
+    })
     const saved = (opensAt = NOW - 5) => ({ soloDaily: { [CODE]: { opensAt } } })
     test('its places are hidden until the day starts, and saved once', () => {
       expect(run(places['.read'], { data: { opensAt: NOW + (20 / 24) * DAY + 1 } })).toBe(false)

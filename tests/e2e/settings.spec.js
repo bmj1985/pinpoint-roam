@@ -243,6 +243,7 @@ test.describe('signed out', () => {
     for (const text of [/Google name, Google profile photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /Which pages of the game you open/, /email address/])
       await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Round times and time away' })).toContainText('Used to keep games fair and to fix problems')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Single player games' })).toContainText("only you and whoever runs the game see your daily's results")
     await expect(page.locator('details')).not.toContainText(/cheat/i)
     await expect(button(page, 'Delete my data')).toHaveCount(0)
   })

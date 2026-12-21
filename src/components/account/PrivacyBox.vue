@@ -39,7 +39,7 @@ async function remove() {
       <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5', columns && 'lg:grid-cols-2 lg:gap-x-8']">
         <li><b>Google name, Google profile photo and account ID</b> (or the name you chose here): saved with each challenge you play. Other signed-in players can see them there.</li>
         <li><b>Scores, guesses and round times in challenges:</b> shown to the others in the challenge. Anyone signed in with its link or code can open it, and daily challenges are open to every player.</li>
-        <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. Your daily's results, and the time and scoring you chose for it, are shown only to you.</li>
+        <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. No other player sees your daily: only you and whoever runs the game see your daily's results, and the time and scoring you chose for it.</li>
         <li><b>Streak, badges, wins, right and close guesses, countries guessed right and challenges you hid:</b> other players can see your streak. The rest is shown only to you.</li>
         <li><b>Phone or a larger screen:</b> which one you started a challenge on, used to monitor the app, such as finding bugs that only affect phones.</li>
         <li><b>Round times and time away in challenges:</b> when each round starts and ends, and how often and how long you leave the game during it, but not where you go. Used to keep games fair and to fix problems. Only whoever runs the game sees it.</li>

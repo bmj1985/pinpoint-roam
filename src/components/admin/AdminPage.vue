@@ -40,15 +40,16 @@ async function load() {
   denied.value = false
   try {
     const read = (path) => get(dbRef(getDb(), path)).then((s) => s.val())
-    const [challenges, daily, single, checks, limit, views] = await Promise.all([
+    const [challenges, daily, single, solo, checks, limit, views] = await Promise.all([
       ...['challenges', 'stats/daily', 'singlePlayer'].map(read),
       // The rest of the page works without these.
+      read('soloResults').catch(() => null),
       read('checks').catch(() => null),
       read('stats/limit').catch(() => null),
       get(query(dbRef(getDb(), 'pageViews'), orderByKey(), startAt(firstDay(Math.max(...VIEW_SPANS))))).then((s) => s.val()).catch(() => null),
     ])
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily, single, checks, limit, views }
+    data.value = { challenges, daily, single, solo, checks, limit, views }
     updated.value = Date.now()
     removeOldViews()
   } catch (e) {
@@ -72,7 +73,7 @@ async function signIn() {
 
 const stats = computed(() => {
   const d = data.value
-  return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value)
+  return d && summarise(d.challenges, d.daily, d.single, span.value, updated.value, d.solo)
 })
 const google = computed(() => stats.value && googleLoads(stats.value.google, data.value.limit, updated.value))
 const pages = computed(() => data.value && wherePlayersGo(data.value.views, viewSpan.value, updated.value))
@@ -167,6 +168,12 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
         :buckets="stats.buckets"
         :series="[{ key: 'single', name: 'Single player', color: SINGLE }, { key: 'challenge', name: 'Challenge', color: CHALLENGE }]"
       />
+      <div>
+        <ColumnChart :title="`Players per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'players', name: 'Players', color: SINGLE }]" />
+        <p :class="[ui.muted, ui.small, 'mt-2']">
+          Signed-in players who played at least one round, counted once per {{ stats.unit }}. Players who weren't signed in can't be told apart, so they're left out.
+        </p>
+      </div>
       <div>
         <h3 class="font-semibold">Average score per round</h3>
         <table class="mt-1 w-full max-w-md text-[0.85rem]">

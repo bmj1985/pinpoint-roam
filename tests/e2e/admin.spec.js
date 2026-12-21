@@ -136,6 +136,27 @@ test.describe('the owner', () => {
     await page.getByRole('button', { name: 'Sign out' }).click()
     await expect(page.getByText("Only the game's owner can see this page.")).toBeVisible()
   })
+  test.describe('players per day', () => {
+    const own = (rounds) => ({ day: day(0), startedAt: Date.now() - 1000, total: 1, rounds })
+    test.use({ data: {
+      singlePlayer: { ana: { g1: { name: 'Ana Lee', startedAt: Date.now() - 1000, movement: 'move', timeLimit: 0, speed: false, played: 2, points: 5000 } } },
+      soloResults: { ana: { A: own([{ score: 1 }]) }, dee: { A: own([{ score: 1 }]) }, eli: { A: own() } },
+    } })
+    const chart = (page) => section(page, 'Activity').locator('figure', { hasText: 'Players per day' })
+    test('counts each player once, and follows the span', async ({ page }) => {
+      await page.goto('/admin')
+      await expect(chart(page).getByRole('img')).toHaveCount(30)
+      await expect(chart(page).getByRole('img').last()).toHaveAttribute('aria-label', /: 2 players$/)
+      await expect(section(page, 'Activity')).toContainText('counted once per day')
+      await page.locator('header').getByRole('button', { name: '7 days' }).click()
+      await expect(chart(page).getByRole('img')).toHaveCount(7)
+    })
+    test('the page still works where "Your daily" can\'t be read', async ({ page }) => {
+      await page.addInitScript(() => sessionStorage.setItem('test:refuse-solo', 'yes'))
+      await page.goto('/admin')
+      await expect(chart(page).getByRole('img').last()).toHaveAttribute('aria-label', /: 1 players$/)
+    })
+  })
   test('can use it on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/admin')

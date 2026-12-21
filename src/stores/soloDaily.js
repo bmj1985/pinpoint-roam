@@ -11,7 +11,7 @@ import { usePlayerStore } from './player'
  * "Your daily" in the database. Everyone gets the same places, but not the
  * group daily's, so people can play both: soloDaily/CODE, saved by the first
  * player and hidden until the day starts. Results are in soloResults/UID/CODE,
- * which only that player can read. Each player's time limit and scoring are
+ * which only that player and the game's owner can read. Each player's time limit and scoring are
  * their own (players/UID/daily). The game store plays it.
  */
 export const useSoloDailyStore = defineStore('soloDaily', () => {

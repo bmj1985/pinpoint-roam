@@ -172,7 +172,42 @@ test.describe("each player's own midnight", () => {
       expect((await database(page)).data.challenges[dailyCode(EVE)].results.me.rounds).toHaveLength(1)
     })
   })
+  test.describe('a board that closes before your midnight, as they did when days ran on Chicago time', () => {
+    const closing = (results) => {
+      const [[code, c]] = Object.entries(daily(EVE, results))
+      return { challenges: { [code]: { ...c, closesAt: Date.parse(`${DAY}T06:00:00Z`) } } }
+    }
+    test.describe('part way through', () => {
+      test.use({ data: closing({ ...board, me: started }) })
+      test('the card says it has closed, with no way to carry on', async ({ page }) => {
+        await at(page, `${DAY}T05:59:57Z`)
+        await expect(button(page, 'Carry on')).toBeVisible()
+        await expect(card(page)).toContainText(/closed · next one in (60m|59m|1h)/, { timeout: 10_000 })
+        await expect(card(page)).not.toContainText('closes in')
+        await expect(button(page, 'Carry on')).toHaveCount(0)
+        await button(page, 'See scores').click()
+        await expect(page.getByText('Final standings')).toBeVisible()
+      })
+    })
+    test.describe('nobody finished', () => {
+      test.use({ data: closing({}) })
+      test('there is nothing to play or see', async ({ page }) => {
+        await at(page, `${DAY}T06:10:00Z`)
+        await expect(card(page)).toContainText(/closed · next one in (50m 00s|49m)/)
+        await expect(card(page).getByRole('button', { name: /Play|Carry|scores/ })).toHaveCount(0)
+      })
+    })
+  })
+
   test.describe('every round played, but the leaderboard not opened yet', () => {
+    test.describe('the same day', () => {
+      test.use({ data: { challenges: daily(EVE, { me: { ...finished('Test Player'), finishedAt: undefined } }) } })
+      test('the card says See scores, not Carry on', async ({ page }) => {
+        await at(page, `${DAY}T05:00:00Z`)
+        await expect(button(page, 'See scores')).toBeVisible()
+        await expect(button(page, 'Carry on')).toHaveCount(0)
+      })
+    })
     test.use({ data: { challenges: { ...daily(EVE, { me: { ...finished('Test Player'), finishedAt: undefined } }), ...daily(DAY) } } })
     test('it counts', async ({ page }) => {
       await at(page, `${DAY}T08:00:00Z`)

@@ -73,3 +73,15 @@ test('someone already playing when the cap is reached carries on: their map is a
   await expect(button(page, 'Start game')).toBeEnabled()
   await expect(notice(page)).toHaveCount(0)
 })
+
+// Google's day starts at midnight in California: 08:00 UTC in winter.
+for (const [timezoneId, time] of [['America/Denver', '1:00 AM'], ['America/New_York', '3:00 AM'], ['Europe/London', '8:00 AM'], ['Asia/Tokyo', '5:00 PM']]) {
+  test.describe(`a player in ${timezoneId}`, () => {
+    test.use({ timezoneId, locale: 'en-US', loads: { maps: 200, viewers: 100 } })
+    test(`is told ${time}, on their own clock`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-12-21T06:25:00Z'))
+      await page.goto('/single')
+      await expect(notice(page)).toContainText(`Come back after ${time} your time.`)
+    })
+  })
+}

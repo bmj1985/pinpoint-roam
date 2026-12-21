@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { summarise } from '../../src/lib/adminStats'
+import { googleLoads, summarise } from '../../src/lib/adminStats'
 
 const NOW = Date.UTC(2026, 11, 16, 20)
 const DAY = 86_400_000
@@ -85,6 +85,20 @@ describe('time zones', () => {
     expect(zones).toHaveLength(10)
     expect(zones.at(-1)).toEqual({ label: '3 other time zones', value: 11 + 10 + 9 })
   })
+})
+
+describe("Google's count, split into the live site and development", () => {
+  const TIME = Date.parse('2026-12-21T06:44:00Z') // still the 20th in California
+  const own = { loadsToday: 135, loadsMonth: 373 }
+  const set = { day: '2026-12-20', loads: 654, used: 301, month: 1446 }
+  test.each([
+    ['both counts', set, { limit: 654, today: { total: 301, live: 135, dev: 166 }, month: { total: 1446, live: 373, dev: 1073 } }],
+    ['no monthly count saved yet', { ...set, month: undefined }, { limit: 654, today: { total: 301, live: 135, dev: 166 }, month: { total: 373, live: 373, dev: null } }],
+    ['the live site is ahead of the last hourly count', { ...set, used: 120 }, { limit: 654, today: { total: 135, live: 135, dev: 0 }, month: { total: 1446, live: 373, dev: 1073 } }],
+    ["yesterday's count: the month still stands", { ...set, day: '2026-12-19' }, { limit: 654, today: { total: 135, live: 135, dev: null }, month: { total: 1446, live: 373, dev: 1073 } }],
+    ["last month's count", { ...set, day: '2026-11-30' }, { limit: 654, today: { total: 135, live: 135, dev: null }, month: { total: 373, live: 373, dev: null } }],
+    ['nothing saved', null, { limit: 300, today: { total: 135, live: 135, dev: null }, month: { total: 373, live: 373, dev: null } }],
+  ])('%s', (_, saved, expected) => expect(googleLoads(own, saved, TIME)).toEqual(expected))
 })
 
 test("Google's limits follow today and this month, whatever the span", () => {

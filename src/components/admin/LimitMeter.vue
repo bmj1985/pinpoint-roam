@@ -6,6 +6,8 @@ const props = defineProps({
   label: { type: String, required: true },
   value: { type: Number, required: true },
   limit: { type: Number, required: true },
+  /** Where the loads came from, { live, dev }. Not shown while dev is unknown. */
+  split: { type: Object, default: null },
 })
 const share = computed(() => (props.limit ? props.value / props.limit : 1))
 const state = computed(() =>
@@ -29,5 +31,8 @@ const state = computed(() =>
     >
       <div class="h-full rounded-full" :class="state.bar" :style="{ width: `${Math.min(100, share * 100)}%` }"></div>
     </div>
+    <p v-if="split && split.dev !== null" class="mt-1 text-[0.85rem] text-[#6b7280]">
+      Live site {{ split.live.toLocaleString() }} · Development {{ split.dev.toLocaleString() }}
+    </p>
   </div>
 </template>

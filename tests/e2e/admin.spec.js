@@ -96,6 +96,8 @@ test.describe('the owner', () => {
     await expect(page.getByRole('meter', { name: "Loads today (Google's limit)" })).toHaveAttribute('aria-valuenow', '251')
     const month = page.getByRole('meter', { name: 'Loads this month' })
     await expect(month).toHaveAttribute('aria-valuenow', '1446')
+    await expect(section(page, 'Google usage')).toContainText('Live site 245 · Development 6')
+    await expect(section(page, 'Google usage')).toContainText('Live site 245 · Development 1,201')
     await expect(month).toHaveAttribute('aria-valuemax', '9000')
     await expect(page.getByText("The two totals are Google's own count")).toBeVisible()
     await expect(page.getByText('⚠ Getting close')).toBeVisible()

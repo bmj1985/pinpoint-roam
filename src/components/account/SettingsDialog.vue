@@ -16,6 +16,8 @@ import StreakLines from './StreakLines.vue'
  * badges and account. It shows while the address is "/settings", so the browser's Back button closes it too.
  */
 const dialog = ref(null)
+/** On computers the window is nearly as wide as the start card behind it, in two columns once there's enough to fill them. */
+const columns = computed(() => currentUser.value || !authReady.value)
 let pressedOutside = false // selecting text and letting go outside the window isn't a click outside
 onMounted(() => dialog.value.showModal())
 // Closing it, rather than just taking it away, puts the keyboard focus back on the gear.
@@ -34,7 +36,7 @@ const google = computed(() => currentUser.value && accountDetails())
   <!-- The dialog has no padding of its own, so a click on it is a click outside the content. -->
   <dialog
     ref="dialog"
-    :class="ui.dialog"
+    :class="[ui.dialog, 'sm:w-[540px]', columns && 'lg:w-[900px]']"
     aria-label="Settings"
     @pointerdown="pressedOutside = $event.target === dialog"
     @click.self="pressedOutside && dialog.close()"
@@ -46,51 +48,54 @@ const google = computed(() => currentUser.value && accountDetails())
         <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
       </div>
       <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6">
-        <fieldset :class="ui.box">
-          <legend :class="ui.legend">Display</legend>
-          <div role="group" aria-label="Distances in" :class="ui.tabs">
-            <button
-              v-for="[value, label] in UNITS"
-              :key="value"
-              type="button"
-              :aria-pressed="units === value"
-              :class="[ui.tab, units === value && ui.tabOn]"
-              @click="units = value"
-            >{{ label }}</button>
-          </div>
-          <p :class="[ui.muted, ui.small]">Remembered on this device.</p>
-        </fieldset>
-
-        <template v-if="currentUser">
-          <NameForm :key="currentUser.uid" />
-
-          <fieldset :class="ui.box">
-            <legend :class="ui.legend">Badges and streak</legend>
-            <StreakLines />
-            <p>{{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges</p>
-            <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none">
-              <span v-for="b in earned" :key="b.id" role="img" :aria-label="b.name" :title="b.name">{{ b.icon }}</span>
-            </div>
-            <a :href="BADGES_PAGE" class="justify-self-start underline" @click.prevent="push(BADGES_PAGE)">See all badges</a>
-          </fieldset>
-        </template>
-
-        <fieldset v-if="firebaseConfigured" :class="ui.box">
-          <legend :class="ui.legend">Account</legend>
-          <AccountBar v-if="!authReady || !currentUser" />
-          <template v-else>
-            <div class="flex min-w-0 items-center gap-3">
-              <img v-if="currentUser.photoURL" :src="currentUser.photoURL" alt="" referrerpolicy="no-referrer" class="size-10 flex-none rounded-full object-cover" />
-              <div class="min-w-0">
-                <p class="font-semibold wrap-anywhere">{{ google?.googleName }}</p>
-                <p v-if="google?.email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ google.email }} (only you see this)</p>
+        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 lg:items-start']">
+          <div class="grid min-w-0 gap-4">
+            <fieldset :class="ui.box">
+              <legend :class="ui.legend">Display</legend>
+              <div role="group" aria-label="Distances in" :class="ui.tabs">
+                <button
+                  v-for="[value, label] in UNITS"
+                  :key="value"
+                  type="button"
+                  :aria-pressed="units === value"
+                  :class="[ui.tab, units === value && ui.tabOn]"
+                  @click="units = value"
+                >{{ label }}</button>
               </div>
-            </div>
-            <button type="button" :class="ui.btn" @click="signOutUser()">Sign out</button>
-          </template>
-        </fieldset>
+              <p :class="[ui.muted, ui.small]">Remembered on this device.</p>
+            </fieldset>
 
-        <PrivacyBox />
+            <NameForm v-if="currentUser" :key="currentUser.uid" />
+          </div>
+          <div class="grid min-w-0 gap-4">
+            <fieldset v-if="currentUser" :class="ui.box">
+              <legend :class="ui.legend">Badges and streak</legend>
+              <StreakLines />
+              <p>{{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges</p>
+              <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none">
+                <span v-for="b in earned" :key="b.id" role="img" :aria-label="b.name" :title="b.name">{{ b.icon }}</span>
+              </div>
+              <a :href="BADGES_PAGE" class="justify-self-start underline" @click.prevent="push(BADGES_PAGE)">See all badges</a>
+            </fieldset>
+
+            <fieldset v-if="firebaseConfigured" :class="ui.box">
+              <legend :class="ui.legend">Account</legend>
+              <AccountBar v-if="!authReady || !currentUser" />
+              <template v-else>
+                <div class="flex min-w-0 items-center gap-3">
+                  <img v-if="currentUser.photoURL" :src="currentUser.photoURL" alt="" referrerpolicy="no-referrer" class="size-10 flex-none rounded-full object-cover" />
+                  <div class="min-w-0">
+                    <p class="font-semibold wrap-anywhere">{{ google?.googleName }}</p>
+                    <p v-if="google?.email" :class="[ui.muted, ui.small, 'wrap-anywhere']">{{ google.email }} (only you see this)</p>
+                  </div>
+                </div>
+                <button type="button" :class="ui.btn" @click="signOutUser()">Sign out</button>
+              </template>
+            </fieldset>
+          </div>
+        </div>
+
+        <PrivacyBox :columns="!!columns" />
       </div>
     </div>
   </dialog>

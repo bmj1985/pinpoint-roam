@@ -270,3 +270,30 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     })
   })
 }
+
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 720 } })
+  for (const address of ['/', '/single'])
+    test(`about as wide as the start card on ${address}, in two columns, all showing without scrolling`, async ({ page }) => {
+      await open(page, address)
+      await expect(box(page, 'Name on leaderboards')).toBeVisible()
+      const card = await page.locator('main > div').boundingBox()
+      const at = await settings(page).boundingBox()
+      expect(at.width).toBeLessThan(card.width)
+      expect(at.width).toBeGreaterThan(card.width * 0.9)
+      const [name, badges] = [await box(page, 'Name on leaderboards').boundingBox(), await box(page, 'Badges and streak').boundingBox()]
+      expect(name.x + name.width).toBeLessThan(badges.x)
+      await expect(button(page, 'Delete my data')).toBeInViewport({ ratio: 1 })
+      expect(await settings(page).evaluate((d) => [...d.querySelectorAll('*')].filter((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
+    })
+  test.describe('signed out', () => {
+    test.use({ as: 'signed-out' })
+    test('one column, no wider than the start card, as there is less to show', async ({ page }) => {
+      await open(page)
+      const card = await page.locator('main > div').boundingBox()
+      const at = await settings(page).boundingBox()
+      expect(at.width).toBeLessThan(card.width)
+      expect(at.width).toBeGreaterThan(card.width * 0.85)
+    })
+  })
+})

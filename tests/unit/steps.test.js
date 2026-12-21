@@ -220,3 +220,212 @@ describe('the keys work wherever the last click was', () => {
     expect(heard.mock.calls).toEqual([['ArrowRight']])
   })
 })
+
+describe('quick clicks and taps on the road', () => {
+  const scene = () => viewer().firstChild
+  /** Puts the viewer's middle at x 500, with a zoom where a click near the edge is about 60° to the side. */
+  async function road(options) {
+    await play(options)
+    panorama.setPov({ heading: 0, pitch: 0 })
+    scene().getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 })
+    google = vi.fn()
+    for (const type of ['pointerup', 'mouseup', 'touchend', 'click', 'dblclick']) scene().addEventListener(type, google)
+  }
+  let google
+  const send = (type, x, on, more) =>
+    on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 400, pointerId: 1, isPrimary: true, button: 0, bubbles: true, cancelable: true, ...more }))
+  const down = (x = 500, on = scene(), more) => send('pointerdown', x, on, more)
+  const up = (x = 500, on = scene(), more) => ['pointerup', 'mouseup', 'click'].forEach((type) => send(type, x, on, more))
+  function tap(x, on, more) {
+    google.mockClear()
+    down(x, on, more)
+    up(x, on, more)
+    return google.mock.calls.length > 0 // whether Google heard it
+  }
+
+  test("the first is Google's, which can jump further", async () => {
+    await road()
+    expect(tap()).toBe(true)
+    expect(panorama.getPano()).toBe('40,-83') // Google hasn't gone yet
+  })
+  test("those after it wait for Google's move, then each step on from there", async () => {
+    await road()
+    tap()
+    expect([tap(), tap()]).toEqual([false, false])
+    await vi.advanceTimersByTimeAsync(800)
+    panorama.arrive('43,-83')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(panorama.getPano()).toBe('45,-83')
+    expect(tap()).toBe(false)
+    expect(panorama.getPano()).toBe('46,-83') // no more waiting
+  })
+  test("a second click doesn't call off the first, as Google would take it for a double-click", async () => {
+    await road()
+    const pressed = vi.fn()
+    for (const type of ['pointerdown', 'mousedown', 'touchstart']) scene().addEventListener(type, pressed)
+    tap()
+    pressed.mockClear()
+    await vi.advanceTimersByTimeAsync(150)
+    for (const type of ['pointerdown', 'mousedown', 'touchstart']) send(type, 500, scene())
+    expect(pressed).not.toHaveBeenCalled()
+    up()
+    expect(google).toHaveBeenCalledTimes(3) // only the first click's
+    await vi.advanceTimersByTimeAsync(400)
+    down() // later on, it may be the start of looking around
+    expect(pressed).toHaveBeenCalled()
+  })
+  test("Google isn't left thinking a finger is still down", async () => {
+    await road()
+    const cancelled = vi.fn()
+    scene().addEventListener('pointercancel', (e) => cancelled(e.pointerId))
+    tap()
+    tap() // it never heard this one start
+    expect(cancelled).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(500)
+    tap(500, scene(), { pointerId: 7 })
+    expect(cancelled.mock.calls).toEqual([[7]])
+  })
+  test('once the view has come to rest, the next is Google\'s again', async () => {
+    await road()
+    tap()
+    panorama.arrive('43,-83')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(tap()).toBe(true)
+  })
+  test('they go the way that was clicked', async () => {
+    window.testMaps.links = ([lat, lng]) => [{ heading: 0, pano: `${lat + 1},${lng}` }, { heading: 60, pano: `${lat},${lng + 1}` }, { heading: 300, pano: `${lat},${lng - 1}` }]
+    await road()
+    tap()
+    panorama.arrive('50,0')
+    await settle()
+    tap(980)
+    await settle()
+    expect(panorama.getPano()).toBe('50,1')
+    tap(20)
+    await settle()
+    expect(panorama.getPano()).toBe('50,0')
+    tap(520)
+    expect(panorama.getPano()).toBe('51,0')
+  })
+  test("if Google doesn't move, the waiting ones are dropped", async () => {
+    await road()
+    tap()
+    tap()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(tap()).toBe(true)
+    panorama.arrive('43,-83')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(panorama.getPano()).toBe('43,-83')
+  })
+  test('a key pressed after a click waits its turn', async () => {
+    await road()
+    tap()
+    press('ArrowUp')
+    expect(panorama.getPano()).toBe('40,-83')
+    panorama.arrive('43,-83')
+    await settle()
+    expect(panorama.getPano()).toBe('44,-83')
+  })
+  test('looking around mid-glide is left alone', async () => {
+    await road()
+    tap()
+    panorama.arrive('43,-83')
+    await settle()
+    google.mockClear()
+    down(500)
+    up(560)
+    expect(google).toHaveBeenCalled()
+    expect(panorama.getPano()).toBe('43,-83')
+  })
+  test('and so is a pinch', async () => {
+    await road()
+    tap()
+    panorama.arrive('43,-83')
+    await settle()
+    down(500)
+    down(600, scene(), { pointerId: 2, isPrimary: false })
+    up(600, scene(), { pointerId: 2, isPrimary: false })
+    up(500)
+    expect(panorama.getPano()).toBe('43,-83')
+  })
+  test("a right-click isn't a step", async () => {
+    await road()
+    tap()
+    panorama.arrive('43,-83')
+    await settle()
+    tap(500, scene(), { button: 2 })
+    expect(panorama.getPano()).toBe('43,-83')
+  })
+  describe("Google's white arrows", () => {
+    const arrow = (pano) => {
+      viewer().insertAdjacentHTML('beforeend', `<svg><path pano="${pano}"></path></svg>`)
+      return viewer().lastElementChild.firstChild
+    }
+    test('go straight there, even back the way you came mid-glide', async () => {
+      await road()
+      window.testMaps.glide = 500
+      tap(500, arrow('41,-83'))
+      expect(panorama.getPano()).toBe('41,-83')
+      await settle()
+      tap(500, arrow('40,-83'))
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(panorama.getPano()).toBe('40,-83')
+    })
+    test('still drawn for a spot already left, mean the same way again', async () => {
+      await road()
+      const [on, back] = [arrow('41,-83'), arrow('39,-83')]
+      viewer().lastElementChild.append(on) // one drawing holds both
+      for (let i = 0; i < 4; i++) {
+        tap(500, on)
+        await vi.advanceTimersByTimeAsync(80)
+      }
+      expect(panorama.getPano()).toBe('44,-83')
+      expect(back.isConnected).toBe(true)
+    })
+    test("beat a click on the road that Google hasn't acted on yet", async () => {
+      await road()
+      tap()
+      tap(500, arrow('39,-83'))
+      panorama.arrive('43,-83')
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(panorama.getPano()).toBe('39,-83')
+    })
+  })
+  test('so does Start point', async () => {
+    await road()
+    tap()
+    session.goTo('40,-83')
+    panorama.arrive('43,-83')
+    expect(panorama.getPano()).toBe('40,-83')
+  })
+  test("the compass, Google's links and No move rounds are left alone", async () => {
+    await road()
+    tap()
+    viewer().insertAdjacentHTML('beforeend', '<button>Compass</button>')
+    const button = viewer().lastElementChild
+    button.addEventListener('click', google)
+    expect(tap(500, button)).toBe(true)
+    session.release()
+    await road({ locked: true })
+    tap()
+    expect(tap()).toBe(true)
+    expect(panorama.getPano()).toBe('40,-83')
+  })
+  test("Enter on one of Google's buttons still works after a quick click", async () => {
+    await road()
+    tap()
+    tap()
+    press('Enter', scene())
+    google.mockClear()
+    scene().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(google).toHaveBeenCalledTimes(1)
+  })
+  test("a click doesn't carry into the next round", async () => {
+    await road()
+    tap()
+    tap()
+    await play({ start: { panoId: '10,10', lat: 10, lng: 10 } })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(panorama.getPano()).toBe('10,10')
+  })
+})

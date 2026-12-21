@@ -1,6 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { haversineKm } from './geo'
-import { stepWithKeys } from './stepKeys'
+import { takeSteps } from './steps'
 import { count } from './usage'
 
 /**
@@ -64,7 +64,7 @@ function create({ StreetViewPanorama, StreetViewService }, options) {
   panorama = new StreetViewPanorama(element, options)
   const service = new StreetViewService() // its lookups are free
   const linksOf = async (pano) => (await service.getPanorama({ pano })).data.links
-  goTo = stepWithKeys(panorama, element, linksOf, () => current)
+  goTo = takeSteps(panorama, element, linksOf, () => current)
   panorama.addListener('position_changed', () => {
     const at = panorama.getPosition()
     if (!current || !at) return

@@ -180,6 +180,7 @@ test.describe('Delete my data', () => {
       players: { me: { badges: { 'spot-on': 1 } }, luke: { wins: { ABCDE: true } } },
       singlePlayer: { me: { g: { name: 'Test Player' } }, luke: { g: { name: 'Luke' } } },
       soloResults: { me: { [dailyCode(today)]: { total: 1 } } },
+      pageViews: { '2026-12-21': { me: { a: { path: '/' } }, luke: { b: { path: '/' } } } },
       checks: { [dailyCode(today)]: { me: { 0: { startedAt: 1 } }, luke: { 0: { startedAt: 1 } } } },
     },
   })
@@ -205,6 +206,8 @@ test.describe('Delete my data', () => {
     expect(data.challenges[dailyCode(today)].results.luke).toBeTruthy()
     for (const c of Object.values(data.checks)) expect(c.me).toBeUndefined()
     expect(data.checks[dailyCode(today)].luke).toBeTruthy()
+    for (const [day, views] of Object.entries(data.pageViews)) expect(views.me, day).toBeUndefined()
+    expect(data.pageViews['2026-12-21'].luke).toBeTruthy()
     expect(data.players.luke).toBeTruthy()
     expect(data.singlePlayer.luke).toBeTruthy()
     expect(await page.evaluate(() => sessionStorage.getItem('test:account-deleted'))).toBe('yes')
@@ -237,7 +240,7 @@ test.describe('signed out', () => {
   test('the privacy note is there for anyone to read', async ({ page }) => {
     await page.goto('/settings')
     await page.getByText('What we store', { exact: true }).click()
-    for (const text of [/Google name, Google profile photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /email address/])
+    for (const text of [/Google name, Google profile photo and account ID/, /Scores, guesses/, /Phone or a larger screen/, /Round times and time away/, /Which pages of the game you open/, /email address/])
       await expect(page.getByRole('listitem').filter({ hasText: text }).first()).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Round times and time away' })).toContainText('Used to keep games fair and to fix problems')
     await expect(page.locator('details')).not.toContainText(/cheat/i)

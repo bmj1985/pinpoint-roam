@@ -1,7 +1,7 @@
 import { expect, expectFits, test } from '../support/game.js'
 
 const day = (ago) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now() - ago * 86_400_000)
-const section = (page, name) => page.locator('section', { has: page.getByRole('heading', { name, level: 2 }) })
+const section = (page, name) => page.locator('section', { has: page.getByRole('heading', { name, level: 2, exact: true }) })
 
 test.use({ data: {
   stats: { limit: { day: day(0), loads: 300, used: 251, month: 1446 }, daily: {
@@ -125,7 +125,7 @@ test.describe('the owner', () => {
     await page.goto('/admin')
     const visits = section(page, 'Activity').locator('dl > div', { hasText: 'Visits' })
     await expect(visits).toContainText('1,012')
-    await page.getByRole('button', { name: '7 days' }).click()
+    await page.locator('header').getByRole('button', { name: '7 days' }).click()
     await expect(visits).toContainText('12')
     await expect(visits).not.toContainText('1,012')
     const chart = page.locator('figure', { hasText: 'Map loads per day' })

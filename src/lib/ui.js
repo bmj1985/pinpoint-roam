@@ -25,6 +25,9 @@ export const ui = {
   cardNarrow: 'max-w-[420px]',
   /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',
+  /** Added to either on computers: room for two columns, so the whole start card shows without scrolling. */
+  cardColumns: 'lg:max-w-[960px]',
+  columns: 'grid min-w-0 gap-[0.9rem] lg:grid-cols-2 lg:gap-x-6',
   title: 'text-center text-[2rem] font-bold',
   /** Paragraph with the browser's default spacing above and below. */
   para: 'my-[1em]',

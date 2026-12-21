@@ -51,14 +51,18 @@ async function remove() {
       </p>
     </details>
     <button v-if="currentUser" type="button" class="justify-self-start font-semibold text-urgent underline" @click="ask">Delete my data</button>
-    <p v-if="done && !currentUser" role="status" class="font-semibold">Your data has been deleted.</p>
+    <p v-if="done && !currentUser" role="status" class="font-semibold">Your data has been deleted. Sign back in any time to start again as a new player.</p>
 
     <dialog ref="dialog" :class="ui.dialog" aria-label="Delete my data" @cancel="busy && $event.preventDefault()">
       <div class="grid gap-3 p-6">
         <h2 class="text-[1.3rem] font-bold">Delete all your data?</h2>
         <p>
-          This removes your scores and guesses from every challenge and leaderboard, your streak, badges and single player
-          games, and your account here. <b>This can’t be undone.</b>
+          This permanently deletes your scores and guesses from every challenge and leaderboard, and your streak, badges
+          and single player games. They can't be brought back.
+        </p>
+        <p>
+          <b>You can still play afterwards.</b> Sign back in with the same Google account any time. You'll start as a
+          new player, from zero, under your Google name.
         </p>
         <p :class="ui.small">
           Challenges you created stay for the other players, without your name. Google will first ask you to confirm it's you.

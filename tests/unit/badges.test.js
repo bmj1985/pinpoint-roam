@@ -47,7 +47,7 @@ describe('badges from a finished game', () => {
     })
     test('a new country is noted, by a key the database accepts', () => {
       const result = gameBadges({ rounds: [round(100), round(100)], total: 200, countries: ['Antigua and Barb.', 'France'] }, none)
-      expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], right: 2, close: { mi50: 2, mi100: 2 }, streak: null })
+      expect(result).toEqual({ badges: [], countries: ['Antigua and Barb%2E', 'France'], right: 2, close: { mi100: 2 }, streak: null })
       expect(countryKey('Antigua and Barb.')).not.toMatch(/[.#$[\]/]/)
     })
     test('one already counted, a wrong guess, or not one the game picks, adds nothing', () => {
@@ -78,10 +78,10 @@ describe('badges from a finished game', () => {
     test('opening the same finished board again does not count it twice', () =>
       expect(gameBadges(game(['France'], 'OLD22'), saved(49)).badges).toEqual([]))
   })
-  describe('close guesses, within 100, 50, 25, 10 and 1 miles', () => {
+  describe('close guesses, within 100, 25 and 1 miles', () => {
     const game = (kms, code = 'NEW22') => ({ code, rounds: kms.map((km) => round(1, km)), total: 1 })
     test('a guess counts for its range and every wider one', () =>
-      expect(gameBadges(game([1.6, 16, 40, 80, 160, 161]), none).close).toEqual({ mi1: 1, mi10: 2, mi25: 3, mi50: 4, mi100: 5 }))
+      expect(gameBadges(game([1.6, 16, 40, 80, 160, 161]), none).close).toEqual({ mi1: 1, mi25: 3, mi100: 5 }))
     test('no pin, or a timed-out round, adds nothing', () => {
       const rounds = [{ score: 0, timedOut: true }, { score: 0, timedOut: true, distanceKm: 1 }, { score: 0, distanceKm: null }]
       expect(gameBadges({ code: 'NEW22', rounds, total: 0 }, none).close).toEqual({})
@@ -128,13 +128,13 @@ describe('the badges with levels', () => {
     expect(countries.tiers.map((t) => [t.id, t.at])).toEqual([['countries-bronze', 25], ['countries-silver', 50], ['countries-gold', 100], ['countries-platinum', 212]])
   })
   afterEach(() => (units.value = 'miles'))
-  test('five for close guesses, the same levels each, named in your units', () => {
-    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 100 miles', 'Within 50 miles', 'Within 25 miles', 'Within 10 miles', 'Within 1 mile'])
+  test('three for close guesses, the same levels each, named in your units', () => {
+    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 100 miles', 'Within 25 miles', 'Within 1 mile'])
     for (const t of CLOSE_TRACKS) expect(t.tiers.map((x) => x.at)).toEqual([10, 50, 200, 500])
     expect(TRACKS.slice(2)).toEqual(CLOSE_TRACKS)
-    expect(trackLevel(CLOSE_TRACKS[0], { close: { A: { mi100: 9 }, B: { mi100: 2, mi50: 1 } } }).count).toBe(11)
+    expect(trackLevel(CLOSE_TRACKS[0], { close: { A: { mi100: 9 }, B: { mi100: 2, mi25: 1 } } }).count).toBe(11)
     units.value = 'km'
-    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 161 km', 'Within 80 km', 'Within 40 km', 'Within 16 km', 'Within 1.6 km'])
+    expect(CLOSE_TRACKS.map((t) => t.name)).toEqual(['Within 161 km', 'Within 40 km', 'Within 1.6 km'])
     expect(CLOSE_TRACKS[0].tiers[0].name).toBe('Within 161 km: Bronze')
   })
   test('where a player is: their count, their level and the next', () => {

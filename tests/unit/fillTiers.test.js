@@ -26,7 +26,7 @@ describe('counting challenges finished before the levels existed', () => {
   test('saves close guesses per challenge, and gives no badge without levels', async () => {
     const rounds = [0.1, 30, 900].map((distanceKm) => ({ ...BERLIN, distanceKm }))
     expect(await fillTiers({ challenges: { A: game([PARIS, PARIS, PARIS], rounds) }, players: {} }, lib)).toEqual({
-      'players/me/close/A/mi1': 1, 'players/me/close/A/mi10': 1, 'players/me/close/A/mi25': 2, 'players/me/close/A/mi50': 2, 'players/me/close/A/mi100': 2,
+      'players/me/close/A/mi1': 1, 'players/me/close/A/mi25': 2, 'players/me/close/A/mi100': 2,
     })
   })
   test('an unfinished game does not count, and no games is fine', async () => {

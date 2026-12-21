@@ -33,7 +33,7 @@ test.describe('finishing the daily', () => {
       streak: { count: 7, best: 7, lastDay: today },
       badges: { 'spot-on': expect.any(Number), 'streak-7': expect.any(Number) },
       countries: { France: true },
-      close: { [dailyCode(today)]: { mi1: 1, mi10: 1, mi25: 1, mi50: 1, mi100: 1 } },
+      close: { [dailyCode(today)]: { mi1: 1, mi25: 1, mi100: 1 } },
     })
     await toast(page).getByRole('button', { name: 'Close' }).click()
     await expect(toast(page)).toHaveCount(0)
@@ -121,7 +121,7 @@ test.describe('winning', () => {
 
 test.describe('the Badges page', () => {
   test.use({
-    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, right: { OLD22: 50, OLD23: 7 }, close: { OLD22: { mi100: 10, mi50: 6 }, OLD23: { mi100: 1 } }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z'), 'right-bronze': Date.parse('2026-12-19T12:00:00Z'), 'close-100-bronze': Date.parse('2026-12-18T12:00:00Z') } } } },
+    data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, countries: { France: true, Peru: true }, right: { OLD22: 50, OLD23: 7 }, close: { OLD22: { mi100: 10, mi25: 6 }, OLD23: { mi100: 1 } }, badges: { 'spot-on': Date.parse('2026-12-20T12:00:00Z'), 'right-bronze': Date.parse('2026-12-19T12:00:00Z'), 'close-100-bronze': Date.parse('2026-12-18T12:00:00Z') } } } },
   })
   test('opens from Playing as, with your streak and every badge, earned or not', async ({ page }) => {
     await page.goto('/')
@@ -132,9 +132,9 @@ test.describe('the Badges page', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
     await expect(page.getByRole('listitem')).toHaveCount(9)
     const close = page.getByRole('listitem').filter({ hasText: 'Close guesses' })
-    await expect(close.getByRole('progressbar')).toHaveCount(5)
+    await expect(close.getByRole('progressbar')).toHaveCount(3)
     await expect(close.getByRole('group', { name: 'Within 100 miles' })).toContainText(/Bronze.*11 of 50 to Silver.*Earned Dec 18/s)
-    await expect(close.getByRole('group', { name: 'Within 50 miles' })).toContainText('6 of 10 to Bronze')
+    await expect(close.getByRole('group', { name: 'Within 25 miles' })).toContainText('6 of 10 to Bronze')
     const right = page.getByRole('listitem').filter({ hasText: 'Right guesses' })
     await expect(right).toContainText(/Right guesses: Bronze.*57 of 200 to Silver.*Earned Dec 19/s)
     await expect(right.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '57')

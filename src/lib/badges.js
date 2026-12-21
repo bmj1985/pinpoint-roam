@@ -51,7 +51,7 @@ const closeTrack = (miles) => {
   const { tiers } = levels(track, [10, 50, 200, 500])
   return Object.assign(track, { tiers }) // not a copy, so the name follows the units
 }
-export const CLOSE_TRACKS = [100, 50, 25, 10, 1].map(closeTrack)
+export const CLOSE_TRACKS = [100, 25, 1].map(closeTrack)
 
 /** The badges with levels, each shown as one badge that moves up. */
 export const TRACKS = [

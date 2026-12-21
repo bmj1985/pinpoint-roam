@@ -70,8 +70,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const [n, uid] of [...new Set(paths.map((p) => p.split('/')[1]))].entries()) {
       const mine = (kind) => paths.filter((p) => p.startsWith(`players/${uid}/${kind}/`))
       const right = mine('right').reduce((sum, p) => sum + changes[p], 0)
-      const close = [100, 50, 25, 10, 1].map((m) => mine('close').filter((p) => p.endsWith(`/mi${m}`)).reduce((sum, p) => sum + changes[p], 0))
-      console.error(`Player ${n + 1}: adds ${right} right guesses, ${close.join('/')} within 100/50/25/10/1 miles, ${mine('countries').length} countries, ${mine('badges').map((p) => p.split('/')[3]).join(', ') || 'no levels'}`)
+      const close = [100, 25, 1].map((m) => mine('close').filter((p) => p.endsWith(`/mi${m}`)).reduce((sum, p) => sum + changes[p], 0))
+      console.error(`Player ${n + 1}: adds ${right} right guesses, ${close.join('/')} within 100/25/1 miles, ${mine('countries').length} countries, ${mine('badges').map((p) => p.split('/')[3]).join(', ') || 'no levels'}`)
     }
   } finally {
     await vite.close()

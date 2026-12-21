@@ -91,7 +91,7 @@ test.describe('badges and streak', () => {
     const mine = box(page, 'Badges and streak')
     await expect(mine).toContainText('🔥 3 days in a row · best 5')
     await expect(mine).toContainText('1 of 212 countries guessed right')
-    await expect(mine).toContainText('2 of 13 badges')
+    await expect(mine).toContainText('2 of 11 badges')
     await expect(mine.getByRole('img', { name: 'Right guesses: Silver' })).toBeVisible()
     await expect(mine.getByRole('img')).toHaveCount(2)
     await expect(mine.getByRole('img', { name: 'Spot on' })).toBeVisible()

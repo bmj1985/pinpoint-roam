@@ -46,11 +46,6 @@ const action = computed(() => (mine.value?.finishedAt ? 'See scores' : mine.valu
 const player = usePlayerStore()
 const streak = computed(() => streakNow(player.saved.streak, today.value))
 const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
-/** Started before midnight and not finished: there's time until the day is over everywhere. */
-const unfinished = computed(() => {
-  const mine = yesterdays.value?.results?.[ch.uid]
-  return Boolean(mine) && !hasFinished(mine, DAILY_SETTINGS.rounds) && yesterdays.value.closesAt > now.value
-})
 /** Your midnight, or the board's own closing time if that's sooner (as for days before each had their own midnight). */
 const closes = computed(() => Math.min(nextMidnight(now.value), todays.value?.closesAt ?? Infinity))
 </script>
@@ -68,8 +63,8 @@ const closes = computed(() => Math.min(nextMidnight(now.value), todays.value?.cl
     </div>
     <div :class="[ui.row, 'flex-wrap']">
       <button :class="ui.btnPrimary" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
-      <button v-if="yesterdayPlayed || unfinished" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(dailyCode(previousDay(today)))">
-        {{ unfinished ? "Finish yesterday's" : "Yesterday's results" }}
+      <button v-if="yesterdayPlayed" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(dailyCode(previousDay(today)))">
+        Yesterday's results
       </button>
     </div>
   </fieldset>

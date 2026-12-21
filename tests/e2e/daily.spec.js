@@ -154,17 +154,31 @@ test.describe("each player's own midnight", () => {
 
   test.describe('started before midnight', () => {
     test.use({ data: { challenges: { ...daily(EVE, { ...board, me: started }), ...daily(DAY) } } })
-    test('it can still be finished until the board closes', async ({ page }) => {
+    test('it is over, though the board stays open', async ({ page }) => {
       await at(page, `${DAY}T08:00:00Z`)
-      await button(page, "Finish yesterday's").click()
-      await expect(page).toHaveURL(`/c/${dailyCode(EVE)}`)
-      await expect(page.getByRole('button', { name: 'Next round' })).toBeVisible()
-    })
-    test('but not after', async ({ page }) => {
-      await at(page, `${DAY}T12:00:01Z`)
-      await expect(button(page, "Finish yesterday's")).toHaveCount(0)
+      await expect(card(page).getByRole('button', { name: /Finish/ })).toHaveCount(0)
       await button(page, "Yesterday's results").click()
-      await expect(page.getByText('Final standings')).toBeVisible()
+      await expect(page.getByText(/Final in (4h 0m|3h 59m)/)).toBeVisible()
+      await expect(page.getByText("You hadn't finished by midnight, so this one doesn't count.")).toBeVisible()
+      await expect(page.getByText(/still playing/i)).toHaveCount(0) // that was only you
+      await expect(page.getByRole('button', { name: /Next round|Carry on|Start/ })).toHaveCount(0)
+    })
+    test('midnight ends it even in the middle of a round', async ({ page }) => {
+      await at(page, `${DAY}T06:59:50Z`)
+      await button(page, 'Carry on').click()
+      await page.getByRole('button', { name: 'Next round' }).click()
+      await expect(page.getByText('Round 2 / 5')).toBeVisible()
+      await expect(page.getByText("You hadn't finished by midnight, so this one doesn't count.")).toBeVisible({ timeout: 15_000 })
+      expect((await database(page)).data.challenges[dailyCode(EVE)].results.me.rounds).toHaveLength(1)
+    })
+  })
+  test.describe('every round played, but the leaderboard not opened yet', () => {
+    test.use({ data: { challenges: { ...daily(EVE, { me: { ...finished('Test Player'), finishedAt: undefined } }), ...daily(DAY) } } })
+    test('it counts', async ({ page }) => {
+      await at(page, `${DAY}T08:00:00Z`)
+      await button(page, "Yesterday's results").click()
+      await expect(page.getByRole('row', { name: /Test P/ })).toContainText('23,500')
+      await expect(page.getByText(/hadn't finished/)).toHaveCount(0)
     })
   })
 

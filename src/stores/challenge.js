@@ -76,11 +76,13 @@ export const useChallengeStore = defineStore('challenge', () => {
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
-  /** Whether this is the daily of a day that's over here, though its board stays open until it's over everywhere. */
+  /**
+   * Whether this is the daily of a day that's over here, though its board stays open until it's over everywhere.
+   * Midnight is a hard stop: from then on it can't be started, carried on or finished.
+   */
   const dayOver = computed(() => isDaily.value && challenge.value?.daily < dayIn(now.value))
-  /** The last moment to start it: for a daily, your own midnight. */
-  const startBy = computed(() =>
-    isDaily.value && !myResult.value ? Math.min(nextMidnight(now.value), closesAt.value) : closesAt.value)
+  /** When your own time to play it is up: for a daily, your midnight. */
+  const playBy = computed(() => (isDaily.value ? Math.min(nextMidnight(now.value), closesAt.value) : closesAt.value))
   const myResult = computed(() => challenge.value?.results?.[uid.value] ?? null)
   const myRounds = computed(() => asList(myResult.value?.rounds))
   const finished = computed(() => Boolean(myResult.value?.finishedAt))
@@ -92,8 +94,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Which screen to show: created | intro | playing | round-result | standings. */
   const view = computed(() => {
     if (!challenge.value) return null
-    if (finished.value || closed.value) return 'standings'
-    if (dayOver.value && !myResult.value) return 'standings' // too late to start
+    if (finished.value || closed.value || dayOver.value) return 'standings'
     if (justCreated.value && !myResult.value) return 'created'
     if (!myResult.value) return 'intro'
     if (myResult.value.roundStartedAt) return 'playing'
@@ -116,7 +117,9 @@ export const useChallengeStore = defineStore('challenge', () => {
         .map(({ done, ...r }, i) => ({ ...r, color: PLAYER_COLORS[i % PLAYER_COLORS.length] })),
     ),
   )
-  const stillPlaying = computed(() => allResults.value.filter((r) => !r.done))
+  const stillPlaying = computed(() => allResults.value.filter((r) => !r.done && !(dayOver.value && r.id === uid.value)))
+  /** Whether your midnight came before you had finished this daily. */
+  const cutOff = computed(() => dayOver.value && allResults.value.some((r) => r.id === uid.value && !r.done))
   /** Everyone who has started, in the order they started: who's playing, without scores. */
   const players = computed(() =>
     [...allResults.value]
@@ -424,7 +427,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, isDaily, settings, locations, closesAt, closed, dayOver, startBy, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

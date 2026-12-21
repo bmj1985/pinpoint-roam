@@ -230,6 +230,8 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         </template>
       </p>
 
+      <p v-if="ch.cutOff" :class="[ui.small, ui.para]">You hadn't finished by midnight, so this one doesn't count.</p>
+
       <RoundTabs v-if="ch.standings.length" v-model="shownRound" :rounds="ch.locations.length" class="mt-1" />
 
       <table v-if="ch.standings.length" :class="ui.table">

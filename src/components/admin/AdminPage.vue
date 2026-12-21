@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { get, ref as dbRef } from 'firebase/database'
 import { authReady, currentUser, firebaseConfigured, getDb, signInWithGoogle, signOutUser } from '../../lib/firebase'
 import { worthALook } from '../../lib/cheatFlags'
-import { googleLoads, summarise } from '../../lib/adminStats'
+import { evenPace, googleLoads, summarise } from '../../lib/adminStats'
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
@@ -369,7 +369,7 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       </div>
       <div class="grid gap-5 sm:grid-cols-2">
         <LimitMeter label="Loads today (Google's limit)" :value="google.today.total" :split="google.today" :limit="google.limit" />
-        <LimitMeter label="Loads this month (our target)" :value="google.month.total" :split="google.month" :limit="MONTH_LIMIT" />
+        <LimitMeter label="Loads this month (our target)" :value="google.month.total" :split="google.month" :limit="MONTH_LIMIT" :pace="evenPace(MONTH_LIMIT, updated)" />
       </div>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <ColumnChart :title="`Map loads per ${stats.unit}`" :buckets="stats.buckets" :series="[{ key: 'maps', name: 'Map loads', color: SINGLE }]" />

@@ -4,6 +4,8 @@ import './style.css'
 import App from './App.vue'
 import { count } from './lib/usage'
 import { loadFirebase } from './lib/firebase'
+import { route } from './lib/route'
+import { scriptIn, watchForNewVersion } from './lib/newVersion'
 
 const start = (Root) => createApp(Root).use(createPinia()).mount('#app')
 /** Runs `fn` once the page has been drawn (or straight away in a tab that isn't showing). */
@@ -20,4 +22,8 @@ if (/^\/admin\/?$/.test(window.location.pathname)) {
   start(App)
   count({ visits: 1 })
   oncePainted(fetchFirebase)
+  watchForNewVersion({ running: scriptIn(document.head.innerHTML), route })
 }
+
+// Not on the dev server, where it would stay behind for whatever runs on that address next.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(() => {})

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 /** The built game, real code throughout. Anything it asks of the outside world is blocked. */
+// The service worker has its own tests, in installApp.spec.js.
+test.use({ serviceWorkers: 'block' })
 test.beforeEach(async ({ page, baseURL }) => {
   await page.route((url) => url.origin !== baseURL, (route) => route.abort())
 })

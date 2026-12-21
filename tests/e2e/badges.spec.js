@@ -85,7 +85,7 @@ test.describe('the Badges page', () => {
     await page.getByRole('link', { name: 'Badges' }).click()
     await expect(page).toHaveURL('/badges')
     await expect(page.getByText('🔥 3 days in a row · best 5')).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText('Earned Dec 20')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText(/Guess within 650 feet.*Earned Dec 20/s)
     await expect(page.getByRole('listitem').filter({ hasText: 'Perfect game' })).toContainText('Score 25,000 in a 5-round challenge')
     await expect(page.getByRole('listitem')).toHaveCount(11)
     await expect(page.getByText('2 of 212 countries played')).toBeVisible()

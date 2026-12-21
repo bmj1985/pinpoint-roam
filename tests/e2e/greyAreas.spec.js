@@ -48,7 +48,7 @@ test.describe('grey countries are out of play', () => {
     await clickMap(page, CHAD)
     await expect(page.getByRole('status')).toHaveText("Chad isn't in play this game")
     await button(page, 'Guess').click()
-    await expect(page.getByText('0 m away')).toBeVisible()
+    await expect(page.getByText('0 ft away')).toBeVisible()
   })
 
   test('the map has a legend for the grey', async ({ page }) => {

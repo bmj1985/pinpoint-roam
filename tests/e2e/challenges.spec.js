@@ -492,10 +492,10 @@ test.describe('the leaderboard on a phone', () => {
       await page.getByRole('tab', { name: 'R1', exact: true }).click()
       await expect(page.getByRole('row')).toHaveCount(4)
       expect(await layout(page)).toEqual([
-        { text: '214 m', sameLine: true, lines: 1 },
-        { text: '1,020 km', sameLine: true, lines: 1 },
-        { text: '5,020 km', sameLine: true, lines: 1 },
-        { text: '15,324 km', sameLine: true, lines: 1 },
+        { text: '702 ft', sameLine: true, lines: 1 },
+        { text: '634 mi', sameLine: true, lines: 1 },
+        { text: '3,119 mi', sameLine: true, lines: 1 },
+        { text: '9,522 mi', sameLine: true, lines: 1 },
       ])
       // Short names show whole; a long one shortens but keeps a few letters.
       const shown = await page.getByRole('row').locator('.truncate').evaluateAll((els) => els.map((e) => e.clientWidth >= e.scrollWidth))

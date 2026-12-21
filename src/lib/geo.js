@@ -140,8 +140,15 @@ export async function judgeGuess(guess, answer, settings, seconds) {
   return { distanceKm, ...scoreGuess(distanceKm, settings, seconds, { ...places, latitudeOff: Math.abs(guess.lat - answer.lat) }) }
 }
 
+/** Distances are worked out, scored and saved in kilometres, and only shown in miles. */
+export const KM_PER_MILE = 1.609344
+const FEET_PER_MILE = 5280
+
+/** A distance as players see it: feet up to 1,000, then miles. */
 export function formatDistance(km) {
-  if (km < 1) return `${Math.round(km * 1000)} m`
-  if (km < 100) return `${km.toFixed(1)} km`
-  return `${Math.round(km).toLocaleString()} km`
+  const miles = km / KM_PER_MILE
+  const feet = Math.round(miles * FEET_PER_MILE)
+  if (feet <= 1000) return `${feet.toLocaleString()} ft`
+  if (miles < 99.95) return `${miles.toFixed(1)} mi`
+  return `${Math.round(miles).toLocaleString()} mi`
 }

@@ -10,7 +10,7 @@ test.describe('No move', () => {
     await expect(page.getByTitle('Return to start')).toHaveCount(0)
     for (const round of [1, 2, 3]) {
       await guess(page, await answer(page))
-      await expect(page.getByText('0 m away')).toBeVisible()
+      await expect(page.getByText('0 ft away')).toBeVisible()
       await expect(page.getByText(`5,000 points · total ${(round * 5000).toLocaleString()}`)).toBeVisible()
       await page.getByRole('button', { name: /Next round|See summary/ }).click()
     }
@@ -132,5 +132,6 @@ test('during a game, "How scoring works" explains just that game', async ({ page
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Speed counts' })).toHaveCount(0)
   await expect(dialog.getByText('= Distance', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('300 miles away')).toBeVisible()
   await expect(dialog.getByText(/Penalties|Wrong country|Latitude/)).toHaveCount(0)
 })

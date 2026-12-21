@@ -125,6 +125,19 @@ class StreetViewPanorama extends Listens {
   setPano(pano) {
     this.element.dataset.pano = pano
     this.fire('position_changed')
+    // Google hears which photos are next door a moment after moving. Until then it still gives the last spot's.
+    setTimeout(() => {
+      this.links = this.neighbours()
+      this.fire('links_changed')
+    }, loads.linksTake ?? 0)
+  }
+  links = []
+  getLinks() { return this.links }
+  /** A road running north to south. A test can set testMaps.links to a function from [lat, lng] to other links. */
+  neighbours() {
+    const [lat, lng] = this.getPano().split(',').map(Number)
+    if (loads.links) return loads.links([lat, lng])
+    return [{ heading: 0, pano: `${lat + 1},${lng}` }, { heading: 180, pano: `${lat - 1},${lng}` }]
   }
   getPano() { return this.element.dataset.pano }
   // Test places are named by where they are, "40,-83"; real ids (famous places) put it nowhere in particular.

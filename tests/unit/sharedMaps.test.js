@@ -100,7 +100,6 @@ describe('one Street View viewer for the whole visit', () => {
     const { panorama } = await shared.takePanorama(box(), { start })
     panorama.setPano('41,-83')
     expect(panorama.getPano()).toBe('41,-83')
-    expect(press('ArrowUp')).toBe(false)
   })
   describe("Google's links", () => {
     const LOGO = 'https://maps.google.com/maps/@40,-83,0a,112.6y,267.15h,90t/data=!3m4!1e1!3m2!1sABC!2e0?source=apiv3'

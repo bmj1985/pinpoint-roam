@@ -29,6 +29,8 @@ npm run dev                  # opens http://localhost:5173
 
 Street View is shown with road labels and the address box turned off so the answer isn't given away. Google's logo and "Report a problem" link to the exact spot, and its terms don't allow hiding them, so during a round they stay visible but do nothing when clicked (`stopSpotLinks` in `src/lib/sharedPanorama.js`). The Terms link works. It can't stop someone reading the address from the browser's developer tools.
 
+The game walks with the arrow keys (and W and S) itself, in `src/lib/stepKeys.js`: each tap goes straight to the next photo, where Google would drop taps made while it glides, and the keys work after a click on any of the game's buttons. On the guess map they still move the map. Turning is Google's.
+
 ## Google Cloud setup
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and attach a billing account (Google requires one even for free-tier usage).

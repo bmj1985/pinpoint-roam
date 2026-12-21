@@ -1,5 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { haversineKm } from './geo'
+import { stepWithKeys } from './stepKeys'
 import { count } from './usage'
 
 /**
@@ -60,6 +61,7 @@ function create(StreetViewPanorama, options) {
   panoramaLoads.count++
   count({ viewers: 1 })
   panorama = new StreetViewPanorama(element, options)
+  stepWithKeys(panorama, element, () => current)
   panorama.addListener('position_changed', () => {
     const at = panorama.getPosition()
     if (!current || !at) return

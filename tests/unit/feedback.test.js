@@ -115,6 +115,7 @@ describe('the database rules', () => {
     expect(run(done['.write'], { value: NOW, admin: true })).toBe(true)
     // Nor can a player send one that's done already.
     expect(run(done['.validate'], { value: NOW })).toBe(false)
-    expect(run(done['.validate'], { value: NOW, admin: true })).toBe(true)
+    expect(run(done['.validate'], { value: NOW, admin: true, parent: bug })).toBe(true)
+    expect(run(done['.validate'], { value: NOW, admin: true, parent: { done: NOW } })).toBe(false) // its sender deleted it
   })
 })

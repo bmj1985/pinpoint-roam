@@ -165,6 +165,37 @@ describe('your daily and streak', () => {
   })
 })
 
+describe('bug reports and feature requests', () => {
+  const report = (change) => ({ kind: 'bug', text: 'It broke', name: 'me', at: NOW, browser: 'Chrome', size: '800x600', ...change })
+  const boss = { uid: 'boss' }
+  test('are sent once each, and read by their sender and the owner only', async () => {
+    expect(await update('feedback/me/r1', report())).toBe(true)
+    expect(await update('feedback/me/r1', report({ text: 'Changed' }))).toBe(false)
+    expect(await reads('feedback/me')).toBe(true)
+    expect(await reads('feedback/me', { uid: 'luke' })).toBe(false)
+    expect(await reads('feedback')).toBe(false)
+    expect(await reads('feedback', boss)).toBe(true)
+  })
+  test.each([
+    ['too long', { text: 'x'.repeat(2001) }], ['empty', { text: '' }], ['under another name', { name: 'luke' }], ['of another kind', { kind: 'x' }],
+    ['already done', { done: NOW }], ['with anything extra', { extra: 'x' }],
+  ])('are refused %s', async (_, change) => expect(await update('feedback/me/r1', report(change))).toBe(false))
+  test('stop at 99, and need a Google sign-in as yourself', async () => {
+    expect(await update('feedback/me/r100', report())).toBe(false)
+    expect(await update('feedback/luke/r1', report())).toBe(false)
+    expect(await update('feedback/me/r1', report(), {})).toBe(false)
+    expect(await update('feedback/me/r1', report(), { uid: 'me', claims: { provider: 'anonymous' } })).toBe(false)
+  })
+  test('only the owner marks one done, and never one its sender has deleted', async () => {
+    await update('feedback/me/r1', report())
+    expect(await update('feedback/me/r1', { done: NOW })).toBe(false)
+    expect(await update('feedback/me/r1', { done: NOW }, boss)).toBe(true)
+    expect(await update('feedback/me/r1', { done: null }, boss)).toBe(true)
+    expect(await set('feedback/me', null)).toBe(true)
+    expect(await update('feedback/me/r1', { done: NOW }, boss)).toBe(false)
+  })
+})
+
 describe('private parts', () => {
   test.each(['', 'admins', 'admins/me', 'challenges', 'checks', 'pageViews', 'singlePlayer', 'soloResults', 'stats', 'players/luke', 'myChallenges/luke'])(
     '"%s" is closed to other players', async (path) => {

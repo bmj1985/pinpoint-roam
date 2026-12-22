@@ -49,7 +49,7 @@ describe('after finishing a challenge', () => {
       visit('flo', day, [...finish, ['/', board, { card: true }]]),
       visit('ed', day, [...finish, ['/', 'entry']]), // closed it, and came back later
     ), 7, NOW)
-    expect(next(stats, 'Challenges they were invited to')).toEqual({ Home: 1, 'Home via daily card': 1, 'Single player': 1, 'Another page': 1, 'Closed the game': 2 })
+    expect(next(stats, 'Challenges someone else created')).toEqual({ Home: 1, 'Home via daily card': 1, 'Single player': 1, 'Another page': 1, 'Closed the game': 2 })
     expect(stats.after).toHaveLength(1)
   })
   test('challenges they created and dailies are counted on their own', () => {
@@ -70,7 +70,7 @@ describe('after finishing a challenge', () => {
       visit('bo', '2026-12-20', [['/single', '/']], late + 1000),
       visit('ana', '2026-12-21', [['/', board]], late + 90_000),
     ), 7, NOW)
-    expect(next(stats, 'Challenges they were invited to')).toMatchObject({ Home: 1, 'Single player': 0 })
+    expect(next(stats, 'Challenges someone else created')).toMatchObject({ Home: 1, 'Single player': 0 })
   })
   test('pages opened in another tab meanwhile are not what came next', () => {
     const at = Date.parse(`${day}T19:00:00Z`)
@@ -78,7 +78,7 @@ describe('after finishing a challenge', () => {
       visit('ana', day, [[board, '/c/:code/play', invited], ['/', board]], at),
       visit('ana', day, [['/badges', '/']], at + 1000),
     ), 7, NOW)
-    expect(next(stats, 'Challenges they were invited to')).toMatchObject({ Home: 1, 'Another page': 0 })
+    expect(next(stats, 'Challenges someone else created')).toMatchObject({ Home: 1, 'Another page': 0 })
   })
   test('one from before the span is left out', () => {
     const old = saved(visit('ana', new Date(NOW - 7 * DAY).toISOString().slice(0, 10), finish))

@@ -57,7 +57,7 @@ function outcome({ winners, finished, myPlace }) {
             <li v-for="c in past.rows" :key="c.code">
               <button class="flex w-full items-center justify-between gap-3 py-2 text-left" :disabled="!!ch.busy" @click="ch.open(c.code)">
                 <span class="min-w-0" :class="ui.small">
-                  <span class="block text-[1rem] font-bold wrap-anywhere">{{ c.name || c.about }}</span>
+                  <span class="block text-[1rem] font-bold wrap-anywhere">{{ c.name || c.about }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></span>
                   <span class="block">{{ outcome(c) }}</span>
                   <!-- Every daily has the same settings, and its day in its name. -->
                   <span v-if="!c.daily" :class="[ui.muted, 'block']"><template v-if="c.name">{{ c.about }} · </template>closed {{ date.format(c.closesAt) }}</span>

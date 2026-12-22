@@ -73,6 +73,8 @@ describe('database rules', () => {
       createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
     test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test('takes 5 minutes a round too, from a copy of the game opened before it went down to 3', () =>
+      expect(accepts(dailyCode('2026-12-21'), daily({ settings: { ...DAILY_SETTINGS, timeLimit: 300 } }))).toBe(true))
     test('open from the first place its day starts until the last where it ends', () => {
       const day = '2026-12-21'
       const at = (time) => accepts(dailyCode(day), daily({ closesAt: boardCloses(day) - Date.parse(time) + NOW }))
@@ -84,6 +86,8 @@ describe('database rules', () => {
       ['No move', daily({ settings: { ...DAILY_SETTINGS, movement: 'none' } })],
       ['3 rounds', daily({ settings: { ...DAILY_SETTINGS, rounds: 3 } })],
       ['a longer limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 600 } })],
+      ['a time between the two', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 240 } })],
+      ['no limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 0 } })],
       ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
       ['open for days', daily({ closesAt: NOW + 52 * HOUR })],
       ['no day', daily({ daily: undefined })],
@@ -208,6 +212,39 @@ describe('database rules', () => {
     test('a player can take one off their own list', () => {
       expect(run(mine.$code['.write'], { data: 5 })).toBe(true)
       expect(run(mine.$code['.write'], { data: 5, uid: 'luke' })).toBe(false)
+    })
+    test('anyone signed in can read the list for everyone, and only its challenges’ creators add to it', () => {
+      const all = rules.listedChallenges
+      expect(run(all['.read'], { uid: 'luke' })).toBe(true)
+      expect(run(all['.read'], { uid: null })).toBeFalsy()
+      expect(run(all['.read'], { provider: 'anonymous' })).toBe(false)
+      expect(all['.indexOn']).toBe('.value')
+      expect(all['.write']).toBeUndefined()
+      const challenge = { createdBy: 'me', closesAt: 5, listed: true }
+      const add = (c, { value = 5, ...as } = {}) => {
+        const saved = { challenges: { ABCDE: c } }
+        return Boolean(run(all.$code['.write'], { saved, value, ...as }) && run(all.$code['.validate'], { saved, value, ...as }))
+      }
+      expect(add(challenge)).toBe(true)
+      expect(add(challenge, { uid: 'luke' })).toBe(false)
+      expect(add(challenge, { uid: null })).toBe(false)
+      expect(add(challenge, { value: 6 })).toBe(false)
+      expect(add({ ...challenge, listed: undefined })).toBe(false) // link-only ones, and all from before the switch
+      expect(add(undefined)).toBe(false)
+    })
+    test('one leaves the list for everyone only once the challenge is gone', () => {
+      const rule = rules.listedChallenges.$code['.write']
+      const challenge = { createdBy: 'me', closesAt: 5, listed: true }
+      expect(run(rule, { data: 5 })).toBe(true)
+      expect(run(rule, { data: 5, saved: { challenges: { ABCDE: challenge } }, uid: 'luke' })).toBe(false)
+      expect(run(rule, { data: 5, uid: null })).toBeFalsy()
+    })
+    test('a challenge is listed or not from the start, and never a daily', () => {
+      const rule = rules.challenges.$code.listed['.validate']
+      expect(run(rule, { value: true })).toBe(true)
+      expect(run(rule, { value: false })).toBe(false)
+      expect(run(rule, { value: 'yes' })).toBe(false)
+      expect(run(rule, { value: true, $code: '9AAAB' })).toBe(false)
     })
     test('what a player hides is theirs alone, and only challenges they created', () => {
       const hidden = rules.hiddenChallenges.$uid

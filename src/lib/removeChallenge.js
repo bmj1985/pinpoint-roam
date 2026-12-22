@@ -37,7 +37,8 @@ export async function deleteChallenge(code) {
     }
   }
   forgetListing(uid, code)
-  // The lists skip one that's gone, so this failing does no harm.
+  // The lists skip one that's gone, so these failing does no harm.
+  if (c?.listed) await database.set(at(`listedChallenges/${code}`), null).catch(() => {})
   await database.set(at(`myChallenges/${uid}/${code}`), null).catch(() => {})
   return true
 }

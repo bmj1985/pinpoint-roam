@@ -51,7 +51,8 @@ export const push = () => ({ key: `push${Date.now()}${pushed++}` })
 export const orderByKey = () => null
 export const startAt = (first) => ({ first })
 export const endAt = (last) => ({ last })
-export const query = (path, _, range) => ({ path, ...range })
+export const orderByValue = () => 'value'
+export const query = (path, order, range) => ({ path, order, ...range })
 export async function get(asked) {
   await pause()
   const { path, first = '', last = '~' } = typeof asked === 'string' ? { path: asked } : asked
@@ -60,13 +61,17 @@ export async function get(asked) {
   return snapshot(typeof asked === 'object' && value ? Object.fromEntries(Object.entries(value).filter(([key]) => key >= first && key <= last)) : value)
 }
 export function onValue(path, fn, refused = () => {}) {
+  // A query by value, as the list for everyone makes: its entries from a value on.
+  const from = path.order === 'value' ? path.first : null
+  path = path.path ?? path
+  const pick = (value) => (from === null || !value ? value : Object.fromEntries(Object.entries(value).filter(([, v]) => v >= from)))
   const send = () => {
     try {
       checkAllowed(path)
     } catch (e) {
       return refused(e)
     }
-    fn(snapshot(at(path)))
+    fn(snapshot(pick(at(path))))
   }
   listeners.add(send)
   setTimeout(() => listeners.has(send) && send(), 20)

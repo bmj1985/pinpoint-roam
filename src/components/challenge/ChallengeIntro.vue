@@ -26,7 +26,10 @@ const finishedCount = computed(() => ch.standings.length)
       <template v-if="ch.view === 'created'">
         <h1 :class="ui.title">Challenge ready!</h1>
         <p v-if="ch.name" class="text-center text-[1.3rem] font-bold wrap-anywhere">{{ ch.name }}</p>
-        <p :class="[ui.muted, ui.para]">Send this code or link to the family. It closes in {{ closesIn }}.</p>
+        <p :class="[ui.muted, ui.para]">
+          <template v-if="ch.listed">It's listed for everyone on the Challenge tab. </template>
+          Send this code or link to the family. It closes in {{ closesIn }}.
+        </p>
         <ShareBox />
         <button :class="ui.btnPrimary" @click="ch.dismissCreated()">Play it myself</button>
         <button :class="ui.btn" @click="ch.close()">{{ leaveLabel }}</button>
@@ -34,6 +37,7 @@ const finishedCount = computed(() => ch.standings.length)
 
       <template v-else>
         <h1 :class="[ui.title, ch.name && 'mt-3 wrap-anywhere']">{{ ch.name || 'Challenge' }}</h1>
+        <p v-if="ch.creator" :class="[ui.muted, '-mt-2 text-center']">{{ ch.creator }}</p>
         <p :class="[ui.muted, ui.para]">
           {{ describeSettings(ch.settings) }}
         </p>

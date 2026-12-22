@@ -41,6 +41,11 @@ describe('deleting', () => {
     expect(Object.keys(data().challenges)).toEqual(['OTHER'])
     expect(data().myChallenges.me).toEqual({ OTHER: 5 })
   })
+  test('takes it off the list for everyone too', async () => {
+    save({ challenges: { ABCDE: mine(undefined, { listed: true }) }, myChallenges: { me: { ABCDE: 5 } }, listedChallenges: { ABCDE: 5, OTHER: 5 } })
+    expect(await deleteChallenge('ABCDE')).toBe(true)
+    expect(data().listedChallenges).toEqual({ OTHER: 5 })
+  })
   test('leaves everything alone if someone else has started since', async () => {
     saved({ me, luke })
     expect(await deleteChallenge('ABCDE')).toBe(false)

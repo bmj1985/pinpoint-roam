@@ -32,6 +32,7 @@ const ch = useChallengeStore();
 const form = reactive({
   code: ch.pendingCode,
   name: "",
+  listed: false,
   region: "world",
   movement: MOVE,
   rounds: 5,
@@ -86,6 +87,7 @@ async function toggleForm() {
 function create() {
   ch.create({
     name: form.name,
+    listed: form.listed,
     region: form.region,
     movement: form.movement,
     rounds: settings.value.rounds,
@@ -118,6 +120,11 @@ function create() {
     <DailyCard :key="`daily-${currentUser.uid}`" />
     <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-[auto_1fr]">
       <OpenChallenges :key="currentUser.uid" class="lg:col-span-full" />
+      <OpenChallenges
+        :key="`everyone-${currentUser.uid}`"
+        everyone
+        class="lg:col-span-full"
+      />
       <button :class="[ui.btn, 'lg:order-1']" @click="push(PAST)">Past challenges</button>
 
       <fieldset :class="[ui.box, 'lg:col-span-full']">
@@ -232,13 +239,27 @@ function create() {
         class="sm:col-span-2"
       />
       <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
+      <label
+        class="flex items-center gap-1.5 font-semibold sm:col-span-2 lg:col-span-4"
+      >
+        <input
+          v-model="form.listed"
+          type="checkbox"
+          class="size-4 accent-brand"
+        />
+        List it for everyone
+      </label>
       <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
         Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
         every round.
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:col-span-4']">
         {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
-        Only people you send the link or code to can join.
+        {{
+          form.listed
+            ? "Anyone signed in can find and join it on the Challenge tab."
+            : "Only people you send the link or code to can join."
+        }}
       </p>
       <button
         :class="[ui.btnPrimary, 'sm:col-span-2 lg:col-span-4']"

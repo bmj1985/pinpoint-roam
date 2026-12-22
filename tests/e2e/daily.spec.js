@@ -16,7 +16,7 @@ const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 23500, r
 
 test('the first to open today\'s daily finds its places and saves them under the day\'s code', async ({ page }) => {
   await page.goto('/')
-  await expect(card(page)).toContainText('World · Move around · 5 rounds · 5 min per round')
+  await expect(card(page)).toContainText('World · Move around · 5 rounds · 3 min per round')
   await card(page).getByRole('button', { name: "Play today's daily" }).click()
   const code = dailyCode(today)
   await expect(page).toHaveURL(`/c/${code}`)
@@ -53,6 +53,30 @@ test.describe('once someone has opened it', () => {
     await card(page).getByRole('button', { name: "Yesterday's results" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday)}`)
     await expect(page.getByText('Final standings')).toBeVisible()
+  })
+})
+
+test.describe('one made when rounds were 5 minutes', () => {
+  const made = daily(today, { luke: finished('Luke Smith') })
+  made[dailyCode(today)].settings.timeLimit = 300
+  test.use({ data: { challenges: made } })
+  test('keeps them for everyone that day, and the card says so', async ({ page }) => {
+    await page.goto('/')
+    await expect(card(page)).toContainText('5 rounds · 5 min per round')
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await expect(page.getByText(/⏱ (5:00|4:5\d)/)).toBeVisible()
+    expect((await database(page)).data.challenges[dailyCode(today)].settings.timeLimit).toBe(300)
+  })
+})
+
+test.describe('a new one', () => {
+  test.use({ data: { challenges: daily(today) } })
+  test('gives 3 minutes a round', async ({ page }) => {
+    await page.goto('/')
+    await card(page).getByRole('button', { name: "Play today's daily" }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await expect(page.getByText(/⏱ (3:00|2:5\d)/)).toBeVisible()
   })
 })
 

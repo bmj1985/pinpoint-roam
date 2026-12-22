@@ -55,7 +55,7 @@ follow(route.value)
 onBackOrForward(follow)
 watchPages(() => ({
   path: pageName(route.value, game, challenge),
-  // Someone else's challenge opens only from its link or code.
+  // Someone else's challenge, from its link or code or the list for everyone.
   invited: route.value.page === 'challenge' && !challenge.isDaily && challenge.challenge?.createdBy !== challenge.uid,
   card: route.value.page === 'challenges' && isPointing(),
 }))

@@ -23,7 +23,7 @@ const nextOf = (view) => {
 }
 
 const KINDS = [
-  ['Challenges they were invited to', (v) => v.path === '/c/:code/leaderboard' && v.invited],
+  ['Challenges someone else created', (v) => v.path === '/c/:code/leaderboard' && v.invited],
   ['Challenges they created', (v) => v.path === '/c/:code/leaderboard' && !v.invited],
   ["Today's daily", (v) => v.path === '/daily/leaderboard'],
 ]

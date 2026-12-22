@@ -262,6 +262,27 @@ describe('creating', () => {
     expect(database().challenges.AAAAA.name).toBe('Friday Night')
     random.mockRestore()
   })
+  test('link-only unless its creator lists it for everyone', async () => {
+    await ch.create(options)
+    expect(created()).not.toHaveProperty('listed')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(database().listedChallenges).toBeUndefined()
+  })
+  test('one listed for everyone says so, and goes on the list everyone can read', async () => {
+    await ch.create({ ...options, listed: true })
+    expect(created().listed).toBe(true)
+    await vi.waitFor(() => expect(database().listedChallenges).toEqual({ [ch.code]: ch.closesAt }))
+  })
+  test("one whose listing didn't get through is listed when its creator opens it again, and by nobody else", async () => {
+    store({ listed: true })
+    await ch.open('GAME2') // ana's
+    await new Promise((r) => setTimeout(r, 50))
+    expect(database().listedChallenges).toBeUndefined()
+    ch.unload()
+    store({ listed: true, createdBy: 'me' })
+    await ch.open('GAME2')
+    await vi.waitFor(() => expect(database().listedChallenges).toEqual({ GAME2: ch.closesAt }))
+  })
   test("says so when places can't be found", async () => {
     findRandomPanorama.mockRejectedValue(new Error('No luck'))
     await ch.create(options)

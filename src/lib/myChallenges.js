@@ -30,11 +30,12 @@ function setWaiting(uid, codes) {
 
 /**
  * Notes a challenge on the player's own list (myChallenges/UID, as code and
- * closing time), which only they can read. Challenges can't be listed any
- * other way: whoever isn't on one needs its link or code. The daily is open to
- * everyone and its code follows from the date, so it's never listed. The game
- * carries on meanwhile: if this fails, it's tried again a few times, then
- * reported in `unlisted`, and tried once more the next time the game opens.
+ * closing time), which only they can read. Unless its creator listed a
+ * challenge for everyone (below), whoever isn't on one needs its link or code.
+ * The daily is open to everyone and its code follows from the date, so it's
+ * never listed. The game carries on meanwhile: if this fails, it's tried again
+ * a few times, then reported in `unlisted`, and tried once more the next time
+ * the game opens.
  */
 export function listChallenge(uid, code, closesAt) {
   if (!uid || !closesAt || isDailyCode(code)) return
@@ -74,4 +75,13 @@ async function save(uid, code, closesAt) {
   if (!saving.delete(id)) return
   if (gone) forgetListing(uid, code)
   else unlisted.value = { ...unlisted.value, [code]: uid }
+}
+
+/**
+ * Puts a challenge on the list everyone signed in can read (listedChallenges,
+ * as code and closing time). The database only takes it from the challenge's
+ * creator, and only if they listed it when they made it.
+ */
+export function listForEveryone(code, closesAt) {
+  database.set(database.ref(getDb(), `listedChallenges/${code}`), closesAt).catch(() => {})
 }

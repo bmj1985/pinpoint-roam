@@ -93,29 +93,45 @@ test('hiding takes it off your lists only, and can be undone', async ({ page }) 
   await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
 })
 
-test('a hidden challenge can be brought back later, from Home or Past challenges', async ({ page }) => {
+test('hidden challenges can be brought back later: open ones from Home, closed ones from Past challenges', async ({ page }) => {
+  const anyHidden = page.getByRole('button', { name: /hidden challenges/i })
   await page.goto('/')
   await expect(row(page, 'Shared')).toBeVisible()
-  await expect(page.getByRole('button', { name: /hidden challenges/ })).toHaveCount(0)
-  await button(page, 'Hide Shared').click()
-  await expect(row(page, 'Shared')).toHaveCount(0)
+  await expect(anyHidden).toHaveCount(0)
   await page.goto('/past')
   await button(page, 'Hide Past shared').click()
   await expect(row(page, 'Past shared')).toHaveCount(0)
-  await page.reload()
-  await button(page, 'Show hidden challenges (2)').click()
+
+  await page.goto('/')
+  await button(page, 'Hide Shared').click()
+  await button(page, 'Show hidden challenges (1)').click()
+  await expect(row(page, /^Shared/)).toContainText('Closes in 4h 59m')
+  await expect(row(page, 'Past shared')).toHaveCount(0)
+
+  await page.goto('/past')
+  await button(page, 'Show hidden challenges (1)').click()
   await expect(row(page, 'Past shared')).toContainText('Closed')
-  await expect(row(page, /^Shared/)).toContainText('Still open')
+  await expect(row(page, /^Shared/)).toHaveCount(0)
   await button(page, 'Unhide Past shared').click()
   await expect(button(page, 'Hide Past shared')).toBeVisible()
-  await expect(button(page, 'Hidden challenges (1)')).toBeVisible()
+  await expect(anyHidden).toHaveCount(0)
 
   await page.goto('/')
   await button(page, 'Show hidden challenges (1)').click()
   await button(page, 'Unhide Shared').click()
   await expect(button(page, 'Hide Shared')).toBeVisible()
-  await expect(page.getByRole('button', { name: /hidden challenges/ })).toHaveCount(0)
+  await expect(anyHidden).toHaveCount(0)
   expect(Object.keys((await database(page)).data.hiddenChallenges.me)).toEqual([])
+})
+
+test('Home has no hidden link when everything hidden has closed', async ({ page }) => {
+  await page.goto('/past')
+  await button(page, 'Hide Past shared').click()
+  await expect(button(page, 'Show hidden challenges (1)')).toBeVisible()
+  await page.goto('/')
+  await expect(row(page, 'Shared')).toBeVisible()
+  await page.waitForTimeout(300) // long enough for the hidden one to have been read
+  await expect(page.getByRole('button', { name: /hidden challenges/i })).toHaveCount(0)
 })
 
 test('bringing one back says so if it fails, and puts it on your list if it was missing there', async ({ page }) => {

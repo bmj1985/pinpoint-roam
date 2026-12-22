@@ -236,6 +236,22 @@ describe('the coverage map in a real region', () => {
     expect(places.every((p) => !p.cells)).toBe(true)
   })
 
+  test("the outlines' version is in their address, so a kept copy is never an old one", async () => {
+    const { loadPickArea } = await fresh(coverage)
+    vi.stubEnv('VITE_GEO_VERSION', 'abc123')
+    const asked = []
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', (url) => asked.push(url) && answer(url.replace('?v=abc123', '')))
+    await loadPickArea('europe', 'move')
+    expect(asked.sort()).toEqual(['/geo/countries.json?v=abc123', '/geo/coverage.json?v=abc123'])
+  })
+  test('regions share the outlines of the whole world, worked out once', async () => {
+    const { loadPickArea } = await fresh(coverage)
+    const [europe, asia] = await Promise.all([loadPickArea('europe', 'move'), loadPickArea('asia', 'none')])
+    expect(europe.others.length).toBeGreaterThan(200)
+    expect(europe.others.every((place, i) => place === asia.others[i])).toBe(true)
+  })
+
   describe('after a download that failed', () => {
     /** Like fresh(), but the first request for each file in `failing` fails, as on a bad connection. */
     async function flaky(failing) {

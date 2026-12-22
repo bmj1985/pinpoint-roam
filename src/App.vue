@@ -3,20 +3,23 @@ import { watch } from 'vue'
 import { DAILY_GAME, useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
-import PlayScreen from './components/PlayScreen.vue'
-import RoundResult from './components/RoundResult.vue'
-import GameSummary from './components/GameSummary.vue'
-import ChallengeGame from './components/challenge/ChallengeGame.vue'
 import BadgeToast from './components/account/BadgeToast.vue'
-import PastPage from './components/challenge/PastPage.vue'
-import BadgesPage from './components/account/BadgesPage.vue'
-import SettingsDialog from './components/account/SettingsDialog.vue'
 import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
 import { isPointing } from './lib/dailyPointer'
 import { pageName } from './lib/pageNames'
 import { watchPages } from './lib/pageViews'
+import { deferred } from './lib/deferred'
 import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
+
+// Everything past the start screen comes in a second download, once that's up (see main.js).
+const PlayScreen = deferred('PlayScreen')
+const RoundResult = deferred('RoundResult')
+const GameSummary = deferred('GameSummary')
+const ChallengeGame = deferred('ChallengeGame')
+const PastPage = deferred('PastPage')
+const BadgesPage = deferred('BadgesPage')
+const SettingsDialog = deferred('SettingsDialog')
 
 const game = useGameStore()
 const challenge = useChallengeStore()

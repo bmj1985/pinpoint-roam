@@ -8,7 +8,7 @@ import { count, countGame, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
-import { FAMOUS, rememberSeen } from '../lib/famousPlaces'
+import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
 import { soloSettings } from '../lib/soloDaily'
 import { useSoloDailyStore } from './soloDaily'
@@ -138,7 +138,7 @@ export const useGameStore = defineStore('game', () => {
   /** Starts a round at a place. */
   function beginRound(location) {
     rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
-    if (location.place) rememberSeen([location.place])
+    if (location.place) loadFamousPlaces().then((famous) => famous.rememberSeen([location.place])).catch(() => {})
     currentIndex.value = rounds.value.length - 1
     phase.value = 'playing'
     save()

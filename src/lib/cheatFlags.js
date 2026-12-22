@@ -1,6 +1,6 @@
 import { formatDistance, haversineKm, LATITUDE, scoreForDistance, scoreGuess } from './geo'
 import { FREE_LOOK_SECONDS, speedCounts } from './movement'
-import { FAMOUS } from './famousPlaces'
+import { FAMOUS } from './famous'
 
 /**
  * Finds challenge games worth a look on the admin page. These are hints, not

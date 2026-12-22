@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { SCORING_CHOICES, speedCounts } from '../lib/movement'
 import { ui } from '../lib/ui'
-import ScoringRules from './ScoringRules.vue'
+import { deferred } from '../lib/deferred'
 
 /**
  * The "i" button in a card's top right corner, and the "How scoring works"
@@ -12,6 +12,7 @@ import ScoringRules from './ScoringRules.vue'
  */
 const props = defineProps({ settings: { type: Object, required: true }, choose: Boolean, family: Boolean, wide: Boolean })
 
+const ScoringRules = deferred('ScoringRules')
 const dialog = ref(null)
 const speed = ref(false)
 const shown = computed(() => (props.choose ? [false, true] : [speed.value]))

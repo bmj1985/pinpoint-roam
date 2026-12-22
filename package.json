@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:rules": "npx --yes firebase-tools@15 emulators:exec --only database --project demo-rules \"vitest run --config vitest.rules.config.js\"",
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e"
   },

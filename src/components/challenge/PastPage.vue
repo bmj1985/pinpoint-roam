@@ -5,6 +5,7 @@ import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
 import { shortName } from '../../lib/playerNames'
 import { leave, leaveLabel } from '../../lib/route'
 import { ordinal } from '../../lib/roundRankings'
+import { switchTab } from '../../lib/keys'
 import { ui } from '../../lib/ui'
 import { useChallengeStore } from '../../stores/challenge'
 import { usePastStore } from '../../stores/past'
@@ -36,11 +37,11 @@ function outcome({ winners, finished, myPlace }) {
 
 <template>
   <main :class="ui.screen">
-    <div :class="[ui.card, 'max-w-[520px] compact:px-4']">
+    <div :class="[ui.card, 'max-w-[520px]']">
       <h1 :class="ui.title">Past challenges</h1>
       <AccountBar />
       <template v-if="currentUser">
-        <div :class="ui.tabs" role="tablist">
+        <div :class="ui.tabs" role="tablist" @keydown="switchTab">
           <button
             v-for="(label, key) in TABS"
             :key="key"
@@ -111,7 +112,7 @@ function outcome({ winners, finished, myPlace }) {
         </template>
 
         <p v-if="past.loading" :class="[ui.muted, 'text-center']">Loading…</p>
-        <p v-if="past.failed" :class="[ui.errorText, 'text-center']">Couldn't load the past challenges. Check your connection and open this page again.</p>
+        <p v-if="past.failed" :class="[ui.cardError, 'text-center']">Couldn't load the past challenges. Check your connection and open this page again.</p>
       </template>
       <button :class="ui.btn" @click="leave('past')">{{ leaveLabel }}</button>
     </div>

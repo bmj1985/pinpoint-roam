@@ -37,7 +37,12 @@ export const useHiddenStore = defineStore('hidden', () => {
     await save(last.value.code, null)
     last.value = null
   }
+  /** Puts one back on the lists, however long ago it was hidden. */
+  async function unhide(code) {
+    await save(code, null)
+    if (last.value?.code === code) last.value = null
+  }
   const forgetLast = () => (last.value = null)
 
-  return { codes, loaded, last, hide, undo, forgetLast }
+  return { codes, loaded, last, hide, undo, unhide, forgetLast }
 })

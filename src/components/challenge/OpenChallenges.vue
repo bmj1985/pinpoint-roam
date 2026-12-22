@@ -54,8 +54,8 @@ onUnmounted(() => {
     <ul v-else class="-my-2 max-h-80 divide-y lg:max-h-[max(9rem,calc(100dvh-33rem))] divide-[#e5e0cf] overflow-y-auto">
       <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0" :class="ui.small">
-          <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}</p>
-          <p :class="!c.name && 'font-semibold'">{{ c.about }}</p>
+          <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>
+          <p :class="!c.name && 'font-semibold'">{{ c.about }}<span v-if="!c.name && c.creator" class="font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>
           <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>
           <RemoveChallenge
             v-if="c.removal"

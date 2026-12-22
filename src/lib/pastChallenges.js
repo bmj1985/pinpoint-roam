@@ -1,3 +1,4 @@
+import { creatorLine } from './creator'
 import { boardCloses, dailyCode, FIRST_DAILY, nextDay } from './daily'
 import { MAX_ROUND_SCORE, maxRoundScore } from './geo'
 import { describeSettings } from './openChallenges'
@@ -36,6 +37,7 @@ export function pastRow(code, c, uid) {
   return {
     code,
     name: c.name ?? '',
+    creator: creatorLine(code, c, uid),
     about: describeSettings(c.settings),
     closesAt: c.closesAt,
     daily: Boolean(c.daily),

@@ -176,7 +176,11 @@ test.describe('Delete my data', () => {
   const daily = (day) => ({ name: 'd', daily: day, closesAt: Date.now() + 1000, settings: {}, locations: [], results: { me: result('Test Player'), luke: result('Luke') } })
   test.use({
     data: {
-      challenges: { [dailyCode(today)]: daily(today) },
+      challenges: {
+        [dailyCode(today)]: daily(today),
+        MADE2: { name: 'Mine', createdBy: 'me', creatorName: 'Test Player', closesAt: Date.now() + 1000, settings: {}, locations: [], results: { luke: result('Luke') } },
+        THRS2: { name: 'Theirs', createdBy: 'luke', creatorName: 'Luke', closesAt: Date.now() + 1000, settings: {}, locations: [], results: { me: result('Test Player') } },
+      },
       players: { me: { badges: { 'spot-on': 1 } }, luke: { wins: { ABCDE: true } } },
       singlePlayer: { me: { g: { name: 'Test Player' } }, luke: { g: { name: 'Luke' } } },
       soloResults: { me: { [dailyCode(today)]: { total: 1 } } },
@@ -203,6 +207,9 @@ test.describe('Delete my data', () => {
     for (const list of ['players', 'singlePlayer', 'soloResults', 'myChallenges']) expect(data[list]?.me).toBeUndefined()
     for (const [code, c] of Object.entries(data.challenges)) expect(c.results?.me, code).toBeUndefined()
     expect(data.challenges.DNE22.results.luke).toBeTruthy()
+    expect(data.challenges.MADE2.results.luke).toBeTruthy()
+    expect(data.challenges.MADE2.creatorName).toBeUndefined()
+    expect(data.challenges.THRS2.creatorName).toBe('Luke')
     expect(data.challenges[dailyCode(today)].results.luke).toBeTruthy()
     for (const c of Object.values(data.checks)) expect(c.me).toBeUndefined()
     expect(data.checks[dailyCode(today)].luke).toBeTruthy()

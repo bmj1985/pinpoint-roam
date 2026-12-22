@@ -29,7 +29,7 @@ export const ui = {
   /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',
   /** Added to either on computers: room for two columns, and less space around things in a low window, so the whole start card shows without scrolling. */
-  cardColumns: 'lg:max-w-[960px] low:gap-3 low:py-5',
+  cardColumns: 'lg:max-w-[960px] xl:max-w-[1240px] low:gap-3 low:py-5',
   columns: 'grid min-w-0 gap-[0.9rem] lg:grid-cols-2 lg:gap-x-6',
   /** For small text buttons: a fingertip's height to tap, with the look and the layout unchanged. */
   tapLink: "relative after:absolute after:content-[''] after:-inset-x-1 after:inset-y-[-0.8rem]",
@@ -52,7 +52,7 @@ export const ui = {
   legend: 'px-[0.3rem] font-bold',
   /** Today's daily and Your daily, which stand out on computers: they fill the start card's left column. */
   dailyBox: 'border-brand lg:border-2 lg:bg-white lg:text-center',
-  dailyLegend: 'lg:text-xl',
+  dailyLegend: 'lg:mx-auto lg:text-xl',
   dailyText: 'text-left lg:grid lg:gap-2 lg:text-center lg:text-base lg:text-balance',
   dailyBtn: 'lg:justify-self-center lg:px-8 lg:py-4 lg:text-xl',
   joinRow: 'flex gap-2',

@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { setListed } from '../../lib/myChallenges'
+import { ui } from '../../lib/ui'
 
 /** The small link on an open challenge you created that lists it for everyone, or makes it link-only again. */
 const props = defineProps({
@@ -28,7 +29,7 @@ async function change() {
   <span>
     <button
       type="button"
-      class="py-1 underline"
+      :class="[ui.tapLink, 'py-1 underline']"
       :disabled="busy"
       :aria-label="listed ? `Make ${name} link-only` : `List ${name} for everyone`"
       @click="change"

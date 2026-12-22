@@ -5,6 +5,7 @@ import { takeMap } from '../lib/sharedMap'
 import { compact } from '../lib/compact'
 import { flashCountry, greyAtClick, greyAtMapClick, greyCountryAt, shadeUnplayableCountries } from '../lib/countryShading'
 import { MOVE } from '../lib/movement'
+import { onEnter } from '../lib/keys'
 import { ui } from '../lib/ui'
 
 const props = defineProps({ region: { type: String, default: 'world' }, movement: { type: String, default: MOVE } })
@@ -127,6 +128,9 @@ function onKey(e) {
 }
 window.addEventListener('keydown', onKey)
 
+// With a pin down, Enter guesses, wherever the map shows.
+onEnter(() => guess.value && (!compact.value || expanded.value) && emit('guess', guess.value))
+
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   clearTimeout(blockedTimer)
@@ -161,7 +165,7 @@ watch(compact, () => {
         : [
             'absolute right-4 bottom-4 z-2 flex flex-col gap-2',
             expanded
-              ? 'h-[min(800px,calc(100vh-120px))] w-[min(1100px,calc(100vw-32px))] opacity-100'
+              ? 'h-[min(800px,calc(100vh-120px))] w-[min(1100px,calc(100vw-92px))] opacity-100'
               : 'h-[220px] w-[280px] opacity-85',
           ]
     "
@@ -223,7 +227,7 @@ watch(compact, () => {
     </div>
     <div :class="compact ? 'grid grid-cols-[auto_1fr] gap-2' : 'contents'">
       <button v-if="compact" :class="ui.btn" @click="expanded = false">← Street View</button>
-      <button :class="[ui.btnPrimary, 'w-full']" :disabled="!guess" @click="emit('guess', guess)">
+      <button :class="[guess ? ui.btnPrimary : ui.pinPrompt, 'w-full']" :disabled="!guess" :title="guess && !compact ? 'Guess (Enter)' : null" @click="emit('guess', guess)">
         {{ guess ? 'Guess' : compact ? 'Tap the map to place a pin' : 'Click the map to place a pin' }}
       </button>
     </div>

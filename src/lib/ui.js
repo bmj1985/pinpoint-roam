@@ -13,13 +13,13 @@ export const ui = {
   /** Full-screen centred layout for the menu-style screens; scrolls when the card is taller than the window. */
   screen: 'grid min-h-full place-items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]',
   /** Card body; pair it with cardNarrow or cardWide for the width. */
-  card: 'relative grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
+  card: 'relative grid w-full grid-cols-[minmax(0,1fr)] gap-[0.9rem] rounded-[20px] bg-paper p-8 compact:px-5 compact:py-7 shadow-[0_20px_50px_rgb(0_0_0/0.3)]',
   /** Round "i" in a card's top right corner, and the window it opens. */
   infoBtn:
-    'absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white font-serif text-[1.05rem] font-bold text-brand italic',
+    "absolute top-3 right-3 grid size-8 place-items-center rounded-full border-2 border-brand bg-white font-serif text-[1.05rem] font-bold text-brand italic after:absolute after:content-[''] after:-inset-2",
   /** The gear in the start card's other top corner: no circle, but 44px to tap, centred level with the "i". */
   settingsBtn: 'absolute top-1.5 left-1.5 grid size-11 place-items-center text-brand',
-  closeBtn: 'grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink',
+  closeBtn: "relative after:absolute after:content-[''] after:-inset-2 grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-ink",
   dialog:
     'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
   /** The windows over the start card are a little narrower than it: dialogHome on tablets, and dialogColumns too when the card has two columns. */
@@ -31,11 +31,15 @@ export const ui = {
   /** Added to either on computers: room for two columns, and less space around things in a low window, so the whole start card shows without scrolling. */
   cardColumns: 'lg:max-w-[960px] low:gap-3 low:py-5',
   columns: 'grid min-w-0 gap-[0.9rem] lg:grid-cols-2 lg:gap-x-6',
+  /** For small text buttons: a fingertip's height to tap, with the look and the layout unchanged. */
+  tapLink: "relative after:absolute after:content-[''] after:-inset-x-1 after:inset-y-[-0.8rem]",
   title: 'text-center text-[2rem] font-bold',
   /** Paragraph with the browser's default spacing above and below. */
   para: 'my-[1em]',
   muted: 'text-[#6b7280]',
   small: 'text-[0.85rem]',
+  /** The same inside a card's grid, which has its own spacing. */
+  cardError: 'text-urgent',
   errorText: 'my-[1em] text-urgent',
   note: 'rounded-[10px] bg-[#fef3c7] px-[0.9rem] py-[0.7rem]',
   tabs: 'grid grid-cols-2 gap-1 rounded-full bg-[#e5e7eb] p-1',
@@ -53,6 +57,9 @@ export const ui = {
   dailyBtn: 'lg:justify-self-center lg:px-8 lg:py-4 lg:text-xl',
   joinRow: 'flex gap-2',
   codeInput: 'flex-1 text-center font-bold tracking-[0.3em] uppercase',
+
+  /** In place of the Guess button until there's a pin: solid, so it can be read over any photo. */
+  pinPrompt: `${btnPad} rounded-full border-2 border-ink bg-paper font-semibold text-ink cursor-not-allowed`,
 
   // Play screen overlays sit above Street View (z-2).
   play: 'relative h-full',

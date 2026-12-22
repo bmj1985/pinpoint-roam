@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeSettings, openChallenges } from '../../src/lib/openChallenges'
+import { describeSettings, joinableChallenges, openChallenges } from '../../src/lib/openChallenges'
 
 const settings = { region: 'world', movement: 'none', rounds: 5, timeLimit: 120, speed: true }
 
@@ -28,4 +28,25 @@ test('the daily has its own card, so it is left out of the open list', () => {
   const settings = { region: 'world', rounds: 5, timeLimit: 300 }
   const list = openChallenges({ '9AAAB': { closesAt: 10, settings }, ABCDE: { closesAt: 20, settings } }, 'me', 0)
   expect(list.map((c) => c.code)).toEqual(['ABCDE'])
+})
+
+test('the list for everyone: only listed ones, without those already on your own list', () => {
+  const data = {
+    LATER: { closesAt: 300, settings, listed: true, createdBy: 'ana', results: { ana: { finishedAt: 5, total: 4000 } } },
+    SOON2: { closesAt: 200, settings, listed: true, createdBy: 'luke' },
+    LINKS: { closesAt: 250, settings, createdBy: 'ana' },
+    MINE2: { closesAt: 250, settings, listed: true, createdBy: 'me' },
+    JOIND: { closesAt: 250, settings, listed: true, createdBy: 'ana', results: { me: { total: 0 } } },
+    ENDED: { closesAt: 100, settings, listed: true, createdBy: 'ana' },
+    GONE2: null,
+  }
+  const list = joinableChallenges(data, 'me', 100)
+  expect(list.map((c) => [c.code, c.mine, c.removal, c.finished])).toEqual([['SOON2', 'new', null, 0], ['LATER', 'new', null, 1]])
+  expect(JSON.stringify(list)).not.toMatch(/ana|4000/)
+  expect(joinableChallenges(null, 'me', 100)).toEqual([])
+})
+
+test('your own list says which of yours are listed for everyone', () => {
+  const list = openChallenges({ AAAAA: { closesAt: 1, settings, listed: true }, BBBBB: { closesAt: 2, settings } }, 'me', 0)
+  expect(list.map((c) => c.listed)).toEqual([true, false])
 })

@@ -51,7 +51,18 @@ export function openChallenges(data, uid, now) {
         about: describeSettings(c.settings),
         finished: Object.values(c.results ?? {}).filter((r) => hasFinished(r, c.settings?.rounds)).length,
         removal: removalFor(code, c, uid),
+        listed: Boolean(c.listed),
         mine: me?.finishedAt ? 'finished' : me ? 'started' : 'new',
       }
     })
 }
+
+/**
+ * The open challenges listed for everyone that this player isn't in yet, as
+ * the rest are on their own list. A code left on the list by a deleted
+ * challenge could later belong to a link-only one, so each must say it's listed.
+ */
+export const joinableChallenges = (data, uid, now) =>
+  openChallenges(Object.fromEntries(
+    Object.entries(data ?? {}).filter(([, c]) => c?.listed && c.createdBy !== uid && !c.results?.[uid]),
+  ), uid, now)

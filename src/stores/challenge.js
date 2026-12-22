@@ -13,7 +13,7 @@ import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 import { creatorLine } from '../lib/creator'
-import { listChallenge } from '../lib/myChallenges'
+import { listChallenge, listForEveryone } from '../lib/myChallenges'
 import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
 
 export { CODE_LENGTH }
@@ -72,6 +72,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   }))
   /** What its creator called it, or '' if they didn't. */
   const name = computed(() => challenge.value?.name ?? '')
+  /** Whether its creator listed it for everyone, rather than link-only. */
+  const listed = computed(() => Boolean(challenge.value?.listed))
   /** "Created by Luke B.", or '' if there's nobody to name. */
   const creator = computed(() => creatorLine(code.value, challenge.value, uid.value))
   /** Whether this is a daily challenge. */
@@ -238,12 +240,13 @@ export const useChallengeStore = defineStore('challenge', () => {
     else push(challengePath(c))
     // One you joined before there were lists, or whose listing didn't get through.
     if (challenge.value.createdBy === uid.value || myResult.value) listChallenge(uid.value, c, closesAt.value)
+    if (challenge.value.listed && challenge.value.createdBy === uid.value) listForEveryone(c, closesAt.value)
     watchServerTime()
     subscribe()
   }
 
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
-  function create({ name: rawName, rounds, timeLimit, speed, region, movement, windowHours }) {
+  function create({ name: rawName, listed, rounds, timeLimit, speed, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
       // Never closing before one person could play every round at the full time limit.
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
@@ -251,6 +254,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       watchServerTime()
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
+        ...(listed && { listed: true }), // nor can this: anyone signed in can find it, not just by its link
         createdBy: user.uid,
         creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
@@ -294,6 +298,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         justCreated.value = created
         push(challengePath(candidate))
         listChallenge(uid.value, candidate, closesAt.value)
+        if (challenge.value.listed) listForEveryone(candidate, closesAt.value)
         subscribe()
         return true
       }
@@ -431,7 +436,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, creator, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, creator, listed, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

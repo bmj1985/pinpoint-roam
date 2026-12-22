@@ -9,7 +9,9 @@ import { gameHint, SCORING_VERSION } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
+import { switchTab } from "../lib/keys";
 import { ui } from "../lib/ui";
+import { warmUp } from "../lib/warmUp";
 import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import PausedGames from "./PausedGames.vue";
@@ -34,7 +36,11 @@ const menu = ref(null); // the family tab, which has its own settings form
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
 watch(
   () => [mode.value, form.region, form.movement],
-  () => mode.value === "single" && game.prepare(form),
+  () => {
+    if (mode.value !== "single") return;
+    game.prepare(form);
+    warmUp(form);
+  },
   { immediate: true },
 );
 
@@ -54,15 +60,15 @@ function play() {
         </svg>
       </button>
       <h1 :class="ui.title">luke is n00b</h1>
-      <h2 class="-mt-2 text-center text-lg font-medium text-brand">
+      <h2 class="-mt-2 text-center text-lg font-medium text-balance compact:text-[0.95rem] text-brand">
         A geolocation game for family and friends
       </h2>
-      <p :class="[ui.muted, ui.para, 'lg:my-0 lg:text-center']">
+      <p :class="[ui.muted, 'text-center text-balance compact:text-[0.9rem]']">
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.
       </p>
 
-      <div :class="ui.tabs" role="tablist">
+      <div :class="ui.tabs" role="tablist" @keydown="switchTab">
         <button
           role="tab"
           :aria-selected="mode === 'family'"
@@ -118,7 +124,7 @@ function play() {
           <button :class="[ui.btnPrimary, 'lg:col-span-2']" :disabled="game.loading || capBlocks()" @click="play">
             Start game
           </button>
-          <p v-if="game.error" :class="[ui.errorText, 'lg:col-span-2']">{{ game.error }}</p>
+          <p v-if="game.error" role="alert" :class="[ui.cardError, 'lg:col-span-2']">{{ game.error }}</p>
         </div>
       </div>
     </div>

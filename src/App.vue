@@ -3,20 +3,23 @@ import { watch } from 'vue'
 import { DAILY_GAME, useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
-import PlayScreen from './components/PlayScreen.vue'
-import RoundResult from './components/RoundResult.vue'
-import GameSummary from './components/GameSummary.vue'
-import ChallengeGame from './components/challenge/ChallengeGame.vue'
 import BadgeToast from './components/account/BadgeToast.vue'
-import PastPage from './components/challenge/PastPage.vue'
-import BadgesPage from './components/account/BadgesPage.vue'
-import SettingsDialog from './components/account/SettingsDialog.vue'
 import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
 import { isPointing } from './lib/dailyPointer'
 import { pageName } from './lib/pageNames'
 import { watchPages } from './lib/pageViews'
+import { deferred } from './lib/deferred'
 import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
+
+// Everything past the start screen comes in a second download, once that's up (see main.js).
+const PlayScreen = deferred('PlayScreen')
+const RoundResult = deferred('RoundResult')
+const GameSummary = deferred('GameSummary')
+const ChallengeGame = deferred('ChallengeGame')
+const PastPage = deferred('PastPage')
+const BadgesPage = deferred('BadgesPage')
+const SettingsDialog = deferred('SettingsDialog')
 
 const game = useGameStore()
 const challenge = useChallengeStore()
@@ -72,8 +75,8 @@ watchPages(() => ({
     <RoundResult v-else-if="game.phase === 'result'" :key="'r' + game.currentIndex" />
     <GameSummary v-else-if="game.phase === 'summary'" />
     <SettingsDialog v-if="route.page === 'settings' && game.phase === 'menu'" />
-    <div v-if="game.loading" :class="ui.overlay">Finding a place to drop you…</div>
-    <div v-if="game.error && game.phase !== 'menu'" :class="ui.overlayError">
+    <div v-if="game.loading" role="status" :class="ui.overlay">Finding a place to drop you…</div>
+    <div v-if="game.error && game.phase !== 'menu'" role="alert" :class="ui.overlayError">
       <p>{{ game.error }}</p>
       <div :class="ui.row">
         <button :class="ui.btn" @click="game.tryAgain()">Try again</button>
@@ -81,6 +84,6 @@ watchPages(() => ({
       </div>
     </div>
   </template>
-  <div v-if="challenge.busy" :class="ui.overlay">{{ challenge.busy }}</div>
+  <div v-if="challenge.busy" role="status" :class="ui.overlay">{{ challenge.busy }}</div>
   <BadgeToast />
 </template>

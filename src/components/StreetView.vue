@@ -74,9 +74,9 @@ defineExpose({ returnToStart })
 
 <template>
   <div ref="el" class="absolute inset-0 z-0"></div>
-  <!-- On phones the buttons stack up the left edge, clear of the map button; pinch zooms on touch screens. -->
+  <!-- The buttons stack up the left edge, clear of the guess map; pinch zooms on touch screens. -->
   <div
-    class="absolute bottom-9 left-4 z-2 flex gap-1.5 compact:bottom-[max(2.25rem,env(safe-area-inset-bottom))] compact:left-[max(0.75rem,env(safe-area-inset-left))] compact:flex-col short:flex-row"
+    class="absolute bottom-9 left-4 z-2 flex flex-col gap-1.5 squat:flex-row compact:bottom-[max(2.25rem,env(safe-area-inset-bottom))] compact:left-[max(0.75rem,env(safe-area-inset-left))] short:flex-row"
     role="toolbar"
     aria-label="Street View controls"
   >

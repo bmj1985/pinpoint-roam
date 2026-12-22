@@ -40,11 +40,32 @@ test("Firebase, most of the download, isn't in the game's first script: it comes
   const script = await (await request.get(page.match(/src="(\/assets\/index-[^"]+\.js)"/)[1])).text()
   expect(script).not.toContain('identitytoolkit') // Google sign-in
   expect(script).not.toContain('@firebase/') // the name every part of the library carries
-  expect(script.length).toBeLessThan(320_000) // it was 427,000 with Firebase in it
+  expect(script.length).toBeLessThan(230_000) // it was 427,000 with Firebase in it, and 310,000 with every screen
   const library = script.match(/firebaseSdk-[\w-]+\.js/)?.[0]
   expect(library).toBeTruthy()
   const firebase = await (await request.get(`/assets/${library}`)).text()
   expect(firebase).toContain('identitytoolkit')
+})
+
+test('the other screens and the landmarks come in downloads of their own', async ({ request }) => {
+  const page = await (await request.get('/')).text()
+  const script = await (await request.get(page.match(/src="(\/assets\/index-[^"]+\.js)"/)[1])).text()
+  expect(script).not.toContain('Eiffel Tower')
+  expect(script).not.toContain('Delete my data')
+  const screens = await (await request.get(`/assets/${script.match(/screens-[\w-]+\.js/)[0]}`)).text()
+  expect(screens).toContain('Delete my data')
+})
+
+test('the other screens are fetched before anyone asks for one', async ({ page }) => {
+  const fetched = page.waitForRequest(/\/assets\/screens-/)
+  await page.goto('/')
+  await fetched
+})
+
+test("the outlines' address has their version in it", async ({ page }) => {
+  const outlines = page.waitForRequest(/\/geo\/countries\.json/)
+  await page.goto('/single')
+  expect((await outlines).url()).toMatch(/\?v=[0-9a-f]{10}$/)
 })
 
 test('the start screen shows first, and Firebase is fetched straight after', async ({ page }) => {

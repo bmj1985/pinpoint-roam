@@ -10,6 +10,9 @@ import { dayOf } from './usage'
  */
 export const DEFAULT_LIMIT = 300 // set by hand in Google Cloud, before the job's first run
 
+/** How far ahead of Google's hourly count the game's own can be. Anyone can add to the game's, so on its own it can't close the game. */
+export const MOST_AHEAD = 300
+
 const databaseURL = () => (import.meta.env?.VITE_FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '')
 
 /** Whether today's loads have reached the limit. Unknown counts never stop anyone. */
@@ -30,8 +33,9 @@ export async function fetchTodayLoads() {
       read(`daily/${today}/maps`), read(`daily/${today}/viewers`), read('limit').catch(() => null),
     ])
     // Google also counts loads the game doesn't, such as testing, but its count is up to an hour old.
-    const google = set?.day === today ? set.used ?? 0 : 0
-    return { used: Math.max((Number(maps) || 0) + (Number(viewers) || 0), google), limit: set?.loads ?? DEFAULT_LIMIT }
+    const google = set?.day === today ? set.used ?? 0 : null
+    const own = (Number(maps) || 0) + (Number(viewers) || 0)
+    return { used: google === null ? own : Math.max(google, Math.min(own, google + MOST_AHEAD)), limit: set?.loads ?? DEFAULT_LIMIT }
   } catch {
     return null
   }

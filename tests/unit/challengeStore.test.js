@@ -49,6 +49,57 @@ test('codes are tidied up as typed, and links carry them', () => {
   expect(challengeLink('GAME2')).toBe(`${location.origin}/c/GAME2`)
 })
 
+describe('finding places ahead for a new challenge', () => {
+  const wanted = { rounds: 3, region: 'world', movement: 'move', timeLimit: 300, speed: false, windowHours: 24 }
+  let n
+  beforeEach(() => {
+    n = 0
+    findRandomPanorama.mockImplementation(async () => ({ panoId: `P${++n}`, lat: n, lng: n }))
+  })
+  const saved = () => ch.locations.map((l) => l.panoId)
+
+  test('it uses the ones found while the form was open, and looks for no more', async () => {
+    ch.prepare(wanted)
+    expect(findRandomPanorama).toHaveBeenCalledTimes(3)
+    await ch.create(wanted)
+    expect(saved()).toEqual(['P1', 'P2', 'P3'])
+    expect(findRandomPanorama).toHaveBeenCalledTimes(3)
+  })
+  test('more rounds only look for the ones missing, and fewer use only as many', async () => {
+    ch.prepare(wanted)
+    ch.prepare({ ...wanted, rounds: 5 })
+    expect(findRandomPanorama).toHaveBeenCalledTimes(5)
+    await ch.create(wanted)
+    expect(saved()).toHaveLength(3)
+  })
+  test('places for another region or movement are never used', async () => {
+    ch.prepare(wanted)
+    await ch.create({ ...wanted, region: 'europe' })
+    expect(saved()).toEqual(['P4', 'P5', 'P6'])
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('europe', 'move')
+  })
+  test('each place is used in one challenge only', async () => {
+    ch.prepare(wanted)
+    await ch.create(wanted)
+    await ch.create(wanted)
+    expect(saved()).toEqual(['P4', 'P5', 'P6'])
+  })
+  test('one that failed is looked for again', async () => {
+    findRandomPanorama.mockRejectedValueOnce(new Error('offline'))
+    ch.prepare(wanted)
+    await ch.create(wanted)
+    expect(ch.error).toBe('')
+    expect(saved()).toHaveLength(3)
+    expect(new Set(saved()).size).toBe(3)
+  })
+  test('famous places come from the list, with no search', async () => {
+    ch.prepare({ ...wanted, region: 'famous' })
+    await ch.create({ ...wanted, region: 'famous' })
+    expect(ch.locations.every((l) => l.place)).toBe(true)
+    expect(findRandomPanorama).not.toHaveBeenCalled()
+  })
+})
+
 describe('playing a challenge', () => {
   test('from the intro to the standings', async () => {
     await ch.open('game2')

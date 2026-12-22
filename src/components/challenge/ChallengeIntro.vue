@@ -13,10 +13,16 @@ import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import CapNotice from '../CapNotice.vue'
 import { capBlocks } from '../../lib/capState'
+import { warmUp } from '../../lib/warmUp'
 
 const ch = useChallengeStore()
+// The clock starts with the first round, so have what it needs in by then.
+warmUp(ch.settings)
 const closesIn = computed(() => formatCountdown(ch.playBy - ch.now))
-const finishedCount = computed(() => ch.standings.length)
+const finishedText = computed(() => {
+  const n = ch.standings.length
+  return n ? `${n} ${n === 1 ? 'person has' : 'people have'} finished.` : 'Nobody has finished yet.'
+})
 </script>
 
 <template>
@@ -26,7 +32,7 @@ const finishedCount = computed(() => ch.standings.length)
       <template v-if="ch.view === 'created'">
         <h1 :class="ui.title">Challenge ready!</h1>
         <p v-if="ch.name" class="text-center text-[1.3rem] font-bold wrap-anywhere">{{ ch.name }}</p>
-        <p :class="[ui.muted, ui.para]">
+        <p :class="[ui.muted, 'text-center']">
           <template v-if="ch.listed">It's listed for everyone on the Challenge tab. </template>
           Send this code or link to the family. It closes in {{ closesIn }}.
         </p>
@@ -38,15 +44,15 @@ const finishedCount = computed(() => ch.standings.length)
       <template v-else>
         <h1 :class="[ui.title, ch.name && 'mt-3 wrap-anywhere']">{{ ch.name || 'Challenge' }}</h1>
         <p v-if="ch.creator" :class="[ui.muted, '-mt-2 text-center']">{{ ch.creator }}</p>
-        <p :class="[ui.muted, ui.para]">
+        <p :class="[ui.muted, 'text-center']">
           {{ describeSettings(ch.settings) }}
         </p>
-        <p v-if="gameHint(ch.settings)" :class="[ui.muted, ui.small, ui.para]">
+        <p v-if="gameHint(ch.settings)" :class="[ui.muted, ui.small, 'text-center text-balance']">
           {{ gameHint(ch.settings) }}
         </p>
-        <p :class="[ui.muted, ui.small, ui.para]">
+        <p :class="[ui.muted, ui.small, 'text-center text-balance']">
           Closes in {{ closesIn }} ·
-          {{ finishedCount }} {{ finishedCount === 1 ? 'person has' : 'people have' }} finished.
+          {{ finishedText }}
           You'll see everyone's scores once you finish.
         </p>
         <p v-if="ch.myResult" :class="ui.note">
@@ -73,7 +79,7 @@ const finishedCount = computed(() => ch.standings.length)
         </details>
       </template>
       <UnlistedNote />
-      <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>
+      <p v-if="ch.error" role="alert" :class="ui.cardError">{{ ch.error }}</p>
     </div>
   </main>
 </template>

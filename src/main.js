@@ -4,6 +4,7 @@ import './style.css'
 import App from './App.vue'
 import { count } from './lib/usage'
 import { loadFirebase } from './lib/firebase'
+import { loadScreens } from './lib/deferred'
 import { route } from './lib/route'
 import { scriptIn, watchForNewVersion } from './lib/newVersion'
 
@@ -21,7 +22,8 @@ if (/^\/admin\/?$/.test(window.location.pathname)) {
 } else {
   start(App)
   count({ visits: 1 })
-  oncePainted(fetchFirebase)
+  // Firebase first: it brings today's daily and the challenges. The other screens wait for a click.
+  oncePainted(() => fetchFirebase().then(loadScreens).catch(() => {}))
   watchForNewVersion({ running: scriptIn(document.head.innerHTML), route })
 }
 

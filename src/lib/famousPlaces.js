@@ -1,4 +1,5 @@
 import PLACES from './famousPlaces.json'
+import { FAMOUS } from './famous.js'
 
 /**
  * The "Famous places" region: every round is a well-known landmark, seen
@@ -6,7 +7,7 @@ import PLACES from './famousPlaces.json'
  * of time (famousLandmarks.json, checked by scripts/build-famous-places.mjs),
  * so finding one costs no lookups.
  */
-export const FAMOUS = 'famous'
+export { FAMOUS }
 export const FAMOUS_PLACES = PLACES
 
 const byId = new Map(PLACES.map((p) => [p.id, p]))

@@ -14,7 +14,7 @@ export function pathsOf(uid, codes, today = latestDay(), created = []) {
   const viewDays = []
   for (let day = FIRST_VIEWS; day <= today; day = nextDay(day)) viewDays.push(day)
   return [
-    ...['players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults'].map((list) => `${list}/${uid}`),
+    ...['players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults', 'feedback'].map((list) => `${list}/${uid}`),
     ...viewDays.map((day) => `pageViews/${day}/${uid}`),
     ...[...all].flatMap((code) => [`challenges/${code}/results/${uid}`, `checks/${code}/${uid}`]),
     ...created.map((code) => `challenges/${code}/creatorName`),

@@ -72,7 +72,11 @@
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         "streak": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
-          ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+          ".validate": "newData.hasChildren(['count', 'best', 'lastDay']) && newData.child('count').isNumber() && newData.child('count').val() >= 1 && newData.child('count').val() % 1 === 0 && newData.child('best').isNumber() && newData.child('best').val() >= newData.child('count').val() && newData.child('best').val() <= (now - 1797724800000) / 86400000 + 2 && newData.child('lastDay').isString() && newData.child('lastDay').val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+          "count": { ".validate": true },
+          "best": { ".validate": true },
+          "lastDay": { ".validate": true },
+          "$other": { ".validate": false }
         },
         "badges": {
           "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|spot-on|perfect|streak-7|streak-30|(right|countries|wins|close-(1|10|100))-(bronze|silver|gold|platinum))$/)" }
@@ -104,22 +108,52 @@
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() - 20 * 60 * 60 * 1000 <= now",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
-        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 8 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000",
+        ".validate": "$code.matches(/^9A[A-HJKMNP-Z2-9]{3}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('locations/4').exists() && !newData.child('locations/5').exists() && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 8 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000 && (newData.child('opensAt').val() === (1767225600000 + 86400000 * (($code.matches(/^..[BDFHKNQSUWY2468]/) ? 961 : 0) + ($code.matches(/^..[CDGHMNRSVWZ2569]/) ? 1922 : 0) + ($code.matches(/^..[EFGHPQRSXYZ2789]/) ? 3844 : 0) + ($code.matches(/^..[JKMNPQRS3456789]/) ? 7688 : 0) + ($code.matches(/^..[TUVWXYZ23456789]/) ? 15376 : 0) + ($code.matches(/^...[BDFHKNQSUWY2468]/) ? 31 : 0) + ($code.matches(/^...[CDGHMNRSVWZ2569]/) ? 62 : 0) + ($code.matches(/^...[EFGHPQRSXYZ2789]/) ? 124 : 0) + ($code.matches(/^...[JKMNPQRS3456789]/) ? 248 : 0) + ($code.matches(/^...[TUVWXYZ23456789]/) ? 496 : 0) + ($code.matches(/^....[BDFHKNQSUWY2468]/) ? 1 : 0) + ($code.matches(/^....[CDGHMNRSVWZ2569]/) ? 2 : 0) + ($code.matches(/^....[EFGHPQRSXYZ2789]/) ? 4 : 0) + ($code.matches(/^....[JKMNPQRS3456789]/) ? 8 : 0) + ($code.matches(/^....[TUVWXYZ23456789]/) ? 16 : 0))) + 5 * 60 * 60 * 1000 || newData.child('opensAt').val() === (1767225600000 + 86400000 * (($code.matches(/^..[BDFHKNQSUWY2468]/) ? 961 : 0) + ($code.matches(/^..[CDGHMNRSVWZ2569]/) ? 1922 : 0) + ($code.matches(/^..[EFGHPQRSXYZ2789]/) ? 3844 : 0) + ($code.matches(/^..[JKMNPQRS3456789]/) ? 7688 : 0) + ($code.matches(/^..[TUVWXYZ23456789]/) ? 15376 : 0) + ($code.matches(/^...[BDFHKNQSUWY2468]/) ? 31 : 0) + ($code.matches(/^...[CDGHMNRSVWZ2569]/) ? 62 : 0) + ($code.matches(/^...[EFGHPQRSXYZ2789]/) ? 124 : 0) + ($code.matches(/^...[JKMNPQRS3456789]/) ? 248 : 0) + ($code.matches(/^...[TUVWXYZ23456789]/) ? 496 : 0) + ($code.matches(/^....[BDFHKNQSUWY2468]/) ? 1 : 0) + ($code.matches(/^....[CDGHMNRSVWZ2569]/) ? 2 : 0) + ($code.matches(/^....[EFGHPQRSXYZ2789]/) ? 4 : 0) + ($code.matches(/^....[JKMNPQRS3456789]/) ? 8 : 0) + ($code.matches(/^....[TUVWXYZ23456789]/) ? 16 : 0))) + 6 * 60 * 60 * 1000)",
+        "createdBy": { ".validate": true },
+        "opensAt": { ".validate": true },
+        "locations": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['panoId', 'lat', 'lng'])",
+            "panoId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "heading": { ".validate": "newData.isNumber() && newData.val() >= -360 && newData.val() <= 360" },
+            "pitch": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "place": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "$other": { ".validate": false }
+          }
+        },
         "ready": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
           ".validate": "newData.val() === true"
-        }
+        },
+        "$other": { ".validate": false }
       }
     },
     "soloDaily": {
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.child('opensAt').val() - 20 * 60 * 60 * 1000 <= now",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
-        ".validate": "$code.beginsWith('9') && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 32 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000",
+        ".validate": "$code.matches(/^9A[A-HJKMNP-Z2-9]{3}$/) && newData.hasChildren(['createdBy', 'opensAt', 'locations', 'ready']) && newData.child('locations/4').exists() && !newData.child('locations/5').exists() && newData.child('createdBy').val() === auth.uid && newData.child('opensAt').isNumber() && newData.child('opensAt').val() > now - 32 * 60 * 60 * 1000 && newData.child('opensAt').val() <= now + 45 * 60 * 60 * 1000 && (newData.child('opensAt').val() === (1767225600000 + 86400000 * (($code.matches(/^..[BDFHKNQSUWY2468]/) ? 961 : 0) + ($code.matches(/^..[CDGHMNRSVWZ2569]/) ? 1922 : 0) + ($code.matches(/^..[EFGHPQRSXYZ2789]/) ? 3844 : 0) + ($code.matches(/^..[JKMNPQRS3456789]/) ? 7688 : 0) + ($code.matches(/^..[TUVWXYZ23456789]/) ? 15376 : 0) + ($code.matches(/^...[BDFHKNQSUWY2468]/) ? 31 : 0) + ($code.matches(/^...[CDGHMNRSVWZ2569]/) ? 62 : 0) + ($code.matches(/^...[EFGHPQRSXYZ2789]/) ? 124 : 0) + ($code.matches(/^...[JKMNPQRS3456789]/) ? 248 : 0) + ($code.matches(/^...[TUVWXYZ23456789]/) ? 496 : 0) + ($code.matches(/^....[BDFHKNQSUWY2468]/) ? 1 : 0) + ($code.matches(/^....[CDGHMNRSVWZ2569]/) ? 2 : 0) + ($code.matches(/^....[EFGHPQRSXYZ2789]/) ? 4 : 0) + ($code.matches(/^....[JKMNPQRS3456789]/) ? 8 : 0) + ($code.matches(/^....[TUVWXYZ23456789]/) ? 16 : 0))) + 5 * 60 * 60 * 1000 || newData.child('opensAt').val() === (1767225600000 + 86400000 * (($code.matches(/^..[BDFHKNQSUWY2468]/) ? 961 : 0) + ($code.matches(/^..[CDGHMNRSVWZ2569]/) ? 1922 : 0) + ($code.matches(/^..[EFGHPQRSXYZ2789]/) ? 3844 : 0) + ($code.matches(/^..[JKMNPQRS3456789]/) ? 7688 : 0) + ($code.matches(/^..[TUVWXYZ23456789]/) ? 15376 : 0) + ($code.matches(/^...[BDFHKNQSUWY2468]/) ? 31 : 0) + ($code.matches(/^...[CDGHMNRSVWZ2569]/) ? 62 : 0) + ($code.matches(/^...[EFGHPQRSXYZ2789]/) ? 124 : 0) + ($code.matches(/^...[JKMNPQRS3456789]/) ? 248 : 0) + ($code.matches(/^...[TUVWXYZ23456789]/) ? 496 : 0) + ($code.matches(/^....[BDFHKNQSUWY2468]/) ? 1 : 0) + ($code.matches(/^....[CDGHMNRSVWZ2569]/) ? 2 : 0) + ($code.matches(/^....[EFGHPQRSXYZ2789]/) ? 4 : 0) + ($code.matches(/^....[JKMNPQRS3456789]/) ? 8 : 0) + ($code.matches(/^....[TUVWXYZ23456789]/) ? 16 : 0))) + 6 * 60 * 60 * 1000)",
+        "createdBy": { ".validate": true },
+        "opensAt": { ".validate": true },
+        "locations": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['panoId', 'lat', 'lng'])",
+            "panoId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "heading": { ".validate": "newData.isNumber() && newData.val() >= -360 && newData.val() <= 360" },
+            "pitch": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "place": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "$other": { ".validate": false }
+          }
+        },
         "ready": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
           ".validate": "newData.val() === true"
-        }
+        },
+        "$other": { ".validate": false }
       }
     },
     "soloResults": {
@@ -141,7 +175,9 @@
           "speed": { ".validate": "data.exists() ? newData.val() === data.val() : newData.isBoolean()" },
           "rounds": {
             "$round": {
-              ".validate": "$round.matches(/^[0-4]$/) && !data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5000"
+              ".validate": "$round.matches(/^[0-4]$/) && !data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5000",
+              "timedOut": { ".validate": "newData.isBoolean()" },
+              "$part": { ".validate": "newData.isNumber() && $part.matches(/^(score|lat|lng|distanceKm|distanceScore|seconds|multiplier|countryBonus|continentBonus|countryPenalty|continentPenalty|latitudeBonus|latitudeOff)$/)" }
             }
           },
           "$other": { ".validate": false }
@@ -162,6 +198,28 @@
             "awaySeconds": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 604800 && !data.exists()" },
             "$other": { ".validate": false }
           }
+        }
+      }
+    },
+    "feedback": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !newData.exists()",
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists() && !data.exists()",
+          ".validate": "$id.matches(/^r[1-9][0-9]?$/) && newData.hasChildren(['kind', 'text', 'name', 'at'])",
+          "kind": { ".validate": "newData.isString() && (newData.val() === 'bug' || newData.val() === 'idea')" },
+          "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000" },
+          "name": { ".validate": "newData.isString() && ((auth.token.name != null && newData.val() === auth.token.name) || (auth.token.name == null && newData.val() === 'Player'))" },
+          "at": { ".validate": "newData.val() === now" },
+          "browser": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "size": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,5}x[0-9]{1,5}$/)" },
+          "done": {
+            ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+            ".validate": "newData.val() === now && newData.parent().child('text').exists() && root.child('admins').child(auth.uid).val() === true"
+          },
+          "$other": { ".validate": false }
         }
       }
     },
@@ -189,8 +247,33 @@
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('createdBy').val() === auth.uid && !data.child('results').exists() && !$code.beginsWith('9')))",
-        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 50 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && (newData.child('settings/timeLimit').val() === 180 || newData.child('settings/timeLimit').val() === 300) && newData.child('settings/speed').val() === false))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('createdBy').val() === auth.uid && !newData.child('results').exists()) || (data.exists() && !newData.exists() && data.child('createdBy').val() === auth.uid && !data.child('results').exists() && !$code.beginsWith('9')))",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && newData.child(newData.child('settings/rounds').val() === 10 ? 'locations/9' : newData.child('settings/rounds').val() === 5 ? 'locations/4' : 'locations/2').exists() && (!$code.beginsWith('9') || ($code.beginsWith('9A') && newData.child('daily').isString() && newData.child('name').isString() && newData.child('name').val().matches(/^Daily . [A-Z][a-z][a-z], [A-Z][a-z][a-z] [0-9][0-9]?$/) && newData.child('closesAt').val() === (1767225600000 + 86400000 * (($code.matches(/^..[BDFHKNQSUWY2468]/) ? 961 : 0) + ($code.matches(/^..[CDGHMNRSVWZ2569]/) ? 1922 : 0) + ($code.matches(/^..[EFGHPQRSXYZ2789]/) ? 3844 : 0) + ($code.matches(/^..[JKMNPQRS3456789]/) ? 7688 : 0) + ($code.matches(/^..[TUVWXYZ23456789]/) ? 15376 : 0) + ($code.matches(/^...[BDFHKNQSUWY2468]/) ? 31 : 0) + ($code.matches(/^...[CDGHMNRSVWZ2569]/) ? 62 : 0) + ($code.matches(/^...[EFGHPQRSXYZ2789]/) ? 124 : 0) + ($code.matches(/^...[JKMNPQRS3456789]/) ? 248 : 0) + ($code.matches(/^...[TUVWXYZ23456789]/) ? 496 : 0) + ($code.matches(/^....[BDFHKNQSUWY2468]/) ? 1 : 0) + ($code.matches(/^....[CDGHMNRSVWZ2569]/) ? 2 : 0) + ($code.matches(/^....[EFGHPQRSXYZ2789]/) ? 4 : 0) + ($code.matches(/^....[JKMNPQRS3456789]/) ? 8 : 0) + ($code.matches(/^....[TUVWXYZ23456789]/) ? 16 : 0))) + 36 * 60 * 60 * 1000 && newData.child('closesAt').val() <= now + 50 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && (newData.child('settings/timeLimit').val() === 180 || newData.child('settings/timeLimit').val() === 300) && newData.child('settings/speed').val() === false))",
+        "createdBy": { ".validate": true },
+        "createdAt": { ".validate": "newData.val() === now" },
+        "daily": { ".validate": "$code.beginsWith('9') && newData.isString() && newData.val().matches(/^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/)" },
+        "settings": {
+          ".validate": "newData.hasChildren(['rounds', 'timeLimit', 'region'])",
+          "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa|famous)$/)" },
+          "movement": { ".validate": "newData.isString() && newData.val().matches(/^(move|none)$/)" },
+          "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
+          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },
+          "speed": { ".validate": "newData.isBoolean()" },
+          "scoring": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100" },
+          "$other": { ".validate": false }
+        },
+        "locations": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['panoId', 'lat', 'lng'])",
+            "panoId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "heading": { ".validate": "newData.isNumber() && newData.val() >= -360 && newData.val() <= 360" },
+            "pitch": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "place": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "$other": { ".validate": false }
+          }
+        },
         "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
         "listed": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && data.parent().child('createdBy').val() === auth.uid && data.parent().child('closesAt').val() > now",
@@ -211,19 +294,24 @@
               ".validate": "newData.isString() && ((auth.token.name != null && newData.val() === auth.token.name) || (auth.token.name == null && newData.val() === 'Player'))"
             },
             "photoURL": {
-              ".validate": "newData.isString() && newData.val() === auth.token.picture"
+              ".validate": "newData.isString() && newData.val() === auth.token.picture && newData.val().matches(/^https:\\/\\/[a-z0-9-]+\\.googleusercontent\\.com\\//)"
             },
             "startedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
-            "finishedAt": { ".validate": "newData.val() === now" },
-            "total": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "finishedAt": { ".validate": "newData.val() === now && newData.parent().child(root.child('challenges').child($code).child('settings/rounds').val() === 10 ? 'rounds/9' : root.child('challenges').child($code).child('settings/rounds').val() === 3 ? 'rounds/2' : 'rounds/4').exists()" },
+            "total": { ".validate": "newData.isNumber() && newData.val() === (newData.parent().child('rounds/0/score').isNumber() ? newData.parent().child('rounds/0/score').val() : 0) + (newData.parent().child('rounds/1/score').isNumber() ? newData.parent().child('rounds/1/score').val() : 0) + (newData.parent().child('rounds/2/score').isNumber() ? newData.parent().child('rounds/2/score').val() : 0) + (newData.parent().child('rounds/3/score').isNumber() ? newData.parent().child('rounds/3/score').val() : 0) + (newData.parent().child('rounds/4/score').isNumber() ? newData.parent().child('rounds/4/score').val() : 0) + (newData.parent().child('rounds/5/score').isNumber() ? newData.parent().child('rounds/5/score').val() : 0) + (newData.parent().child('rounds/6/score').isNumber() ? newData.parent().child('rounds/6/score').val() : 0) + (newData.parent().child('rounds/7/score').isNumber() ? newData.parent().child('rounds/7/score').val() : 0) + (newData.parent().child('rounds/8/score').isNumber() ? newData.parent().child('rounds/8/score').val() : 0) + (newData.parent().child('rounds/9/score').isNumber() ? newData.parent().child('rounds/9/score').val() : 0)" },
+            "roundStartedAt": { ".validate": "newData.isNumber()" },
             "device": { ".validate": "newData.isString() && (newData.val() === 'phone' || newData.val() === 'wide')" },
             "rounds": {
               "$round": {
-                ".validate": "!data.exists() && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5200"
+                ".validate": "!data.exists() && $round.matches(/^[0-9]$/) && (root.child('challenges').child($code).child('settings/rounds').val() === 10 || $round.matches(/^[0-4]$/)) && (root.child('challenges').child($code).child('settings/rounds').val() !== 3 || $round.matches(/^[0-2]$/)) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5200",
+                "timedOut": { ".validate": "newData.isBoolean()" },
+                "$part": { ".validate": "newData.isNumber() && $part.matches(/^(score|lat|lng|distanceKm|distanceScore|seconds|multiplier|countryBonus|continentBonus|countryPenalty|continentPenalty|latitudeBonus|latitudeOff)$/)" }
               }
-            }
+            },
+            "$other": { ".validate": false }
           }
-        }
+        },
+        "$other": { ".validate": false }
       }
     }
   }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { PICK_AREAS, pickAreaConfig } from '../../src/lib/pickAreas'
-import { comparePlaces, countryFound, preparePlaces } from '../../src/lib/places'
+import { comparePlaces, countryFound, namePlaces, preparePlaces } from '../../src/lib/places'
 import { playable, shadeUnplayableCountries } from '../../src/lib/countryShading'
 import { randomPointIn, REGIONS } from '../../src/lib/regions'
 import { serveOutlines } from '../support/outlines'
@@ -20,6 +20,21 @@ describe('the country a round counts for on the country badges', () => {
     ['no pin, as time ran out', { timedOut: true, score: 0 }, COLUMBUS, null],
     ['an answer at sea', COLUMBUS, at(40, -40), null],
   ])('%s', async (_, guess, answer, expected) => expect(await countryFound(guess, answer)).toBe(expected))
+})
+
+describe('the places named after a round', () => {
+  test.each([
+    ['the wrong country', 'world', at(40.4, -3.7), COLUMBUS, { answer: 'United States of America', guess: 'Spain', right: false }],
+    ['the right country', 'world', at(34, -118), COLUMBUS, { answer: 'United States of America', guess: 'United States of America', right: true }],
+    ['a pin at sea', 'world', at(40, -40), COLUMBUS, { answer: 'United States of America', guess: '', right: false }],
+    ['no pin, as time ran out', 'world', null, COLUMBUS, { answer: 'United States of America', guess: '', right: false }],
+    ['shortened names in full', 'world', at(-3, 23), at(44, 18), { answer: 'Bosnia and Herzegovina', guess: 'Democratic Republic of the Congo', right: false }],
+    ['a far part of a country', 'world', at(48.8, 2.3), at(4, -53), { answer: 'France (South America)', guess: 'France', right: false }],
+    ['the wrong state', 'usa', at(34, -118), COLUMBUS, { answer: 'Ohio', guess: 'California', right: false }],
+    ['the right state', 'usa', at(41, -82.5), COLUMBUS, { answer: 'Ohio', guess: 'Ohio', right: true }],
+    ['a pin over the border from the states', 'usa', at(45, -78), COLUMBUS, { answer: 'Ohio', guess: 'Canada', right: false }],
+    ['an answer at sea', 'world', COLUMBUS, at(40, -40), null],
+  ])('%s', async (_, region, guess, answer, expected) => expect(await namePlaces(region, guess, answer)).toEqual(expected))
 })
 
 describe('the right country and continent', () => {

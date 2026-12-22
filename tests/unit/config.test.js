@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dayStarts, nextDay } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayOfCode, dayStarts, FIRST_DAILY, nextDay } from '../../src/lib/daily'
 import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 import { PAGES } from '../../src/lib/pageNames'
@@ -16,9 +16,21 @@ describe('hosting', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
   })
+  test('the outlines are kept for a year too: their address has their version in it', () => {
+    const entry = hosting.headers.find((h) => h.source === '/geo/**')
+    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+  })
   test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/past', '/settings', '/admin', '/index.html', '/sw.js', '/offline.html', '/manifest.webmanifest'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])
+  })
+  test('other sites can\'t show the game inside theirs, and Google\'s sign-in pages keep their own settings', () => {
+    const { regex, headers } = hosting.headers.find((h) => h.regex)
+    const has = Object.fromEntries(headers.map(({ key, value }) => [key, value]))
+    expect(has['Content-Security-Policy']).toContain("frame-ancestors 'self'")
+    expect(has['X-Content-Type-Options']).toBe('nosniff')
+    for (const path of ['/', '/index.html', '/c/ABCDE', '/admin', '/assets/a.js']) expect(path).toMatch(new RegExp(regex))
+    expect('/__/auth/iframe').not.toMatch(new RegExp(regex))
   })
   test('search engines are told to stay away', () =>
     expect(hosting.headers).toContainEqual({ source: '**', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }))
@@ -56,28 +68,30 @@ describe('database rules', () => {
     expect(rules['.write']).toBeUndefined()
   })
   describe('a daily challenge (a code starting with 9)', () => {
-    const NOW = 1_800_000_000_000
+    const NOW = Date.parse('2026-12-21T18:00:00Z')
     const HOUR = 3_600_000
+    const places5 = Array(5).fill({})
     /** The challenge rule, run on a new challenge the way the database would. */
-    const accepts = (code, value) => {
+    const accepts = (code, value, now = NOW) => {
       const node = (v) => ({
         val: () => v,
+        exists: () => v != null,
         isString: () => typeof v === 'string',
         child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
         hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
       })
       const $code = { matches: (re) => re.test(code), beginsWith: (p) => code.startsWith(p) }
-      return new Function('$code', 'newData', 'now', `return ${rules.challenges.$code['.validate']}`)($code, node(value), NOW)
+      return new Function('$code', 'newData', 'now', `return ${rules.challenges.$code['.validate'].replaceAll('.val().matches(', '.val().match(')}`)($code, node(value), now)
     }
     const daily = (change = {}) => ({
-      createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
+      createdBy: 'me', daily: '2026-12-21', name: dailyName('2026-12-21'), closesAt: boardCloses('2026-12-21'), locations: places5, settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
     test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
     test('takes 5 minutes a round too, from a copy of the game opened before it went down to 3', () =>
       expect(accepts(dailyCode('2026-12-21'), daily({ settings: { ...DAILY_SETTINGS, timeLimit: 300 } }))).toBe(true))
     test('open from the first place its day starts until the last where it ends', () => {
       const day = '2026-12-21'
-      const at = (time) => accepts(dailyCode(day), daily({ closesAt: boardCloses(day) - Date.parse(time) + NOW }))
+      const at = (time) => accepts(dailyCode(day), daily(), Date.parse(time))
       expect(at('2026-12-20T10:00:00Z')).toBe(true) // Kiritimati, UTC+14
       expect(at('2026-12-20T09:00:00Z')).toBe(false)
     })
@@ -91,7 +105,9 @@ describe('database rules', () => {
       ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
       ['open for days', daily({ closesAt: NOW + 52 * HOUR })],
       ['no day', daily({ daily: undefined })],
-    ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBe(false))
+      ['too few places', daily({ locations: Array(4).fill({}) })],
+      ['a name of its own', daily({ name: 'Anything' })],
+    ])('refuses %s', (_, value) => expect(accepts(dailyCode('2026-12-21'), value)).toBeFalsy())
     describe("tomorrow's places, saved ahead", () => {
       const ahead = rules.dailyAhead.$code
       const run = (rule, { code = dailyCode('2026-12-22'), saved, value, uid = 'me' } = {}) => {
@@ -106,7 +122,7 @@ describe('database rules', () => {
         const auth = { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
         return new Function('$code', 'data', 'newData', 'now', 'auth', `return ${rule}`)($code, node(saved), node(value), NOW, auth)
       }
-      const places = (change = {}) => ({ createdBy: 'me', opensAt: NOW + 5 * HOUR, locations: [{}], ready: true, ...change })
+      const places = (change = {}) => ({ createdBy: 'me', opensAt: dayStarts('2026-12-22'), locations: places5, ready: true, ...change })
       test('are hidden until their day starts', () => {
         // The mark is midnight in Chicago; the first midnight anywhere is up to 20 hours before.
         expect(run(ahead['.read'], { saved: places({ opensAt: NOW + 20 * HOUR + 1 }) })).toBe(false)
@@ -121,7 +137,17 @@ describe('database rules', () => {
         expect(run(ahead['.validate'], { value: places({ opensAt: NOW + 46 * HOUR }) })).toBe(false)
         expect(run(ahead['.validate'], { value: places({ createdBy: 'luke' }) })).toBe(false)
         expect(run(ahead['.validate'], { code: 'ABCDE', value: places() })).toBe(false)
+        expect(run(ahead['.validate'], { code: dailyCode('2026-12-23'), value: places() })).toBe(false)
       })
+    })
+    test('the rules read the day from any code, for the next 80 years', () => {
+      const sum = rules.challenges.$code['.validate'].match(/closesAt'\)\.val\(\) === (\(1767225600000 .*?) \+ 36 \*/)[1]
+      const read = new Function('$code', `return ${sum}`)
+      for (let day = FIRST_DAILY; day < '2106'; day = nextDay(day)) {
+        const code = dailyCode(day)
+        if (dayOfCode(code) !== day) throw new Error(`${day} ${dayOfCode(code)}`)
+        if (read({ matches: (re) => re.test(code) }) !== Date.parse(`${day}T00:00:00Z`) || !code.startsWith('9A')) throw new Error(`${day} ${code}`)
+      }
     })
     test('other codes can have any settings', () =>
       expect(accepts('ABCDE', daily({ daily: undefined, settings: { ...DAILY_SETTINGS, region: 'usa' }, closesAt: NOW + 48 * HOUR }))).toBe(true))
@@ -400,7 +426,7 @@ describe('database rules', () => {
     test("a result's start and finish are the database clock", () => {
       const result = rules.challenges.$code.results.$uid
       const at = (key, before, value) => run(result[key]['.validate'], `challenges/ABCDE/results/me/${key}`, {
-        before: db(null, { result: { [key]: before } }), after: db(null, { result: { [key]: value } }) })
+        before: db(null, { result: { [key]: before } }), after: db(null, { result: { rounds: Array(5).fill({}), [key]: value } }) })
       expect(at('startedAt', undefined, NOW) && at('startedAt', 5, 5) && at('finishedAt', undefined, NOW)).toBe(true)
       expect(at('startedAt', undefined, 5) || at('startedAt', 5, NOW) || at('finishedAt', undefined, 5)).toBe(false)
     })
@@ -477,9 +503,9 @@ describe('database rules', () => {
   })
   describe('your daily (single player)', () => {
     const DAY = 86_400_000
-    const NOW = 1_800_000_000_000
+    const NOW = Date.parse('2026-12-21T18:00:00Z')
     const CODE = dailyCode('2026-12-21')
-    const run = (rule, { saved = {}, data, value, parent, uid = 'me', $code = CODE, $round = '0' } = {}) => {
+    const run = (rule, { saved = {}, data, value, parent, uid = 'me', $code = CODE, $round = '0', now = NOW } = {}) => {
       const node = (v, up) => ({
         val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number', isBoolean: () => typeof v === 'boolean', isString: () => typeof v === 'string',
         child: (path) => node(String(path).split('/').reduce((o, k) => o?.[k], v)), parent: () => node(up),
@@ -488,7 +514,7 @@ describe('database rules', () => {
       const text = (t) => ({ matches: (re) => re.test(t), beginsWith: (p) => t.startsWith(p), toString: () => t })
       const auth = uid && { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
       return new Function('$uid', '$code', '$round', 'root', 'data', 'newData', 'auth', 'now', `return ${rule}`)(
-        'me', text($code), text($round), node(saved), node(data), node(value, parent), auth, NOW)
+        'me', text($code), text($round), node(saved), node(data), node(value, parent), auth, now)
     }
     const places = rules.soloDaily.$code
     const mine = rules.soloResults.$uid
@@ -506,7 +532,7 @@ describe('database rules', () => {
     test('its places are hidden until the day starts, and saved once', () => {
       expect(run(places['.read'], { data: { opensAt: NOW + (20 / 24) * DAY + 1 } })).toBe(false)
       expect(run(places['.read'], { data: { opensAt: NOW + (20 / 24) * DAY } })).toBe(true)
-      const value = { createdBy: 'me', opensAt: NOW - DAY / 2, locations: [{}], ready: true }
+      const value = { createdBy: 'me', opensAt: dayStarts('2026-12-21'), locations: Array(5).fill({}), ready: true }
       expect(run(places['.write'], { value })).toBe(true)
       expect(run(places['.write'], { data: value, value })).toBe(false)
       expect(run(places['.validate'], { value })).toBe(true)
@@ -520,16 +546,17 @@ describe('database rules', () => {
       for (const day of ['2026-12-21', '2026-07-04']) {
         const starts = Date.parse(`${day}T00:00:00Z`) - offset * 3_600_000
         for (const time of [starts, starts + DAY - 1]) {
-          const from = (opensAt) => NOW + opensAt - time // as if it were `time` now
-          const today = from(dayStarts(day))
-          const tomorrow = from(dayStarts(nextDay(day)))
-          const value = (opensAt) => ({ createdBy: 'me', opensAt, locations: [{}], ready: true })
+          const today = dayStarts(day)
+          const tomorrow = dayStarts(nextDay(day))
+          const value = (opensAt) => ({ createdBy: 'me', opensAt, locations: Array(5).fill({}), ready: true })
+          const at = { now: time, $code: dailyCode(day) }
+          const next = { now: time, $code: dailyCode(nextDay(day)) }
           for (const { $code: list } of [rules.soloDaily, rules.dailyAhead]) {
-            expect(run(list['.read'], { data: { opensAt: today } })).toBe(true)
-            expect(run(list['.validate'], { value: value(tomorrow) })).toBe(true)
+            expect(run(list['.read'], { ...at, data: { opensAt: today } })).toBe(true)
+            expect(run(list['.validate'], { ...next, value: value(tomorrow) })).toBe(true)
           }
-          expect(run(places['.validate'], { value: value(today) })).toBe(true)
-          expect(run(mine.$code['.write'], { saved: saved(today), value: {} })).toBe(true)
+          expect(run(places['.validate'], { ...at, value: value(today) })).toBe(true)
+          expect(run(mine.$code['.write'], { ...at, saved: { soloDaily: { [at.$code]: { opensAt: today } } }, value: {} })).toBe(true)
         }
       }
     })

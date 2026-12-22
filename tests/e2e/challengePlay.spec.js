@@ -29,7 +29,7 @@ test('the open list: only challenges you created or joined, soonest first, with 
   await expect(list.getByRole('listitem')).toHaveCount(4)
   expect(await list.getByRole('button').allInnerTexts()).toEqual(['See scores', 'List for everyone', 'Delete', 'Play', 'Carry on', 'List for everyone', 'Delete', 'Play'])
   await expect(list).not.toContainText('Race') // Luke's: its link or code opens it
-  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Play: World · No move · 1 rounds · 1 min per round · speed counts')
+  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Play: World · No move · 1 round · 1 min per round · speed counts')
   await expect(list).not.toContainText('Closed one')
   await expect(list).not.toContainText('6,321')
 })
@@ -239,4 +239,12 @@ test('leaving mid-round is saved for the owner, and nobody is stopped', async ({
   await guess(page)
   await expect.poll(async () => (await database(page)).data.checks?.NEW22.me[0]).toMatchObject({ away: 1, awaySeconds: 1, guessedAt: expect.any(Number), startedAt: expect.any(Number) })
   expect(await page.evaluate(() => localStorage.getItem('pinpoint-roam:away'))).toBeNull()
+})
+
+test("a challenge's first screen gets the maps ready without using a map or Street View load", async ({ page }) => {
+  const outlines = page.waitForRequest(/\/geo\/countries\.json/) // the grey countries, part of the same preparation
+  await page.goto('/c/NEW22')
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+  await outlines
+  expect(await page.evaluate(() => [window.testMaps.maps, window.testMaps.viewers])).toEqual([0, 0])
 })

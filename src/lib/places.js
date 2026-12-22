@@ -194,3 +194,48 @@ export async function countryFound(guess, answer) {
   if (guess?.lat == null || !(await comparePlaces('world', guess, answer)).rightCountry) return null
   return landAt(await loadCountryPieces(), answer).name
 }
+
+/** The outlines shorten some names. These are the ones players see in full. */
+const FULL_NAMES = {
+  'Antigua and Barb.': 'Antigua and Barbuda', 'Bosnia and Herz.': 'Bosnia and Herzegovina',
+  'Br. Indian Ocean Ter.': 'British Indian Ocean Territory', 'British Virgin Is.': 'British Virgin Islands',
+  'Cayman Is.': 'Cayman Islands', 'Central African Rep.': 'Central African Republic', Congo: 'Republic of the Congo',
+  'Cook Is.': 'Cook Islands', 'Dem. Rep. Congo': 'Democratic Republic of the Congo', 'Dominican Rep.': 'Dominican Republic',
+  'Eq. Guinea': 'Equatorial Guinea', eSwatini: 'Eswatini', 'Faeroe Is.': 'Faroe Islands', 'Falkland Is.': 'Falkland Islands',
+  'Fr. Polynesia': 'French Polynesia', 'Fr. S. Antarctic Lands': 'French Southern and Antarctic Lands',
+  'Heard I. and McDonald Is.': 'Heard Island and McDonald Islands', 'Indian Ocean Ter.': 'Australian Indian Ocean Territories',
+  Macedonia: 'North Macedonia', 'Marshall Is.': 'Marshall Islands', 'N. Cyprus': 'Northern Cyprus',
+  'N. Mariana Is.': 'Northern Mariana Islands', 'Pitcairn Is.': 'Pitcairn Islands', 'S. Geo. and the Is.': 'South Georgia',
+  'S. Sudan': 'South Sudan', 'Solomon Is.': 'Solomon Islands', 'St-Barthélemy': 'Saint Barthélemy', 'St-Martin': 'Saint Martin',
+  'St. Kitts and Nevis': 'Saint Kitts and Nevis', 'St. Pierre and Miquelon': 'Saint Pierre and Miquelon',
+  'St. Vin. and Gren.': 'Saint Vincent and the Grenadines', 'São Tomé and Principe': 'São Tomé and Príncipe',
+  'Turks and Caicos Is.': 'Turks and Caicos Islands', 'U.S. Virgin Is.': 'U.S. Virgin Islands', 'W. Sahara': 'Western Sahara',
+  'Wallis and Futuna Is.': 'Wallis and Futuna',
+}
+/** Said after a country's name for its parts far from home, by continent (see FAR_PARTS). */
+const FAR_NAMES = {
+  France: { southAmerica: 'South America', northAmerica: 'Caribbean', africa: 'Indian Ocean' },
+  Netherlands: { northAmerica: 'Caribbean' },
+}
+function fullName(piece) {
+  if (!piece) return ''
+  const far = FAR_NAMES[piece.name]?.[piece.continents?.[0]]
+  return `${FULL_NAMES[piece.name] ?? piece.name}${far ? ` (${far})` : ''}`
+}
+
+/**
+ * The country a round was in and the one the pin was in, as { answer, guess,
+ * right }, for the result screens; states in the USA region. `guess` is empty
+ * at sea or with no pin. Null if the answer itself can't be placed.
+ */
+export async function namePlaces(regionKey, guess, answer) {
+  const pieces = await loadCountryPieces()
+  const states = regionKey === 'usa' ? await loadStates() : null
+  const here = landAt(states ?? pieces, answer)
+  if (!here) return null
+  if (guess?.lat == null) return { answer: fullName(here), guess: '', right: false }
+  const right = Boolean((await comparePlaces(regionKey, guess, answer)).rightCountry)
+  const abroad = states && pieces.find((p) => p.name !== PICK_AREAS.usa.parent && contains(p, guess))
+  const there = right ? here : abroad || landAt(states ?? pieces, guess)
+  return { answer: fullName(here), guess: fullName(there), right }
+}

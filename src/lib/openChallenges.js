@@ -24,7 +24,7 @@ export function describeSettings(saved) {
   return [
     REGIONS[settings.region]?.label ?? settings.region,
     MOVEMENTS[settings.movement],
-    `${settings.rounds} rounds`,
+    `${settings.rounds} ${settings.rounds === 1 ? 'round' : 'rounds'}`,
     settings.timeLimit ? `${settings.timeLimit / 60} min per round` : 'no time limit',
     speedCounts(settings) && 'speed counts',
   ].filter(Boolean).join(' · ')

@@ -69,6 +69,7 @@ defineExpose({ settings }); // the start card's scoring info follows these setti
 const minimumOpen = computed(
   () => (settings.value.rounds * settings.value.timeLimit) / 60,
 );
+const invited = computed(() => !currentUser.value && ch.pendingCode && ch.error);
 const codeReady = computed(
   () => normaliseCode(form.code).length === CODE_LENGTH,
 );
@@ -118,6 +119,11 @@ function create() {
       Everyone plays the same places on their own time. Scores stay hidden until
       you finish.
     </p>
+    <!-- A shared link opened before signing in: ch.error says which challenge is waiting. -->
+    <div v-if="invited" role="status" :class="[ui.note, 'text-center']">
+      <p class="font-bold">You're invited to a challenge</p>
+      <p :class="ui.small">{{ ch.error }}</p>
+    </div>
     <AccountBar />
     <UnlistedNote />
   </template>
@@ -277,7 +283,7 @@ function create() {
       </button>
     </fieldset>
   </div>
-  <p v-if="ch.firebaseConfigured && ch.error" :class="ui.errorText">
+  <p v-if="ch.firebaseConfigured && ch.error && !invited" role="alert" :class="ui.cardError">
     {{ ch.error }}
   </p>
 </template>

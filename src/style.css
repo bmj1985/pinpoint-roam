@@ -5,6 +5,8 @@
   @media (max-width: 639px) { @slot; }
   @media (max-height: 500px) { @slot; }
 }
+/* Windows too low for the Street View buttons to stack up the left side, below Google's compass. */
+@custom-variant squat (@media (min-width: 640px) and (max-height: 660px));
 /* Short landscape screens only. */
 @custom-variant short (@media (max-height: 500px));
 
@@ -30,7 +32,15 @@
   html { line-height: normal; }
   body {
     color: var(--color-ink);
-    background: linear-gradient(160deg, var(--color-brand-dark), var(--color-brand) 50%, var(--color-accent)) fixed;
+  }
+  /* On a layer of its own, as iPhones ignore background-attachment: fixed and would repeat the colours down a long page. */
+  html { background: var(--color-brand-dark); }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(160deg, var(--color-brand-dark), var(--color-brand) 50%, var(--color-accent));
   }
   button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
 

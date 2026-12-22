@@ -64,9 +64,9 @@ const earnedDate = ({ tier }) => (tier ? date.format(earnedOn(tier.id)) : '')
             v-for="b in BADGES"
             :key="b.id"
             class="flex items-center gap-3 rounded-[10px] border-2 px-3 py-2 text-left"
-            :class="earnedOn(b.id) ? 'border-brand bg-white' : 'border-[#e5e0cf] opacity-60'"
+            :class="earnedOn(b.id) ? 'border-brand bg-white' : 'border-[#e5e0cf]'"
           >
-            <span class="text-[1.6rem]" :class="!earnedOn(b.id) && 'grayscale'" aria-hidden="true">{{ b.icon }}</span>
+            <span class="text-[1.6rem]" :class="!earnedOn(b.id) && 'opacity-60 grayscale'" aria-hidden="true">{{ b.icon }}</span>
             <span class="min-w-0">
               <span class="block font-semibold">{{ b.name }}</span>
               <span :class="[ui.muted, ui.small, 'block']">

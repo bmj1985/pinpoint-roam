@@ -29,10 +29,10 @@ async function signIn() {
       <a
         v-if="route.page !== 'badges'"
         :href="BADGES_PAGE"
-        class="text-[0.8rem] text-[#6b7280] underline"
+        :class="[ui.tapLink, 'text-[0.8rem] text-[#6b7280] underline']"
         @click.prevent="push(BADGES_PAGE)"
       >Badges</a>
-      <button class="text-[0.8rem] text-[#6b7280] underline" @click="signOutUser()">Sign out</button>
+      <button :class="[ui.tapLink, 'text-[0.8rem] text-[#6b7280] underline']" @click="signOutUser()">Sign out</button>
     </span>
   </div>
   <template v-else>

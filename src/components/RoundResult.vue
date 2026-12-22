@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { addMarker, addGuessLine, fitTo, cardClearance, COLORS, explore } from '../lib/mapHelpers'
 import { takeMap } from '../lib/sharedMap'
@@ -7,6 +7,9 @@ import { formatDistance, hasSum, maxRoundScore } from '../lib/geo'
 import ScoringInfo from './ScoringInfo.vue'
 import SpeedScore from './SpeedScore.vue'
 import { famousPlace, placeLabel } from '../lib/famousPlaces'
+import { namePlaces } from '../lib/places'
+import { onEnter } from '../lib/keys'
+import RoundPlace from './RoundPlace.vue'
 import { ui } from '../lib/ui'
 
 const game = useGameStore()
@@ -17,6 +20,8 @@ const el = ref(null)
 const card = ref(null)
 /** Whether Street View is open over the map: the card and buttons step aside. */
 const exploring = ref(false)
+/** The country it was in, and the pin's. A landmark's name already has it. */
+const place = ref(null)
 let session
 
 onMounted(async () => {
@@ -32,9 +37,15 @@ onMounted(async () => {
     keep(await addGuessLine(map, round.guess, answer))
     points.push(round.guess)
   }
+  if (!landmark) {
+    // Before the map is fitted, as it makes the card taller.
+    place.value = await namePlaces(game.settings.region, round.guess, answer).catch(() => null)
+    await nextTick()
+  }
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
 onBeforeUnmount(() => session?.release())
+onEnter(() => !exploring.value && !game.loading && game.nextRound())
 
 function exitGame() {
   if (window.confirm(game.exitQuestion)) game.reset()
@@ -52,6 +63,7 @@ function exitGame() {
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>
       </template>
       <p v-else :class="ui.big">Time ran out</p>
+      <RoundPlace :place="place" :region="game.settings.region" />
       <div :class="ui.bar"><div :class="ui.barFill" :style="{ width: (round.score / maxRoundScore(game.settings)) * 100 + '%' }"></div></div>
       <p v-if="hasSum(round)" :class="[ui.muted, ui.para]"><SpeedScore :round="round" :region="game.settings.region" /></p>
       <p :class="ui.para">{{ round.score.toLocaleString() }} points · total {{ game.totalScore.toLocaleString() }}</p>

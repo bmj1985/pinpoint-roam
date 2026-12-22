@@ -29,7 +29,7 @@ test('the open list: only challenges you created or joined, soonest first, with 
   await expect(list.getByRole('listitem')).toHaveCount(4)
   expect(await list.getByRole('button').allInnerTexts()).toEqual(['See scores', 'List for everyone', 'Delete', 'Play', 'Carry on', 'List for everyone', 'Delete', 'Play'])
   await expect(list).not.toContainText('Race') // Luke's: its link or code opens it
-  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Play: World · No move · 1 rounds · 1 min per round · speed counts')
+  expect(await list.getByRole('button').last().getAttribute('aria-label')).toBe('Play: World · No move · 1 round · 1 min per round · speed counts')
   await expect(list).not.toContainText('Closed one')
   await expect(list).not.toContainText('6,321')
 })

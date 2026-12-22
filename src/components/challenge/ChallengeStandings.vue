@@ -220,7 +220,8 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
         <ScoringInfo :settings="ch.settings" family />
       </div>
-      <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}</p>
+      <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}<span v-if="ch.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ ch.creator }}</span></p>
+      <p v-else-if="ch.creator" :class="[ui.muted, ui.small, 'px-6']">{{ ch.creator }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
       <p :class="[ui.muted, ui.small, ui.para]">
         {{ MOVEMENTS[ch.settings.movement] }} ·

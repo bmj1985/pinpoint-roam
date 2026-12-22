@@ -45,6 +45,31 @@ test.describe('with listed challenges', () => {
     await expect(everyone(page)).toHaveCount(0)
   })
 
+  test('a creator lists an older challenge for everyone, and makes it link-only again', async ({ page }) => {
+    await page.goto('/')
+    const row = yours(page).getByRole('listitem').filter({ hasText: 'New one' })
+    await row.getByRole('button', { name: 'List New one for everyone' }).click()
+    await expect(row).toContainText('Listed for everyone')
+    let { data } = await database(page)
+    expect(data.challenges.NEW22.listed).toBe(true)
+    expect(data.listedChallenges.NEW22).toBe(data.challenges.NEW22.closesAt)
+    await row.getByRole('button', { name: 'Make New one link-only' }).click()
+    await expect(row).not.toContainText('Listed for everyone')
+    ;({ data } = await database(page))
+    expect(data.challenges.NEW22.listed).toBeUndefined()
+    expect(data.listedChallenges.NEW22).toBeUndefined()
+  })
+
+  test("only the creator can, and it says so if it doesn't save", async ({ page }) => {
+    await page.goto('/')
+    const joined = yours(page).getByRole('listitem').filter({ hasText: 'Already in it' })
+    await expect(joined).toBeVisible()
+    await expect(joined.getByRole('button', { name: /link-only|for everyone/ })).toHaveCount(0)
+    await page.evaluate(() => sessionStorage.setItem('test:refuse-writes', 'yes'))
+    await page.getByRole('button', { name: 'List New one for everyone' }).click()
+    await expect(yours(page).getByRole('alert')).toContainText("Couldn't change it. Try again.")
+  })
+
   for (const [size, viewport] of [['phone', { width: 320, height: 568 }], ['computer', { width: 1440, height: 900 }]]) {
     test(`fits on a ${size}`, async ({ page }) => {
       await page.setViewportSize(viewport)

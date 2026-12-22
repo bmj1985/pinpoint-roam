@@ -260,6 +260,7 @@ function create() {
             ? "Anyone signed in can find and join it on the Challenge tab."
             : "Only people you send the link or code to can join."
         }}
+        You can change this while it's open.
       </p>
       <button
         :class="[ui.btnPrimary, 'sm:col-span-2 lg:col-span-4']"

@@ -80,8 +80,15 @@ async function save(uid, code, closesAt) {
 /**
  * Puts a challenge on the list everyone signed in can read (listedChallenges,
  * as code and closing time). The database only takes it from the challenge's
- * creator, and only if they listed it when they made it.
+ * creator, and only while they have it listed.
  */
 export function listForEveryone(code, closesAt) {
   database.set(database.ref(getDb(), `listedChallenges/${code}`), closesAt).catch(() => {})
 }
+
+/** Lists an open challenge for everyone, or makes it link-only again. Only its creator can; whoever has joined stays in. */
+export const setListed = (code, closesAt, listed) =>
+  database.update(database.ref(getDb()), {
+    [`challenges/${code}/listed`]: listed || null,
+    [`listedChallenges/${code}`]: listed ? closesAt : null,
+  })

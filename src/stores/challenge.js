@@ -254,7 +254,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       watchServerTime()
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
-        ...(listed && { listed: true }), // nor can this: anyone signed in can find it, not just by its link
+        ...(listed && { listed: true }), // anyone signed in can find it, not just by its link; its creator can change this (setListed)
         createdBy: user.uid,
         creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),

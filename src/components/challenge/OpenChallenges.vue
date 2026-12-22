@@ -7,6 +7,7 @@ import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 import { useHiddenStore } from '../../stores/hidden'
 import HiddenNote from './HiddenNote.vue'
+import ListSwitch from './ListSwitch.vue'
 import RemoveChallenge from './RemoveChallenge.vue'
 
 /**
@@ -63,11 +64,11 @@ onUnmounted(() => {
           <p :class="!c.name && 'font-semibold'">{{ c.about }}<span v-if="!c.name && c.creator" class="font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>
           <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>
           <p v-if="c.listed && !everyone" :class="ui.muted">Listed for everyone</p>
-          <RemoveChallenge
-            v-if="c.removal"
-            :code="c.code" :name="c.name || c.about" :removal="c.removal" :played="c.mine !== 'new'"
-            :class="[ui.muted, 'block']"
-          />
+          <!-- Only on challenges you created. -->
+          <div v-if="c.removal" :class="[ui.muted, 'flex flex-wrap gap-x-4']">
+            <ListSwitch :code="c.code" :name="c.name || c.about" :closes-at="c.closesAt" :listed="c.listed" />
+            <RemoveChallenge :code="c.code" :name="c.name || c.about" :removal="c.removal" :played="c.mine !== 'new'" />
+          </div>
         </div>
         <button
           class="flex-none rounded-full border-2 px-3 py-1 text-[0.9rem] font-semibold disabled:opacity-55"

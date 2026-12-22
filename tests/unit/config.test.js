@@ -213,38 +213,80 @@ describe('database rules', () => {
       expect(run(mine.$code['.write'], { data: 5 })).toBe(true)
       expect(run(mine.$code['.write'], { data: 5, uid: 'luke' })).toBe(false)
     })
-    test('anyone signed in can read the list for everyone, and only its challenges’ creators add to it', () => {
+    describe('the list for everyone', () => {
       const all = rules.listedChallenges
-      expect(run(all['.read'], { uid: 'luke' })).toBe(true)
-      expect(run(all['.read'], { uid: null })).toBeFalsy()
-      expect(run(all['.read'], { provider: 'anonymous' })).toBe(false)
-      expect(all['.indexOn']).toBe('.value')
-      expect(all['.write']).toBeUndefined()
-      const challenge = { createdBy: 'me', closesAt: 5, listed: true }
-      const add = (c, { value = 5, ...as } = {}) => {
-        const saved = { challenges: { ABCDE: c } }
-        return Boolean(run(all.$code['.write'], { saved, value, ...as }) && run(all.$code['.validate'], { saved, value, ...as }))
+      const flag = rules.challenges.$code.listed
+      const challenge = { createdBy: 'me', closesAt: 5000, listed: true }
+      /** Whether the database takes a write, as { path: value } from `before`, checking each path's rules. */
+      const takes = (before, changes, { uid = 'me', $code = 'ABCDE' } = {}) => {
+        const after = structuredClone(before)
+        for (const [path, value] of Object.entries(changes)) {
+          const keys = path.split('/')
+          const last = keys.pop()
+          keys.reduce((o, k) => (o[k] ??= {}), after)[last] = value
+        }
+        const node = (db, keys) => {
+          const v = keys.reduce((o, k) => o?.[k], db)
+          return {
+            val: () => v ?? null, exists: () => v != null, isNumber: () => typeof v === 'number',
+            child: (p) => node(db, [...keys, ...String(p).split('/')]), parent: () => node(db, keys.slice(0, -1)),
+          }
+        }
+        const auth = uid && { uid, token: { firebase: { sign_in_provider: 'google.com' } } }
+        const key = { beginsWith: (p) => $code.startsWith(p), toString: () => $code }
+        return Object.entries(changes).every(([path, value]) => {
+          const rule = path.startsWith('listedChallenges') ? all.$code : flag
+          const ok = (kind) => new Function('$code', 'root', 'data', 'newData', 'auth', 'now', `return ${rule[kind]}`)(
+            key, node(before, []), node(before, path.split('/')), node(after, path.split('/')), auth, 1000)
+          return Boolean(ok('.write') && (value === null || ok('.validate')))
+        })
       }
-      expect(add(challenge)).toBe(true)
-      expect(add(challenge, { uid: 'luke' })).toBe(false)
-      expect(add(challenge, { uid: null })).toBe(false)
-      expect(add(challenge, { value: 6 })).toBe(false)
-      expect(add({ ...challenge, listed: undefined })).toBe(false) // link-only ones, and all from before the switch
-      expect(add(undefined)).toBe(false)
-    })
-    test('one leaves the list for everyone only once the challenge is gone', () => {
-      const rule = rules.listedChallenges.$code['.write']
-      const challenge = { createdBy: 'me', closesAt: 5, listed: true }
-      expect(run(rule, { data: 5 })).toBe(true)
-      expect(run(rule, { data: 5, saved: { challenges: { ABCDE: challenge } }, uid: 'luke' })).toBe(false)
-      expect(run(rule, { data: 5, uid: null })).toBeFalsy()
-    })
-    test('a challenge is listed or not from the start, and never a daily', () => {
-      const rule = rules.challenges.$code.listed['.validate']
-      expect(run(rule, { value: true })).toBe(true)
-      expect(run(rule, { value: false })).toBe(false)
-      expect(run(rule, { value: 'yes' })).toBe(false)
-      expect(run(rule, { value: true, $code: '9AAAB' })).toBe(false)
+      const has = (c, entry) => ({ challenges: { ABCDE: c }, listedChallenges: { ABCDE: entry } })
+      const on = { 'challenges/ABCDE/listed': true, 'listedChallenges/ABCDE': 5000 }
+      const off = { 'challenges/ABCDE/listed': null, 'listedChallenges/ABCDE': null }
+      const linkOnly = { ...challenge, listed: undefined }
+
+      test('is there for anyone signed in to read', () => {
+        expect(run(all['.read'], { uid: 'luke' })).toBe(true)
+        expect(run(all['.read'], { uid: null })).toBeFalsy()
+        expect(run(all['.read'], { provider: 'anonymous' })).toBe(false)
+        expect(all['.indexOn']).toBe('.value')
+        expect(all['.write']).toBeUndefined()
+      })
+      test('takes listed challenges from their creators only, with their closing time', () => {
+        const add = { 'listedChallenges/ABCDE': 5000 }
+        expect(takes(has(challenge), add)).toBe(true)
+        expect(takes(has(challenge), add, { uid: 'luke' })).toBe(false)
+        expect(takes(has(challenge), add, { uid: null })).toBe(false)
+        expect(takes(has(challenge), { 'listedChallenges/ABCDE': 6000 })).toBe(false)
+        expect(takes(has(linkOnly), add)).toBe(false)
+        expect(takes({}, add)).toBe(false)
+      })
+      test('a creator can put an open challenge on it, or take it off again', () => {
+        expect(takes(has(linkOnly), on)).toBe(true)
+        expect(takes(has(challenge, 5000), off)).toBe(true)
+        for (const uid of ['luke', null]) {
+          expect(takes(has(linkOnly), on, { uid })).toBe(false)
+          expect(takes(has(challenge, 5000), off, { uid })).toBe(false)
+        }
+      })
+      test('but not once it has closed', () => {
+        expect(takes(has({ ...linkOnly, closesAt: 900 }), { 'challenges/ABCDE/listed': true })).toBe(false)
+        expect(takes(has({ ...challenge, closesAt: 900 }), { 'challenges/ABCDE/listed': null })).toBe(false)
+      })
+      test('one stays on it while it is listed, and goes when it no longer is, or is deleted', () => {
+        const remove = { 'listedChallenges/ABCDE': null }
+        expect(takes(has(challenge, 5000), remove)).toBe(false)
+        expect(takes(has(linkOnly, 5000), remove)).toBe(true)
+        expect(takes(has(undefined, 5000), remove)).toBe(true)
+        expect(takes(has(undefined, 5000), remove, { uid: null })).toBe(false)
+      })
+      test('never a daily, and listed is true or nothing', () => {
+        expect(run(flag['.validate'], { value: true })).toBe(true)
+        expect(run(flag['.validate'], { value: false })).toBe(false)
+        expect(run(flag['.validate'], { value: 'yes' })).toBe(false)
+        expect(run(flag['.validate'], { value: true, $code: '9AAAB' })).toBe(false)
+      })
     })
     test('what a player hides is theirs alone, and only challenges they created', () => {
       const hidden = rules.hiddenChallenges.$uid

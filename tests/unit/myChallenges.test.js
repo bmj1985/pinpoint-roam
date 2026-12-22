@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { currentUser } from '../../src/lib/firebase'
-import { forgetListing, listChallenge, retryListings, unlisted } from '../../src/lib/myChallenges'
+import { forgetListing, listChallenge, retryListings, setListed, unlisted } from '../../src/lib/myChallenges'
 
 vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
 
@@ -93,4 +93,14 @@ test('signing out stops the retries, which carry on for that player next time', 
   retryListings('me')
   await wait(50)
   expect(listed()).toEqual({ ABCDE: CLOSES })
+})
+
+test('a creator lists a challenge for everyone, or makes it link-only again, in one save', async () => {
+  sessionStorage.setItem('test:database', JSON.stringify({ data: { challenges: { ABCDE: { createdBy: 'me', closesAt: CLOSES } } }, log: [] }))
+  await Promise.all([setListed('ABCDE', CLOSES, true), wait(50)])
+  expect(stored().data).toMatchObject({ challenges: { ABCDE: { listed: true } }, listedChallenges: { ABCDE: CLOSES } })
+  await Promise.all([setListed('ABCDE', CLOSES, false), wait(50)])
+  expect(stored().data.challenges.ABCDE).toEqual({ createdBy: 'me', closesAt: CLOSES })
+  expect(stored().data.listedChallenges).toEqual({})
+  expect(stored().log).toHaveLength(2)
 })

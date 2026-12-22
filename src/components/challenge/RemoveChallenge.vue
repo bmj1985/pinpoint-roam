@@ -51,7 +51,7 @@ const remove = () => attempt(async () => {
   <span>
     <button
       type="button"
-      class="py-1 underline"
+      :class="[ui.tapLink, 'py-1 underline']"
       :disabled="busy"
       :aria-label="`${removal === 'hide' ? 'Hide' : 'Delete'} ${name}`"
       @click="press"

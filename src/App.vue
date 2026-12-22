@@ -72,8 +72,8 @@ watchPages(() => ({
     <RoundResult v-else-if="game.phase === 'result'" :key="'r' + game.currentIndex" />
     <GameSummary v-else-if="game.phase === 'summary'" />
     <SettingsDialog v-if="route.page === 'settings' && game.phase === 'menu'" />
-    <div v-if="game.loading" :class="ui.overlay">Finding a place to drop you…</div>
-    <div v-if="game.error && game.phase !== 'menu'" :class="ui.overlayError">
+    <div v-if="game.loading" role="status" :class="ui.overlay">Finding a place to drop you…</div>
+    <div v-if="game.error && game.phase !== 'menu'" role="alert" :class="ui.overlayError">
       <p>{{ game.error }}</p>
       <div :class="ui.row">
         <button :class="ui.btn" @click="game.tryAgain()">Try again</button>
@@ -81,6 +81,6 @@ watchPages(() => ({
       </div>
     </div>
   </template>
-  <div v-if="challenge.busy" :class="ui.overlay">{{ challenge.busy }}</div>
+  <div v-if="challenge.busy" role="status" :class="ui.overlay">{{ challenge.busy }}</div>
   <BadgeToast />
 </template>

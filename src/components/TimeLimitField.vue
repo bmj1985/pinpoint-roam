@@ -70,7 +70,7 @@ const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.va
             type="button"
             :aria-pressed="Number(minutes) === m"
             :class="[
-              'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold',
+              'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold pointer-coarse:px-3 pointer-coarse:py-2',
               Number(minutes) === m ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
             ]"
             @click="pick(m)"

@@ -324,6 +324,6 @@ describe('famous places', () => {
     await game.startGame({ region: 'famous', movement: 'move', rounds: 3 })
     await game.submitGuess(COLUMBUS)
     await game.nextRound()
-    expect(JSON.parse(localStorage.getItem('pinpoint-roam:famous-seen'))).toEqual(['place-1', 'place-2'])
+    await vi.waitFor(() => expect(JSON.parse(localStorage.getItem('pinpoint-roam:famous-seen'))).toEqual(['place-1', 'place-2']))
   })
 })

@@ -186,11 +186,21 @@ export const contains = (place, { lat, lng }) =>
       (lng < 0 && inBox(p.box, lng + 360, lat) && inRings(p.rings, lng + 360, lat)),
   )
 
+/**
+ * A file of outlines, by its name in public/geo without ".json". They're
+ * cached for good (see firebase.json), so the address carries their version,
+ * from vite.config.js: new outlines get a new address.
+ */
+const geoUrl = (file) => {
+  const { BASE_URL = '/', VITE_GEO_VERSION: version } = import.meta.env ?? {}
+  return `${BASE_URL}geo/${file}.json${version ? `?v=${version}` : ''}`
+}
+
 const files = {}
 
 /** Loads a shapes file from public/geo once (countries: about 110 KB gzipped). */
 export function loadFile(file) {
-  files[file] ??= fetch(`${import.meta.env?.BASE_URL ?? "/"}geo/${file}.json`).then((res) => {
+  files[file] ??= fetch(geoUrl(file)).then((res) => {
     if (!res.ok) throw new Error(`Could not load ${file} outlines`)
     return res.json().then((shapes) =>
       shapes.map(({ name, polygons }) => ({ name, polygons: polygons.map((p) => p.map(decodeRing)) })),
@@ -200,11 +210,29 @@ export function loadFile(file) {
   return files[file]
 }
 
+const outlines = {}
+
+/** Every place in a shapes file, whole. Worked out once, as each region needs them, and the grey on the guess map too. */
+export function loadOutlines(file) {
+  outlines[file] ??= loadFile(file).then((shapes) => shapes.map((s) => makePlace(s.name, s.polygons)))
+  outlines[file].catch(() => delete outlines[file])
+  return outlines[file]
+}
+
+/** Gives a place its squares of the coverage map, which are only worked out once a round picks that place. */
+function addCells(place, entry) {
+  let cells
+  Object.defineProperty(place, 'cells', {
+    enumerable: true,
+    get: () => (cells ??= decodeCells(entry)),
+  })
+}
+
 let coverageFile
 
 /** The coverage map (see coverage.js), or null when there is none. Fails if it can't be fetched, so a later try can. */
 function loadCoverage() {
-  coverageFile ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/coverage.json`).then((res) => (res.ok ? res.json() : null))
+  coverageFile ??= fetch(geoUrl('coverage')).then((res) => (res.ok ? res.json() : null))
   coverageFile.catch(() => (coverageFile = undefined))
   return coverageFile
 }
@@ -214,7 +242,7 @@ const borderTiles = {}
 
 /** The index of the exact borders (see scripts/build-borders.mjs): the countries in them, and which tiles exist. */
 function loadBordersIndex() {
-  bordersIndex ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/borders/index.json`).then((res) =>
+  bordersIndex ??= fetch(geoUrl('borders/index')).then((res) =>
     res.ok ? res.json().then((index) => ({ ...index, countries: new Set(index.countries), tiles: new Set(index.tiles) })) : null,
   )
   bordersIndex.catch(() => (bordersIndex = undefined))
@@ -226,7 +254,7 @@ const tileKey = ({ lat, lng }, size) => `t${Math.floor(lat / size) * size}_${Mat
 /** One tile of exact borders: each country's part of it, as a place. A tile with no land border is empty. */
 function loadTile(key, { scale, tiles }) {
   if (!tiles.has(key)) return Promise.resolve({})
-  borderTiles[key] ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}geo/borders/${key}.json`).then((res) => {
+  borderTiles[key] ??= fetch(geoUrl(`borders/${key}`)).then((res) => {
     if (!res.ok) throw new Error(`Could not load the borders in ${key}`)
     return res.json().then((tile) =>
       Object.fromEntries(Object.entries(tile).map(([name, polygons]) =>
@@ -313,13 +341,11 @@ export function loadPickArea(regionKey, movement) {
     const coverage = movement === NO_MOVE ? null : await loadCoverage().catch(() => ((complete = false), null))
     for (const place of places) {
       const entry = coverage?.countries?.[place.name]
-      const cells = entry && decodeCells(entry)
-      if (cells?.length) place.cells = cells
+      if (entry) addCells(place, entry)
     }
-    const others = shapes.map((s) => makePlace(s.name, s.polygons))
+    const others = [...(await loadOutlines(config.file))]
     if (config.file !== 'countries') {
-      const countries = await loadFile('countries')
-      others.push(...countries.filter((c) => c.name !== config.parent).map((c) => makePlace(c.name, c.polygons)))
+      others.push(...(await loadOutlines('countries')).filter((c) => c.name !== config.parent))
     }
     const totalWeight = places.reduce((sum, p) => sum + p.weight, 0)
     return { config, places, others, totalWeight, complete }

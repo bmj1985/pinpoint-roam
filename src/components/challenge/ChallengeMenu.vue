@@ -84,6 +84,12 @@ async function toggleForm() {
   newForm.value?.scrollIntoView({ block: "nearest" });
 }
 
+// Finds the places while the rest of the form is being filled in, so Create doesn't have to wait for them.
+watch(
+  () => [creating.value, form.region, form.movement, settings.value.rounds],
+  () => creating.value && ch.prepare(settings.value),
+);
+
 function create() {
   ch.create({
     name: form.name,

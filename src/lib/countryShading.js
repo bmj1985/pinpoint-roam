@@ -1,6 +1,6 @@
-import { FAMOUS } from './famousPlaces'
+import { FAMOUS } from './famous'
 import { greyPlaceIds, loadPlaceIds } from './googleBorders'
-import { PICK_AREAS, contains, loadFile, loadPickArea, makePlace, pickAreaConfig } from './pickAreas'
+import { PICK_AREAS, contains, loadOutlines, loadPickArea, makePlace, pickAreaConfig } from './pickAreas'
 
 /**
  * Whether to leave this country clear for the chosen region: the countries the
@@ -33,17 +33,16 @@ const greyAreas = {}
  * borders. A country greyed only for the look (France in Africa) keeps its
  * parts inside the region clear (Réunion, Mayotte).
  */
-function loadGreyAreas(region, movement) {
+export function loadGreyAreas(region, movement) {
   const key = `${region}:${movement}`
   greyAreas[key] ??= (async () => {
-    const [countries, area] = await Promise.all([loadFile('countries'), loadPickArea(region, movement)])
+    const [countries, area] = await Promise.all([loadOutlines('countries'), loadPickArea(region, movement)])
     const clip = area.config.clip
     const grey = countries
       .filter((c) => !playable({ properties: { name: c.name } }, region, movement))
       .map((c) => {
-        const keepClear = clip && area.config.shadeGrey?.has(c.name)
-        const polygons = keepClear ? c.polygons.filter((p) => !boxInside(polygonBox(p), clip)) : c.polygons
-        return makePlace(c.name, polygons)
+        if (!clip || !area.config.shadeGrey?.has(c.name)) return c
+        return makePlace(c.name, c.parts.map((p) => p.rings).filter((rings) => !boxInside(polygonBox(rings), clip)))
       })
       .filter((p) => p.parts.length)
     return { grey, inPlay: area.places }
@@ -79,7 +78,7 @@ const CLEAR = { fillColor: '#ffffff', fillOpacity: 0.01, strokeOpacity: 0 }
 // Kashmir is striped on Google's map and in no Google country: the parts
 // Pakistan and China hold, traced from that map (scripts/trace-kashmir.py),
 // are drawn grey when their country is, as [lng, lat] rings.
-const loadKashmir = () => import('./kashmirAreas.json').then((m) => m.default)
+export const loadKashmir = () => import('./kashmirAreas.json').then((m) => m.default)
 const W_SAHARA_COAST = { name: 'W. Sahara', from: 'Morocco', box: [20.7, -17.2, 27.67, -8.6] }
 // Places our outlines keep apart that Google draws inside another country:
 // they follow that country's grey, so aren't drawn on their own.

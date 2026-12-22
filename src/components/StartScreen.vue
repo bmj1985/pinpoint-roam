@@ -10,6 +10,7 @@ import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/mov
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { ui } from "../lib/ui";
+import { warmUp } from "../lib/warmUp";
 import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import PausedGames from "./PausedGames.vue";
@@ -34,7 +35,11 @@ const menu = ref(null); // the family tab, which has its own settings form
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
 watch(
   () => [mode.value, form.region, form.movement],
-  () => mode.value === "single" && game.prepare(form),
+  () => {
+    if (mode.value !== "single") return;
+    game.prepare(form);
+    warmUp(form);
+  },
   { immediate: true },
 );
 

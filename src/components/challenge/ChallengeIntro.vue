@@ -13,8 +13,11 @@ import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import CapNotice from '../CapNotice.vue'
 import { capBlocks } from '../../lib/capState'
+import { warmUp } from '../../lib/warmUp'
 
 const ch = useChallengeStore()
+// The clock starts with the first round, so have what it needs in by then.
+warmUp(ch.settings)
 const closesIn = computed(() => formatCountdown(ch.playBy - ch.now))
 const finishedCount = computed(() => ch.standings.length)
 </script>

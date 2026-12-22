@@ -240,3 +240,11 @@ test('leaving mid-round is saved for the owner, and nobody is stopped', async ({
   await expect.poll(async () => (await database(page)).data.checks?.NEW22.me[0]).toMatchObject({ away: 1, awaySeconds: 1, guessedAt: expect.any(Number), startedAt: expect.any(Number) })
   expect(await page.evaluate(() => localStorage.getItem('pinpoint-roam:away'))).toBeNull()
 })
+
+test("a challenge's first screen gets the maps ready without using a map or Street View load", async ({ page }) => {
+  const outlines = page.waitForRequest(/\/geo\/countries\.json/) // the grey countries, part of the same preparation
+  await page.goto('/c/NEW22')
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+  await outlines
+  expect(await page.evaluate(() => [window.testMaps.maps, window.testMaps.viewers])).toEqual([0, 0])
+})

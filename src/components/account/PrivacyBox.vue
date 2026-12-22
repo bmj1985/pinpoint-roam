@@ -44,6 +44,7 @@ async function remove() {
         <li><b>Phone or a larger screen:</b> which one you started a challenge on, used to monitor the app, such as finding bugs that only affect phones.</li>
         <li><b>Round times and time away in challenges:</b> when each round starts and ends, and how often and how long you leave the game during it, but not where you go. Used to keep games fair and to fix problems. Only whoever runs the game sees it.</li>
         <li><b>Which pages of the game you open,</b> if you're signed in, so we can see how people use it. Only whoever runs the game sees it.</li>
+        <li><b>Bug reports and feature requests you send:</b> your name and what you wrote, and for bugs also your browser and window size. Only whoever runs the game sees them.</li>
         <li><b>Your email address:</b> kept by the sign-in service, Google Firebase. Other players never see it.</li>
         <li><b>Daily totals,</b> such as games played and time zones: counted without saying who.</li>
       </ul>

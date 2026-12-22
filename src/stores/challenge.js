@@ -12,6 +12,7 @@ import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/r
 import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
+import { creatorLine } from '../lib/creator'
 import { listChallenge, listForEveryone } from '../lib/myChallenges'
 import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
 
@@ -73,6 +74,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   const name = computed(() => challenge.value?.name ?? '')
   /** Whether its creator listed it for everyone, rather than link-only. */
   const listed = computed(() => Boolean(challenge.value?.listed))
+  /** "Created by Luke B.", or '' if there's nobody to name. */
+  const creator = computed(() => creatorLine(code.value, challenge.value, uid.value))
   /** Whether this is a daily challenge. */
   const isDaily = computed(() => isDailyCode(code.value))
   const locations = computed(() => asList(challenge.value?.locations))
@@ -253,6 +256,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         ...(listed && { listed: true }), // nor can this: anyone signed in can find it, not just by its link
         createdBy: user.uid,
+        creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
         settings: { rounds, timeLimit, speed, region, movement, scoring: SCORING_VERSION },
       })
@@ -432,7 +436,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, listed, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, creator, listed, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

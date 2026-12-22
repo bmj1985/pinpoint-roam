@@ -36,6 +36,7 @@ const finishedCount = computed(() => ch.standings.length)
 
       <template v-else>
         <h1 :class="[ui.title, ch.name && 'mt-3 wrap-anywhere']">{{ ch.name || 'Challenge' }}</h1>
+        <p v-if="ch.creator" :class="[ui.muted, '-mt-2 text-center']">{{ ch.creator }}</p>
         <p :class="[ui.muted, ui.para]">
           {{ describeSettings(ch.settings) }}
         </p>

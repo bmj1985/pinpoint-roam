@@ -1,5 +1,6 @@
 import { MOVE, MOVEMENTS, speedCounts } from './movement'
 import { REGIONS } from './regions'
+import { creatorLine } from './creator'
 import { hasFinished } from './roundRankings'
 import { isDailyCode } from './daily'
 import { removalFor } from './removeChallenge'
@@ -32,7 +33,7 @@ export function describeSettings(saved) {
 /**
  * Which of a player's challenges are still open, soonest to close first, apart
  * from the daily, which has its own card. Leaves out
- * players and scores, which stay hidden until you've played. `mine` is how far
+ * players and scores, which stay hidden until you've played, but says who created it. `mine` is how far
  * this player has got: 'new', 'started' or 'finished'. `removal` is whether
  * they can delete or hide it.
  */
@@ -45,6 +46,7 @@ export function openChallenges(data, uid, now) {
       return {
         code,
         name: c.name ?? '',
+        creator: creatorLine(code, c, uid),
         closesAt: c.closesAt,
         about: describeSettings(c.settings),
         finished: Object.values(c.results ?? {}).filter((r) => hasFinished(r, c.settings?.rounds)).length,

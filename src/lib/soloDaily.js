@@ -13,15 +13,18 @@ const bestOf = (games) => Math.max(0, ...games.map((g) => g.total))
 const closestOf = (games) =>
   Math.min(...games.flatMap((g) => g.rounds.filter((r) => !r.timedOut && r.distanceKm != null).map((r) => r.distanceKm)))
 
+/** The group daily's settings, but with 5 minutes a round unless the player chooses otherwise. */
+const USUAL = Object.freeze({ ...DAILY_SETTINGS, timeLimit: 300 })
+
 /**
- * A daily's settings: the group daily's, with a player's own time limit (seconds, 0 for none) and scoring. `saved` is
+ * A daily's settings: the usual ones, with a player's own time limit (seconds, 0 for none) and scoring. `saved` is
  * what they chose, or a result, which keeps the ones it was started with. Results from before there was a choice have none.
  */
 export function soloSettings(saved) {
   const { timeLimit, speed } = saved ?? {}
   const fits = Number.isInteger(timeLimit) && timeLimit >= 0 && timeLimit % 60 === 0 && timeLimit <= MAX_MINUTES * 60
-  const limit = fits ? timeLimit : DAILY_SETTINGS.timeLimit
-  return { ...DAILY_SETTINGS, timeLimit: limit, speed: fits && limit > 0 && speed === true }
+  const limit = fits ? timeLimit : USUAL.timeLimit
+  return { ...USUAL, timeLimit: limit, speed: fits && limit > 0 && speed === true }
 }
 export const sameSetup = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
 /** What a player can choose, e.g. "5 min per round · accuracy only". */
@@ -79,4 +82,4 @@ export function verdict({ today, before, games }) {
 
 /** What "Share my result" sends: your score, your settings if they're your own, and a square a round, with nothing about the places. */
 export const soloText = ({ day, total, rounds, settings }, link) =>
-  [`luke is n00b: my daily, ${dailyName(day).replace('Daily · ', '')}`, `${number(total)} points${!settings || sameSetup(settings, DAILY_SETTINGS) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')
+  [`luke is n00b: my daily, ${dailyName(day).replace('Daily · ', '')}`, `${number(total)} points${!settings || sameSetup(settings, USUAL) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')

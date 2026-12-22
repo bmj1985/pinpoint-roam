@@ -64,7 +64,7 @@ const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min
   <fieldset :class="[ui.box, ui.dailyBox, 'lg:content-center lg:gap-6', outlined && 'outline-4 outline-offset-2 outline-brand']">
     <legend :class="[ui.legend, ui.dailyLegend]">Today's daily</legend>
     <div :class="[ui.small, ui.dailyText]">
-      <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(DAILY_SETTINGS) }}</p>
+      <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(todays?.settings ?? DAILY_SETTINGS) }}</p>
       <p :class="ui.muted">
         Same places for everyone · {{ closed ? 'closed · next one in' : 'closes in' }} {{ formatCountdown(closes - now) }}
         · {{ finishedCount(todays) }} finished

@@ -7,6 +7,7 @@ import { units } from '../../lib/settings'
 import { usePlayerStore } from '../../stores/player'
 import { ui } from '../../lib/ui'
 import AccountBar from './AccountBar.vue'
+import FeedbackBox from './FeedbackBox.vue'
 import NameForm from './NameForm.vue'
 import PrivacyBox from './PrivacyBox.vue'
 import SoloDailyForm from './SoloDailyForm.vue'
@@ -46,7 +47,10 @@ const google = computed(() => currentUser.value && accountDetails())
     <div class="flex max-h-[90dvh] flex-col">
       <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4 lg:pt-5 lg:pb-2">
         <h2 class="text-[1.4rem] font-bold">Settings</h2>
-        <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
+        <div class="flex items-center gap-3">
+          <FeedbackBox v-if="firebaseConfigured" />
+          <button type="button" :class="ui.closeBtn" aria-label="Close" autofocus @click="dialog.close()">✕</button>
+        </div>
       </div>
       <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6 lg:gap-3 lg:pb-5">
         <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start']">

@@ -10,6 +10,7 @@ import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
 import BarList from './BarList.vue'
 import ColumnChart from './ColumnChart.vue'
+import FeedbackList from './FeedbackList.vue'
 import LimitMeter from './LimitMeter.vue'
 
 /**
@@ -40,16 +41,17 @@ async function load() {
   denied.value = false
   try {
     const read = (path) => get(dbRef(getDb(), path)).then((s) => s.val())
-    const [challenges, daily, single, solo, checks, limit, views] = await Promise.all([
+    const [challenges, daily, single, solo, checks, limit, views, feedback] = await Promise.all([
       ...['challenges', 'stats/daily', 'singlePlayer'].map(read),
       // The rest of the page works without these.
       read('soloResults').catch(() => null),
       read('checks').catch(() => null),
       read('stats/limit').catch(() => null),
       get(query(dbRef(getDb(), 'pageViews'), orderByKey(), startAt(firstDay(Math.max(...VIEW_SPANS))))).then((s) => s.val()).catch(() => null),
+      read('feedback').catch(() => null),
     ])
     if (currentUser.value?.uid !== user) return // signed out or switched meanwhile
-    data.value = { challenges, daily, single, solo, checks, limit, views }
+    data.value = { challenges, daily, single, solo, checks, limit, views, feedback }
     updated.value = Date.now()
     removeOldViews()
   } catch (e) {
@@ -65,6 +67,11 @@ watch(() => currentUser.value?.uid, (uid) => {
   denied.value = false
   if (uid) load()
 }, { immediate: true })
+
+/** Shows a report marked done, or opened again, without reading everything again. */
+function feedbackChanged({ uid, id }, done) {
+  data.value.feedback[uid][id].done = done ? Date.now() : undefined
+}
 
 async function signIn() {
   error.value = ''
@@ -153,6 +160,10 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       </div>
       <p v-if="error" class="text-urgent">{{ error }}</p>
     </header>
+
+    <section :class="card">
+      <FeedbackList :all="data.feedback" @changed="feedbackChanged" />
+    </section>
 
     <section :class="card">
       <h2 class="text-[1.2rem] font-bold">Activity</h2>

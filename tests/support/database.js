@@ -12,7 +12,7 @@ const at = (path) => path.split('/').reduce((o, k) => o?.[k], read().data) ?? nu
 const snapshot = (value) => ({ val: () => copy(value), exists: () => value != null })
 const pause = () => new Promise((r) => setTimeout(r, 20))
 
-const LISTS = ['pageViews', 'checks', 'challenges', 'stats/daily', 'singlePlayer', 'soloResults']
+const LISTS = ['pageViews', 'checks', 'challenges', 'stats/daily', 'singlePlayer', 'soloResults', 'feedback']
 function checkAllowed(path) {
   if (path === 'soloResults' && sessionStorage.getItem('test:refuse-solo') === 'yes') throw new Error('Permission denied')
   if (!LISTS.includes(path) || sessionStorage.getItem('test:admin') === 'yes') return

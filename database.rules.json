@@ -190,7 +190,7 @@
       "$code": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('createdBy').val() === auth.uid && !data.child('results').exists() && !$code.beginsWith('9')))",
-        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 50 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && newData.child('settings/timeLimit').val() === 300 && newData.child('settings/speed').val() === false))",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChildren(['createdBy', 'closesAt', 'settings', 'locations']) && (!$code.beginsWith('9') || (newData.child('daily').isString() && newData.child('closesAt').val() <= now + 50 * 60 * 60 * 1000 + 60000 && newData.child('settings/region').val() === 'world' && newData.child('settings/movement').val() === 'move' && newData.child('settings/rounds').val() === 5 && (newData.child('settings/timeLimit').val() === 180 || newData.child('settings/timeLimit').val() === 300) && newData.child('settings/speed').val() === false))",
         "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
         "listed": { ".validate": "newData.val() === true && !$code.beginsWith('9')" },
         "creatorName": {

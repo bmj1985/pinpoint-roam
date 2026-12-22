@@ -73,6 +73,8 @@ describe('database rules', () => {
       createdBy: 'me', daily: '2026-12-21', closesAt: NOW + 20 * HOUR, locations: [{}], settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
     test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    test('takes 5 minutes a round too, from a copy of the game opened before it went down to 3', () =>
+      expect(accepts(dailyCode('2026-12-21'), daily({ settings: { ...DAILY_SETTINGS, timeLimit: 300 } }))).toBe(true))
     test('open from the first place its day starts until the last where it ends', () => {
       const day = '2026-12-21'
       const at = (time) => accepts(dailyCode(day), daily({ closesAt: boardCloses(day) - Date.parse(time) + NOW }))
@@ -84,6 +86,8 @@ describe('database rules', () => {
       ['No move', daily({ settings: { ...DAILY_SETTINGS, movement: 'none' } })],
       ['3 rounds', daily({ settings: { ...DAILY_SETTINGS, rounds: 3 } })],
       ['a longer limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 600 } })],
+      ['a time between the two', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 240 } })],
+      ['no limit', daily({ settings: { ...DAILY_SETTINGS, timeLimit: 0 } })],
       ['speed counting', daily({ settings: { ...DAILY_SETTINGS, speed: true } })],
       ['open for days', daily({ closesAt: NOW + 52 * HOUR })],
       ['no day', daily({ daily: undefined })],

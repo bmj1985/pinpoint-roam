@@ -10,7 +10,8 @@ import { CODE_CHARS } from './codes'
  * Everyone on the same date shares its places and leaderboard, which closes
  * once that date is over everywhere.
  */
-export const DAILY_SETTINGS = Object.freeze({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false })
+/** What a new day's daily is saved with. One already saved keeps its own: rounds were 5 minutes until December 2026. */
+export const DAILY_SETTINGS = Object.freeze({ region: 'world', movement: 'move', rounds: 5, timeLimit: 180, speed: false })
 /** Daily codes start with this; other codes never do. */
 export const DAILY_MARK = '9'
 /** The first day with a daily. */

@@ -3,8 +3,8 @@ import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, ea
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 
 describe('the daily challenge', () => {
-  test('World, Move around, 5 rounds of 5 minutes, accuracy only', () =>
-    expect(DAILY_SETTINGS).toEqual({ region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false }))
+  test('World, Move around, 5 rounds of 3 minutes, accuracy only', () =>
+    expect(DAILY_SETTINGS).toEqual({ region: 'world', movement: 'move', rounds: 5, timeLimit: 180, speed: false }))
 
   describe("days follow the player's own time zone", () => {
     const usual = process.env.TZ

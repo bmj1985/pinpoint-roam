@@ -66,8 +66,8 @@ const example = computed(() =>
 </script>
 
 <template>
-  <div :class="['grid content-start gap-4', wide && 'lg:grid-cols-2 lg:gap-x-8 lg:[&_td]:py-0.5']">
-    <div class="grid min-w-0 content-start gap-4">
+  <div :class="['grid content-start gap-4', wide && 'lg:grid-cols-2 lg:gap-x-8 lg:[&_td]:py-px']">
+    <div :class="['grid min-w-0 content-start gap-4', wide && 'lg:gap-2.5']">
       <section>
         <h3 class="font-bold">1. Distance</h3>
         <p :class="ui.small">
@@ -169,7 +169,7 @@ const example = computed(() =>
       </section>
 
       </div>
-    <div class="grid min-w-0 content-start gap-4">
+    <div :class="['grid min-w-0 content-start gap-4', wide && 'lg:gap-2.5']">
       <section>
         <h3 class="font-bold">{{ 2 + [bonuses, fast, penalties, latitude].filter(Boolean).length }}. The formula</h3>
         <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 font-mono text-[0.75rem]">

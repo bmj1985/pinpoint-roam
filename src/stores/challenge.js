@@ -13,8 +13,9 @@ import { count, deviceOf, zoneKey } from '../lib/usage'
 import { CODE_LENGTH, randomCode } from '../lib/codes'
 import { byTotal, hasFinished } from '../lib/roundRankings'
 import { creatorLine } from '../lib/creator'
+import { googlePhoto } from '../lib/photo'
 import { listChallenge, listForEveryone } from '../lib/myChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -78,6 +79,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   const creator = computed(() => creatorLine(code.value, challenge.value, uid.value))
   /** Whether this is a daily challenge. */
   const isDaily = computed(() => isDailyCode(code.value))
+  /** Which day's, as "2026-12-21", or null if it isn't one. */
+  const daily = computed(() => (isDaily.value ? dayOfCode(code.value) : null))
   const locations = computed(() => asList(challenge.value?.locations))
   const closesAt = computed(() => challenge.value?.closesAt ?? 0)
   const closed = computed(() => now.value >= closesAt.value)
@@ -85,7 +88,7 @@ export const useChallengeStore = defineStore('challenge', () => {
    * Whether this is the daily of a day that's over here, though its board stays open until it's over everywhere.
    * Midnight is a hard stop: from then on it can't be started, carried on or finished.
    */
-  const dayOver = computed(() => isDaily.value && challenge.value?.daily < dayIn(now.value))
+  const dayOver = computed(() => isDaily.value && daily.value < dayIn(now.value))
   /** When your own time to play it is up: for a daily, your midnight. */
   const playBy = computed(() => (isDaily.value ? Math.min(nextMidnight(now.value), closesAt.value) : closesAt.value))
   const myResult = computed(() => challenge.value?.results?.[uid.value] ?? null)
@@ -229,8 +232,8 @@ export const useChallengeStore = defineStore('challenge', () => {
     const snap = await get(dbRef(getDb(), `challenges/${c}`))
     if (turn !== opening) return
     if (!snap.exists()) throw new Error(`There's no challenge with the code ${c}.`)
-    const { daily, results } = snap.val()
-    if (isDailyCode(c) && daily > dayIn(serverNow()) && !results?.[uid.value]) { // from a friend whose day has started
+    const { results } = snap.val()
+    if (isDailyCode(c) && dayOfCode(c) > dayIn(serverNow()) && !results?.[uid.value]) { // from a friend whose day has started
       throw new Error('This daily starts at midnight your time.')
     }
     code.value = c
@@ -366,7 +369,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
     return withBusy('Starting…', async () => {
       const user = await signIn()
-      const who = { name: user.displayName ?? 'Player', photoURL: user.photoURL ?? null }
+      const who = { name: user.displayName ?? 'Player', photoURL: googlePhoto(user.photoURL) || null }
       if (myResult.value) {
         await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
         saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
@@ -436,7 +439,7 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   return {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
-    active, name, creator, listed, isDaily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
+    active, name, creator, listed, isDaily, daily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,

@@ -50,6 +50,8 @@ describe('reading today\'s loads', () => {
     expect(await today({ maps: 180, viewers: 121, limit: { day: DAY, loads: 755, used: 20 } })).toEqual({ used: 301, limit: 755 }))
   test("Google's own count is used when it's higher: it sees loads the game doesn't", async () =>
     expect(await today({ maps: 95, viewers: 40, limit: { day: DAY, loads: 755, used: 226 } })).toEqual({ used: 226, limit: 755 }))
+  test("the game's own count only goes so far past Google's, since anyone can add to it", async () =>
+    expect(await today({ maps: 5000, viewers: 5000, limit: { day: DAY, loads: 755, used: 20 } })).toEqual({ used: 320, limit: 755 }))
   test("yesterday's count is not today's, but its limit stands until the job sets another", async () =>
     expect(await today({ maps: 2, viewers: 1, limit: { day: '2026-12-14', loads: 400, used: 390 } })).toEqual({ used: 3, limit: 400 }))
   test('a limit of nothing is a limit', async () =>

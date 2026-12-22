@@ -65,6 +65,12 @@ export function dailyCode(day) {
   return DAILY_MARK + code
 }
 
+/** The day a daily's code stands for: goes by the code, whatever was saved under it. */
+export function dayOfCode(code) {
+  const n = [...String(code).slice(1)].reduce((sum, c) => sum * CODE_CHARS.length + CODE_CHARS.indexOf(c), 0)
+  return dayOfUtc(FIRST_DAY + n * DAY)
+}
+
 export const isDailyCode = (code) => String(code ?? '').startsWith(DAILY_MARK)
 
 const nameFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })

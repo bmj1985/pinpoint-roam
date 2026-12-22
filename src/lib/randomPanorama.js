@@ -3,7 +3,7 @@ import { randomPointIn } from './regions'
 import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
-import { FAMOUS, pickFamous } from './famousPlaces'
+import { FAMOUS, loadFamousPlaces } from './famous'
 
 const MAX_ATTEMPTS = 48
 // Points tried in one country (or US state) before picking another. Many, so
@@ -161,7 +161,7 @@ export async function createSearch(regionKey, movement) {
  * { panoId, lat, lng, heading, pitch, place }, facing the landmark.
  */
 export async function findRandomPanorama(regionKey = 'world', movement, { avoid } = {}) {
-  if (regionKey === FAMOUS) return pickFamous({ avoid })
+  if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid })
   const { area, tryIn } = await createSearch(regionKey, movement)
   let place = null
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {

@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { currentUser, database, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { FAMOUS, pickFamousSet, rememberSeen } from '../lib/famousPlaces'
+import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE } from '../lib/movement'
@@ -255,39 +255,70 @@ export const useChallengeStore = defineStore('challenge', () => {
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       const user = await signIn()
       watchServerTime()
+      const settings = { rounds, timeLimit, speed, region, movement, scoring: SCORING_VERSION }
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         ...(listed && { listed: true }), // anyone signed in can find it, not just by its link; its creator can change this (setListed)
         createdBy: user.uid,
         creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
-        settings: { rounds, timeLimit, speed, region, movement, scoring: SCORING_VERSION },
-      })
+        settings,
+      }, { found: takePrepared(settings) })
     })
   }
 
-  /** Finds `rounds` places at once, calling `onEach` as each is found. */
-  const findPlaces = async (rounds, region, movement, onEach = () => {}) =>
+  /**
+   * Places found ahead of time for a new challenge, while its settings are
+   * still being chosen: { kind, places }, with a promise for each place.
+   * Finding them takes a few seconds, and the lookups are free.
+   */
+  let ahead = { kind: '', places: [] }
+  const kindOf = (region, movement) => `${region}:${movement}`
+
+  /** Starts finding places for a new challenge with these settings, unless enough are found or on their way. */
+  function prepare({ rounds, region, movement }) {
+    if (region === FAMOUS) return
+    const kind = kindOf(region, movement)
+    if (ahead.kind !== kind) ahead = { kind, places: [] }
+    const { places } = ahead
+    while (places.length < rounds) {
+      const place = findRandomPanorama(region, movement)
+      places.push(place)
+      // One that fails is forgotten: the search is made again when the place is needed.
+      place.catch(() => places.includes(place) && places.splice(places.indexOf(place), 1))
+    }
+  }
+
+  /** Finds `rounds` places at once, starting with any `found` ahead of time, calling `onEach` as each is found. */
+  const findPlaces = async (rounds, region, movement, { found = [], onEach = () => {} } = {}) => {
     // Famous places come from a list: no search, and no landmark twice.
-    region === FAMOUS ? pickFamousSet(rounds) : Promise.all(
-      Array.from({ length: rounds }, () =>
-        findRandomPanorama(region, movement).then(({ panoId, lat, lng }) => {
-          onEach()
-          return { panoId, lat, lng }
-        }),
-      ),
+    if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds)
+    const search = () => findRandomPanorama(region, movement)
+    return Promise.all(
+      Array.from({ length: rounds }, async (_, i) => {
+        const { panoId, lat, lng } = await (found[i]?.catch(search) ?? search())
+        onEach()
+        return { panoId, lat, lng }
+      }),
     )
+  }
+
+  /** The places found ahead for these settings. Each is used once. */
+  function takePrepared({ rounds, region, movement }) {
+    return ahead.kind === kindOf(region, movement) ? ahead.places.splice(0, rounds) : []
+  }
 
   /**
    * Finds the places for a new challenge and saves it under a free code, or
    * under `codes` given (the daily's), and opens it. False if every code was taken.
    */
-  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations } = {}) {
+  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations, found = [] } = {}) {
     const { rounds, region, movement } = fields.settings
-    let found = 0
+    let done = 0
     if (!locations) busy.value = `Finding locations… 0 / ${rounds}`
-    const picked = locations ?? await findPlaces(rounds, region, movement, () => {
-      busy.value = `Finding locations… ${++found} / ${rounds}`
+    const picked = locations ?? await findPlaces(rounds, region, movement, {
+      found,
+      onEach: () => (busy.value = `Finding locations… ${++done} / ${rounds}`),
     })
     busy.value = 'Saving the challenge…'
     const data = { ...fields, createdAt: serverTimestamp(), locations: picked }
@@ -395,7 +426,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     if (view.value !== 'playing' || !location) return
     const id = roundId(index)
     const away = awayFrom(id)
-    if (location.place) rememberSeen([location.place])
+    if (location.place) loadFamousPlaces().then((famous) => famous.rememberSeen([location.place])).catch(() => {})
     let entry = { timedOut: true, score: 0 }
     if (guess) {
       const seconds = (serverNow() - (myResult.value?.roundStartedAt ?? serverNow())) / 1000
@@ -441,7 +472,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
     active, name, creator, listed, isDaily, daily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
-    serverNow, roundId, open, openDaily, create, dismissCreated, start, submitGuess, nextRound, close, unload,
+    serverNow, roundId, open, openDaily, prepare, create, dismissCreated, start, submitGuess, nextRound, close, unload,
     firebaseConfigured,
   }
 })

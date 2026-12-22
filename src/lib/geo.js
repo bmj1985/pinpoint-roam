@@ -1,5 +1,5 @@
 import { units } from './settings'
-import { FAMOUS } from './famousPlaces'
+import { FAMOUS } from './famous'
 import { comparePlaces } from './places'
 import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
 

@@ -16,6 +16,10 @@ describe('hosting', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
   })
+  test('the outlines are kept for a year too: their address has their version in it', () => {
+    const entry = hosting.headers.find((h) => h.source === '/geo/**')
+    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+  })
   test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/past', '/settings', '/admin', '/index.html', '/sw.js', '/offline.html', '/manifest.webmanifest'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'no-cache' }])

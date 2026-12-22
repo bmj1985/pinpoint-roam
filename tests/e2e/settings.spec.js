@@ -1,4 +1,4 @@
-import { answer, database, expect, expectFits, guess, path, startGame, tab, test } from '../support/game.js'
+import { answer, database, expect, expectFits, guess, path, startGame, tab, test, useTallFont } from '../support/game.js'
 import { dailyCode, dayIn, dayStarts, nextDay, previousDay } from '../../src/lib/daily.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -331,8 +331,9 @@ test.describe('with a short start card', () => {
   const badges = Object.fromEntries(['first-win', 'spot-on', 'perfect', 'streak-7', 'streak-30', 'right-bronze', 'countries-bronze', 'wins-bronze', 'close-100-bronze', 'close-10-bronze', 'close-1-bronze'].map((id) => [id, 1])) // all 11
   test.use({ viewport: { width: 1440, height: 790 }, data: { challenges: {}, myChallenges: {}, players: { me: { badges, streak: { count: 3, best: 5, lastDay: previousDay(dayIn()) } } } } })
   for (const address of ['/', '/single'])
-    for (const name of ['How scoring works', 'Settings'])
-      test(`${name} stays inside it on ${address}`, async ({ page }) => {
+    for (const [name, font] of [['How scoring works'], ['Settings'], ['How scoring works', 'tall'], ['Settings', 'tall']])
+      test(`${name} stays inside it on ${address}${font ? ', in a taller font, as on Windows' : ''}`, async ({ page }) => {
+        if (font) await useTallFont(page)
         await page.goto(address)
         await expect(page.getByText(address === '/' ? /Playing as/ : 'Your daily').first()).toBeVisible()
         await button(page, name).click()

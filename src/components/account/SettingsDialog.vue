@@ -44,12 +44,12 @@ const google = computed(() => currentUser.value && accountDetails())
     @close="leave('settings')"
   >
     <div class="flex max-h-[90dvh] flex-col">
-      <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4">
+      <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4 lg:pt-5 lg:pb-2">
         <h2 class="text-[1.4rem] font-bold">Settings</h2>
         <button type="button" :class="ui.closeBtn" aria-label="Close" @click="dialog.close()">✕</button>
       </div>
-      <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6">
-        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 lg:items-start']">
+      <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6 lg:gap-3 lg:pb-5">
+        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start']">
           <div class="grid min-w-0 gap-4">
             <fieldset :class="ui.box">
               <legend :class="ui.legend">Display</legend>
@@ -68,7 +68,7 @@ const google = computed(() => currentUser.value && accountDetails())
 
             <NameForm v-if="currentUser" :key="currentUser.uid" />
           </div>
-          <div class="grid min-w-0 gap-4">
+          <div class="grid min-w-0 gap-4 lg:gap-3">
             <SoloDailyForm v-if="currentUser" />
 
             <fieldset v-if="currentUser" :class="ui.box">
@@ -78,7 +78,7 @@ const google = computed(() => currentUser.value && accountDetails())
                 {{ earned.length }} of {{ BADGES.length + TRACKS.length }} badges
                 <a :href="BADGES_PAGE" class="underline" @click.prevent="push(BADGES_PAGE)">See all badges</a>
               </p>
-              <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none">
+              <div v-if="earned.length" class="flex flex-wrap gap-2 text-[1.6rem] leading-none lg:gap-1 lg:text-[1.5rem]">
                 <span v-for="b in earned" :key="b.id" role="img" :aria-label="b.name" :title="b.name">{{ b.icon }}</span>
               </div>
             </fieldset>

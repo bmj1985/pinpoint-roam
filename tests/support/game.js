@@ -134,6 +134,18 @@ export async function answer(page) {
   return { lat, lng }
 }
 
+/**
+ * Lays the page out as on Windows, whose system font has taller lines than a
+ * Mac's. The letters are Arial's (or its Linux twin's), with Segoe UI's line height.
+ */
+export const useTallFont = (page) => page.addInitScript(() => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`
+    @font-face { font-family: tall; src: local('Arial'), local('Liberation Sans'); ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%; }
+    :root { --font-sans: tall !important; }`)
+  document.adoptedStyleSheets = [sheet]
+})
+
 /** Nothing sticks out sideways, so a phone doesn't scroll left and right. */
 export const expectFits = async (page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)

@@ -1,4 +1,4 @@
-import { expect, test } from '../support/game.js'
+import { expect, test, useTallFont } from '../support/game.js'
 
 const HOUR = 3_600_000
 const challenge = (name, createdBy) => ({
@@ -11,7 +11,8 @@ test.use({ data: { challenges: open, myChallenges: { me: Object.fromEntries(Obje
 
 const roomToScroll = (page) => page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.querySelector('main').scrollHeight) - window.innerHeight)
 
-test('the whole start card shows on a laptop without scrolling, on both tabs', async ({ page }) => {
+for (const font of ['this computer’s font', 'a taller font, as on Windows']) test(`the whole start card shows on a laptop without scrolling, on both tabs, in ${font}`, async ({ page }) => {
+  if (font.startsWith('a taller')) await useTallFont(page)
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.getByText('Late night')).toBeVisible()

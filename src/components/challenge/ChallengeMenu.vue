@@ -127,16 +127,17 @@ function create() {
     <AccountBar />
     <UnlistedNote />
   </template>
-  <!-- On computers: the daily takes the whole left column, the rest is on the right, and the new challenge form goes below both. -->
-  <div v-if="ch.firebaseConfigured && currentUser" :class="ui.columns">
+  <!-- On computers: the daily takes the whole left column, the rest is on the right, with your challenges and everyone's side by side, and the new challenge form goes below. -->
+  <div
+    v-if="ch.firebaseConfigured && currentUser"
+    :class="[ui.columns, 'xl:grid-cols-[1fr_2fr] lg:has-[[data-everyone]]:grid-cols-[1fr_2fr]']"
+  >
     <DailyCard :key="`daily-${currentUser.uid}`" />
     <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-[auto_1fr]">
-      <OpenChallenges :key="currentUser.uid" class="lg:col-span-full" />
-      <OpenChallenges
-        :key="`everyone-${currentUser.uid}`"
-        everyone
-        class="lg:col-span-full"
-      />
+      <div class="grid min-w-0 gap-[0.9rem] lg:col-span-full lg:auto-cols-fr lg:grid-flow-col">
+        <OpenChallenges :key="currentUser.uid" />
+        <OpenChallenges :key="`everyone-${currentUser.uid}`" everyone data-everyone />
+      </div>
       <button :class="[ui.btn, 'lg:order-1']" @click="push(PAST)">Past challenges</button>
 
       <fieldset :class="[ui.box, 'lg:col-span-full']">

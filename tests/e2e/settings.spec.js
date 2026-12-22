@@ -285,13 +285,13 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 720 } })
   for (const address of ['/', '/single'])
-    test(`about as wide as the start card on ${address}, in two columns, all showing without scrolling`, async ({ page }) => {
+    test(`inside the start card on ${address}, in two columns, all showing without scrolling`, async ({ page }) => {
       await open(page, address)
       await expect(box(page, 'Name on leaderboards')).toBeVisible()
       const card = await page.locator('main > div').boundingBox()
       const at = await settings(page).boundingBox()
       expect(at.width).toBeLessThan(card.width)
-      expect(at.width).toBeGreaterThan(card.width * 0.9)
+      expect(at.width).toBeGreaterThan(card.width * 0.7)
       const [name, badges] = [await box(page, 'Name on leaderboards').boundingBox(), await box(page, 'Badges and streak').boundingBox()]
       expect(name.x + name.width).toBeLessThan(badges.x)
       await expect(button(page, 'Delete my data')).toBeInViewport({ ratio: 1 })
@@ -300,7 +300,7 @@ test.describe('on a computer', () => {
   for (const address of ['/', '/single'])
     test(`How scoring works matches it on ${address}, with both choices showing without scrolling`, async ({ page }) => {
       await page.goto(address)
-      await expect(page.locator('main > div')).toHaveCSS('width', '960px')
+      await expect(page.locator('main > div')).toHaveCSS('width', '1240px')
       await button(page, 'How scoring works').click()
       const guide = page.getByRole('dialog', { name: 'How scoring works' })
       expect((await guide.boundingBox()).width).toBe(900)

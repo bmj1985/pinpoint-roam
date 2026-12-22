@@ -24,6 +24,8 @@ const hidden = useHiddenStore()
 const codes = ref(null) // { code: closesAt }
 const data = ref({}) // the open ones, by code; null for one that couldn't be read
 const failed = ref(false)
+/** The "Show hidden" link takes a line below your own list. */
+const hasHidden = computed(() => !props.everyone && Object.keys(hidden.codes).length > 0)
 const now = ref(Date.now())
 const open = computed(() => Object.keys(codes.value ?? {}).filter((code) => codes.value[code] > now.value && !hidden.codes[code]))
 const loading = computed(() => !codes.value || !hidden.loaded || open.value.some((code) => !(code in data.value)))
@@ -52,14 +54,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <fieldset v-if="!everyone || list.length" :class="ui.box">
+  <fieldset v-if="!everyone || list.length" :class="[ui.box, 'content-start']">
     <legend :class="ui.legend">{{ everyone ? 'Open to everyone' : 'Your open challenges' }}</legend>
     <p v-if="failed" :class="[ui.muted, ui.small]">Couldn't load your challenges. You can still use a link or code.</p>
     <p v-else-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
     <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Open one with its link or code, or start one below.</p>
-    <ul v-else class="-my-2 max-h-80 divide-y lg:max-h-[max(9rem,calc(100dvh-33rem))] divide-[#e5e0cf] overflow-y-auto">
-      <li v-for="c in list" :key="c.code" class="flex items-center justify-between gap-3 py-2">
-        <div class="min-w-0" :class="ui.small">
+    <!-- On computers the list takes the height the rest of the start card leaves, and two columns where there's the width. -->
+    <ul v-else class="-my-2 max-h-80 overflow-y-auto lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] lg:gap-x-8" :class="hasHidden ? 'lg:max-h-[max(7rem,calc(100dvh-37rem))] low:max-h-[max(7rem,calc(100dvh-35rem))]' : 'lg:max-h-[max(9rem,calc(100dvh-34.5rem))] low:max-h-[max(9rem,calc(100dvh-32.5rem))]'">
+      <li v-for="c in list" :key="c.code" class="-mt-px border-t border-[#e5e0cf] flex items-center justify-between gap-3 py-2">
+        <div class="min-w-0 lg:self-start" :class="ui.small">
           <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>
           <p :class="!c.name && 'font-semibold'">{{ c.about }}<span v-if="!c.name && c.creator" class="font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>
           <p :class="ui.muted">Closes in {{ formatCountdown(c.closesAt - now) }} · {{ c.finished }} finished</p>

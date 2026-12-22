@@ -40,3 +40,44 @@ for (const [path, name] of [['/', "Today's daily"], ['/single', 'Your daily']]) 
     await expect.poll(edges).toEqual({ beside: true, gap: 0 })
   })
 }
+
+test.describe('with more open challenges than fit', () => {
+  const many = (prefix, extra) => Object.fromEntries(Array.from({ length: 9 }, (_, i) =>
+    [`${prefix}${i + 2}`, { ...challenge(`${prefix} number ${i + 1}`, 'me'), ...extra }]))
+  const mine = many('MNE2')
+  const listed = many('LST2', { createdBy: 'luke', creatorName: 'Luke B', listed: true })
+  const hid = challenge('Put away', 'me')
+  const listedChallenges = Object.fromEntries(Object.keys(listed).map((code) => [code, listed[code].closesAt]))
+  const hidden = { hiddenChallenges: { me: { HDN22: true } } }
+
+  for (const [name, data] of [
+    ['only your own', { challenges: mine }],
+    ['your own and everyone’s', { challenges: { ...mine, ...listed }, listedChallenges }],
+    ['some hidden too', { challenges: { ...mine, ...listed, HDN22: hid }, listedChallenges, ...hidden }],
+  ]) test.describe(name, () => {
+    test.use({ data })
+    for (const tall of [false, true]) for (const [width, height] of [[1024, 700], [1280, 720], [1280, 800], [1440, 800], [1512, 794], [1512, 860], [1920, 1000]])
+      test(`the card fits a ${width} by ${height} window, and the lists scroll inside it${tall ? ', in a taller font' : ''}`, async ({ page }) => {
+        if (tall) await useTallFont(page)
+        await page.setViewportSize({ width, height })
+        await page.goto('/')
+        await expect(page.getByText('MNE2 number 1')).toBeVisible()
+        if (data.listedChallenges) await expect(page.getByText('LST2 number 1')).toBeVisible()
+        if (data.hiddenChallenges) await expect(page.getByRole('button', { name: 'Show hidden challenges (1)' })).toBeInViewport({ ratio: 1 })
+        await expect(page.getByRole('button', { name: 'Create a new challenge' })).toBeInViewport({ ratio: 1 })
+        expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
+        const last = page.getByRole('group', { name: 'Your open challenges' }).getByText('MNE2 number 9')
+        await last.scrollIntoViewIfNeeded()
+        await expect(last).toBeInViewport()
+        expect(await page.evaluate(() => window.scrollY)).toBe(0)
+      })
+  })
+
+  test('the card uses the width of a laptop, and keeps it on both tabs', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 800 })
+    for (const path of ['/', '/single']) {
+      await page.goto(path)
+      await expect(page.locator('main > div')).toHaveCSS('width', '1240px')
+    }
+  })
+})

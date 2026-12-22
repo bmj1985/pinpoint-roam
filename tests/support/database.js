@@ -21,6 +21,7 @@ function checkAllowed(path) {
 
 function write(path, values) {
   if (sessionStorage.getItem('test:refuse-writes') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
+  if (path.startsWith('myChallenges/') && sessionStorage.getItem('test:refuse-lists') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   if (path.startsWith('checks/') && sessionStorage.getItem('test:refuse-checks') === 'yes') throw new Error('PERMISSION_DENIED: Permission denied')
   // The owner's own page views are refused, though Delete my data still works.
   if (path.startsWith('pageViews/') && (sessionStorage.getItem('test:admin') === 'yes' || sessionStorage.getItem('test:refuse-pages') === 'yes')) throw new Error('PERMISSION_DENIED: Permission denied')

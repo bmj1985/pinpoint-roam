@@ -1,5 +1,6 @@
 import { isDailyCode } from './daily'
 import { currentUser, database, getDb } from './firebase'
+import { forgetListing } from './myChallenges'
 
 /**
  * What a player can do with a challenge they created: 'delete' it while nobody
@@ -35,6 +36,7 @@ export async function deleteChallenge(code) {
       throw e
     }
   }
+  forgetListing(uid, code)
   // The lists skip one that's gone, so this failing does no harm.
   await database.set(at(`myChallenges/${uid}/${code}`), null).catch(() => {})
   return true

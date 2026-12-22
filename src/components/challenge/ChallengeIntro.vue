@@ -5,6 +5,7 @@ import { describeSettings } from '../../lib/openChallenges'
 import { formatCountdown } from '../../lib/time'
 import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
+import UnlistedNote from './UnlistedNote.vue'
 import { gameHint } from '../../lib/geo'
 import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
@@ -67,6 +68,7 @@ const finishedCount = computed(() => ch.standings.length)
           <ShareBox />
         </details>
       </template>
+      <UnlistedNote />
       <p v-if="ch.error" :class="ui.errorText">{{ ch.error }}</p>
     </div>
   </main>

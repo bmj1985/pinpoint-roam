@@ -25,6 +25,7 @@ import AccountBar from "../account/AccountBar.vue";
 import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
+import UnlistedNote from "./UnlistedNote.vue";
 import { PAST, push } from "../../lib/route";
 
 const ch = useChallengeStore();
@@ -110,6 +111,7 @@ function create() {
       you finish.
     </p>
     <AccountBar />
+    <UnlistedNote />
   </template>
   <!-- On computers: the daily takes the whole left column, the rest is on the right, and the new challenge form goes below both. -->
   <div v-if="ch.firebaseConfigured && currentUser" :class="ui.columns">

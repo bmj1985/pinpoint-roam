@@ -80,6 +80,6 @@ onUnmounted(() => {
         </button>
       </li>
     </ul>
-    <HiddenNote v-if="!everyone" />
+    <HiddenNote v-if="!everyone" open :now="now" />
   </fieldset>
 </template>

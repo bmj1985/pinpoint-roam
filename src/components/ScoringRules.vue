@@ -36,7 +36,8 @@ const own = computed(() => {
   if (!props.choose) return { ...props.settings, timeLimit }
   // Speed needs a limit, so without one the example uses the usual 2 minutes.
   const { speed } = props
-  return { ...props.settings, scoring: newScoring(props.family ? 'challenge' : 'single', props.settings.region), speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
+  const settings = { ...props.settings, speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
+  return { ...settings, scoring: newScoring(props.family ? 'challenge' : 'single', settings) }
 })
 /** The same, with the time limit being tried. Only a speed game can't go without one. */
 const rules = computed(() => (tried.value !== null && (speedCounts(own.value) ? tried.value : scalesWithTime(own.value))

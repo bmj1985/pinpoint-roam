@@ -1,5 +1,5 @@
 import { countedSeconds, KM_PER_MILE, MAX_ROUND_SCORE, scalesWithTime, scoreForDistance } from './geo'
-import { formatClock, freeLook, shortLimit, speedMultiplier } from './movement'
+import { formatClock, freeLook, shortLimit, speedLoss, speedMultiplier } from './movement'
 
 /**
  * What the charts in "How scoring works" show, as ScoringChart's props: `lines` of [x, points], with the game's `own`
@@ -39,8 +39,8 @@ export function speedChart(settings, unit, miss, seconds) {
   const free = freeLook(timeLimit)
   const end = free + timeLimit
   const points = (away, at) => Math.round(scoreForDistance(away * unit.km, settings) * speedMultiplier(at, timeLimit, scoring))
-  // Speed is rounded to two decimals and drops by 0.3, so 30 steps make an even line.
-  const times = [...new Set([0, ...steps(free, end, 30).map(Math.round)])]
+  // Speed is rounded to two decimals, so a step for each hundredth it drops makes an even line.
+  const times = [...new Set([0, ...steps(free, end, speedLoss(scoring) * 100).map(Math.round)])]
   const line = (name, away, own) => ({ name, own, data: times.map((at) => [at, points(away, at)]) })
   return {
     lines: [...(miss ? [line('Spot on', 0, false)] : []), line(miss ? `${number(miss)} ${unit.name === 'miles' ? 'mi' : unit.name}` : 'Spot on', miss, true)],

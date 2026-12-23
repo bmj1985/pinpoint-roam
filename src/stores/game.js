@@ -28,7 +28,7 @@ export const useGameStore = defineStore('game', () => {
   let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', 'world') })
+  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', { region: 'world' }) })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -54,10 +54,11 @@ export const useGameStore = defineStore('game', () => {
     const { region, rounds, movement, timeLimit } = settings.value
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
-    // Speed weighs less from scoring 7 (70% at the buzzer, not half), so those games start a new best.
-    // From scoring 8 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
+    // What speed takes off by the buzzer has changed twice (30% in scoring 7 and 8, half from 9), and each change starts a new best.
+    // In scoring 8 and 10 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
     const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
-    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed7' : ''}${timed}`
+    const speed = speedCounts(settings.value) ? (settings.value.scoring >= 9 ? ':speed9' : ':speed7') : ''
+    return `${region}:${rounds}:${movement}:${rules}${speed}${timed}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
@@ -151,7 +152,7 @@ export const useGameStore = defineStore('game', () => {
   async function startGame(options = {}) {
     if (daily.value) leaveDaily()
     const wanted = { ...settings.value, ...options }
-    wanted.scoring = newScoring('single', wanted.region)
+    wanted.scoring = newScoring('single', wanted)
     const location = await locate(wanted)
     if (!location) return
     settings.value = wanted

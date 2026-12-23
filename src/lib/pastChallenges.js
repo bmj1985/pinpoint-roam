@@ -61,11 +61,11 @@ export const STARTING_GAMES = 10
 
 /**
  * A game's points as if its rounds had the usual time limit, so games of any
- * length compare. Only from scoring 8 does that change anything.
+ * length compare. Only in scoring 8 and 10 does that change anything.
  */
 function comparablePoints({ total, rounds }, settings) {
   if (distanceScale(settings) === DISTANCE_SCALE_KM) return total
-  const usual = { ...settings, scoring: 7 }
+  const usual = { ...settings, scoring: settings.scoring === 10 ? 9 : 7 } // the same, but for the time limit
   return rounds.reduce((sum, r) => sum + (r.score && r.distanceKm != null ? scoreGuess(r.distanceKm, usual, r.seconds).score : r.score ?? 0), 0)
 }
 

@@ -14,7 +14,8 @@ vi.mock('../../src/lib/playerGames')
 vi.mock('../../src/lib/usage')
 
 const HARE_NOW = { timeLimit: 180, speed: false, scoring: 8 }
-const settingsOf = (track) => ({ ...TRACKS[track].settings, scoring: 8 })
+const scoringOf = (track) => (TRACKS[track].settings.speed ? 10 : 8)
+const settingsOf = (track) => ({ ...TRACKS[track].settings, scoring: scoringOf(track) })
 /** A finished game on a track, with that track's settings unless `more` says otherwise. */
 const playedOn = (track, day, total, more = {}) => {
   const { rounds, timeLimit, speed } = settingsOf(track)
@@ -94,6 +95,12 @@ describe('games from when players chose the time and scoring', () => {
     expect(soloStats({ ...old, ...played('2027-01-09', 6000) }, TODAY).tracks.hare).toMatchObject({ games: 2, same: 1, average: 6000, rescored: true })
     expect(verdict(soloStats({ ...old, ...played(TODAY, 6000) }, TODAY).tracks.hare)).toMatch(/^Your first one with the new scoring\./)
   })
+  test('Lightning from when speed took off less is averaged apart', () => {
+    const code = (day) => dailyCode(day, 'lightning')
+    const game = (day, total, scoring) => ({ [code(day)]: { ...played(day, total, { ...FAST, scoring })[dailyCode(day)] } })
+    const { lightning } = soloStats({ ...game('2027-01-08', 4000, 8), ...game('2027-01-09', 3000, 10) }, TODAY).tracks
+    expect(lightning).toMatchObject({ games: 2, same: 1, average: 3000, rescored: true })
+  })
   test('the first with other settings says so', () =>
     expect(verdict(soloStats({ ...before, ...played(TODAY, 5000) }, TODAY).tracks.hare)).toBe("Your first one with these settings. Tomorrow you'll have a score to beat."))
 })
@@ -161,7 +168,7 @@ describe('playing it', () => {
     expect(game).toMatchObject({ phase: 'playing', track, code: address })
     expect(trackOfGame(address)).toBe(track)
     expect(game.settings).toEqual(settingsOf(track))
-    expect(mine(track)).toMatchObject({ day: today, timeLimit, speed, scoring: 8 })
+    expect(mine(track)).toMatchObject({ day: today, timeLimit, speed, scoring: scoringOf(track) })
     for (let i = 0; i < rounds; i++) {
       await game.submitGuess({ lat: i, lng: 0 })
       await game.nextRound()

@@ -48,7 +48,7 @@ test('Lightning and Tortoise are played by their own rules, each once', async ({
   await button(page, 'Play: Lightning').click()
   await expect(page.getByText('Round 1 / 5')).toBeVisible()
   expect(path(page)).toBe('/play/DAILY-LIGHTNING/1')
-  await expect.poll(() => mine(page, 'lightning')).toMatchObject({ timeLimit: 60, speed: true, scoring: 8 })
+  await expect.poll(() => mine(page, 'lightning')).toMatchObject({ timeLimit: 60, speed: true, scoring: 10 })
   page.once('dialog', (d) => d.accept())
   await page.getByTitle('Exit game').click()
   await expect(button(page, 'Carry on: Lightning')).toBeVisible()

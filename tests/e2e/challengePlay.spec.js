@@ -200,7 +200,7 @@ test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async
 
   const { challenges } = (await database(page)).data
   const made = challenges[new URL(page.url()).pathname.split('/')[2]]
-  expect(made.settings).toEqual({ rounds: 3, region: 'europe', movement: 'none', timeLimit: 300, speed: true, scoring: 7 })
+  expect(made.settings).toEqual({ rounds: 3, region: 'europe', movement: 'none', timeLimit: 300, speed: true, scoring: 9 })
   expect(made.locations).toHaveLength(3)
   expect(made).not.toHaveProperty('name')
   await button(page, 'Play it myself').click()

@@ -106,12 +106,9 @@ export const startDelay = ({ timeLimit }) => (timeLimit && timeLimit < MINUTE ? 
 
 /**
  * The share of the points that's gone by the time limit, when speed counts.
- * Scoring 7 made speed weigh less: the lowest share kept went from 50% to
- * SPEED_FLOOR. Older challenges keep half, so their scores stay comparable.
+ * It's half, but games made with scoring 7 or 8 only lost 30%, and keep that so their scores stay comparable.
  */
-export const SPEED_FLOOR = 0.7
-export const OLD_SPEED_LOSS = 0.5
-export const speedLoss = (scoring) => (scoring >= 7 ? Math.round((1 - SPEED_FLOOR) * 100) / 100 : OLD_SPEED_LOSS)
+export const speedLoss = (scoring) => (scoring === 7 || scoring === 8 ? 0.3 : 0.5)
 
 /**
  * The share of its points a guess keeps when speed counts: all of it during the free

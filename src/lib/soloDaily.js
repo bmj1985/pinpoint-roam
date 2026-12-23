@@ -1,5 +1,6 @@
 import { dailyName, nextDay, previousDay, TRACK_IDS, trackOfCode, TRACKS } from './daily'
 import { distanceScale, formatDistance, newScoring } from './geo'
+import { speedCounts, speedLoss } from './movement'
 import { hasFinished } from './roundRankings'
 import { roundMark } from './shareResult'
 
@@ -21,13 +22,14 @@ const closestOf = (games) =>
  */
 export function soloSettings(track, result) {
   const { settings } = TRACKS[track]
-  if (!result) return { ...settings, scoring: newScoring('solo', settings.region) }
+  if (!result) return { ...settings, scoring: newScoring('solo', settings) }
   const { timeLimit, speed, scoring } = { ...BEFORE, ...result }
   return { ...settings, timeLimit, speed, scoring }
 }
 const sameChoice = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
-/** Whether two of a track's games' points can be compared: the same choices, and as much forgiven for the same miss. */
-export const sameSetup = (a, b) => sameChoice(a, b) && distanceScale(a) === distanceScale(b)
+/** Whether two of a track's games' points can be compared: the same choices, and the same points for the same guess. */
+export const sameSetup = (a, b) =>
+  sameChoice(a, b) && distanceScale(a) === distanceScale(b) && (!speedCounts(a) || speedLoss(a.scoring) === speedLoss(b.scoring))
 /** Settings that can differ between a track's games, e.g. "3 min per round · accuracy only". */
 export const describeSetup = ({ timeLimit, speed }) =>
   `${timeLimit ? `${timeLimit / 60} min per round` : 'no time limit'} · ${speed ? 'speed counts' : 'accuracy only'}`
@@ -61,7 +63,7 @@ function trackStats(track, saved, all, today) {
     settings,
     games: games.length,
     same: same.length,
-    /** Some past games had these choices, but other points for the same miss. */
+    /** Some past games had these choices, but other points for the same guess. */
     rescored: games.some((g) => sameChoice(g.settings, settings) && !sameSetup(g.settings, settings)),
     average: averageOf(same),
     best: bestOf(same),

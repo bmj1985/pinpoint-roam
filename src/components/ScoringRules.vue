@@ -5,7 +5,7 @@ import {
   hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, MAX_ROUND_SCORE,
   maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, SHORTEST_SECONDS, spotOnDistance, USUAL_SECONDS,
 } from '../lib/geo'
-import { describeLimit, formatClock, freeLook, NO_MOVE_TIME_LIMIT, shortLimit, SPEED_CURVE, speedCounts, speedCurves, speedLoss } from '../lib/movement'
+import { describeLimit, formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, shortLimit, SPEED_CURVE, speedCounts, speedCurves, speedLoss } from '../lib/movement'
 import { distanceChart, speedChart, UNITS } from '../lib/scoringCharts'
 import { units } from '../lib/settings'
 import { ui } from '../lib/ui'
@@ -66,10 +66,8 @@ const timeName = computed(() => (limit.value ? shortLimit(limit.value) : 'No lim
 const miss = computed({ get: () => away.value ?? unit.value.example, set: (to) => (away.value = to) })
 const missName = computed(() => `${miss.value.toLocaleString()} ${unit.value.name}`)
 const stop = computed({ get: () => stops.value.indexOf(limit.value), set: (i) => (tried.value = stops.value[i]) })
-/** The free look's length in seconds, or 0 in rounds too short for one. */
-const free = computed(() => freeLook(limit.value))
 /** When you guess, which can't be after time runs out. */
-const last = computed(() => free.value + limit.value)
+const last = computed(() => FREE_LOOK_SECONDS + limit.value)
 const seconds = computed({ get: () => Math.min(guessed.value ?? EXAMPLE_SECONDS, last.value), set: (at) => (guessed.value = at) })
 /** The whole sum as scoreGuess works it out, e.g. "max(0, round(Distance × Speed) − Penalties)". */
 const formula = computed(() => {
@@ -125,7 +123,7 @@ const example = computed(() =>
       <section v-if="fast">
         <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
         <p :class="ui.small">
-          {{ free ? `The first ${free} seconds are free, then your points drop` : 'Your points drop from the start,' }} {{ curved ? 'fast at first and then more slowly,' : 'evenly' }} to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
+          The first {{ FREE_LOOK_SECONDS }} seconds are free, then your points drop {{ curved ? 'fast at first and then more slowly,' : 'evenly' }} to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
           The "Max" number during a round is what a perfect guess could still earn.
         </p>
         <div :class="['mt-1 h-40', wide && 'lg:h-28']"><ScoringChart v-if="opened" class="size-full" v-bind="speedChart(rules, unit, miss, seconds)" /></div>
@@ -214,7 +212,7 @@ const example = computed(() =>
           <template v-if="timed">Scale is {{ inUnits(distanceScale(rules)) }} for {{ lasting }}. Anything over {{ LONGEST_SECONDS / 60 }} minutes, or no limit, counts as {{ LONGEST_SECONDS / 60 }}, and anything under {{ describeLimit(SHORTEST_SECONDS) }} as {{ SHORTEST_SECONDS / 60 }}.{{ ' ' }}</template>
           <i>e</i> is about 2.718, so every extra 1,000 {{ unit.name }} leaves about {{ kept }}% of the distance points.
           <template v-if="fast">
-            Seconds are whole seconds{{ free ? ` after the ${free}-second free look, so Speed is 1 until it ends` : ' from the start of the round' }}{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
+            Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
           </template>
           <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
           <template v-if="latitude">{{ ' ' }}min(Penalties, …) means the bonus can't be more than the penalties.

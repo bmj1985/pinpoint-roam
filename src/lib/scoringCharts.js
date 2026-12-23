@@ -1,5 +1,5 @@
 import { countedSeconds, KM_PER_MILE, MAX_ROUND_SCORE, scalesWithTime, scoreForDistance } from './geo'
-import { formatClock, freeLook, shortLimit, speedLoss, speedMultiplier } from './movement'
+import { formatClock, FREE_LOOK_SECONDS, shortLimit, speedLoss, speedMultiplier } from './movement'
 
 /**
  * What the charts in "How scoring works" show, as ScoringChart's props: `lines` of [x, points], with the game's `own`
@@ -36,16 +36,15 @@ export function distanceChart(settings, unit, miss) {
 /** Points by when you guess, `miss` away, next to the most a perfect pin could still earn. */
 export function speedChart(settings, unit, miss, seconds) {
   const { timeLimit, scoring } = settings
-  const free = freeLook(timeLimit)
-  const end = free + timeLimit
+  const end = FREE_LOOK_SECONDS + timeLimit
   const points = (away, at) => Math.round(scoreForDistance(away * unit.km, settings) * speedMultiplier(at, timeLimit, scoring))
   // Speed is rounded to two decimals, so a step for each hundredth it drops makes a smooth line.
-  const times = [...new Set([0, ...steps(free, end, speedLoss(scoring) * 100).map(Math.round)])]
+  const times = [...new Set([0, ...steps(FREE_LOOK_SECONDS, end, speedLoss(scoring) * 100).map(Math.round)])]
   const line = (name, away, own) => ({ name, own, data: times.map((at) => [at, points(away, at)]) })
   return {
     lines: [...(miss ? [line('Spot on', 0, false)] : []), line(miss ? `${number(miss)} ${unit.name === 'miles' ? 'mi' : unit.name}` : 'Spot on', miss, true)],
     x: { max: end, interval: timeLimit / 2, label: formatClock, title: (at) => `Guessed at ${formatClock(at)}` },
     mark: [seconds, points(miss, seconds)],
-    about: `Chart of points by when you guess, ${number(miss)} ${unit.name} away: ${number(points(miss, 0))} points ${free ? `in the first ${free} seconds` : 'at the start'}, ${number(points(miss, seconds))} at ${formatClock(seconds)} and ${number(points(miss, end))} when time runs out.`,
+    about: `Chart of points by when you guess, ${number(miss)} ${unit.name} away: ${number(points(miss, 0))} points in the first ${FREE_LOOK_SECONDS} seconds, ${number(points(miss, seconds))} at ${formatClock(seconds)} and ${number(points(miss, end))} when time runs out.`,
   }
 }

@@ -1,26 +1,26 @@
 <script setup>
 import { computed, onUnmounted } from 'vue'
-import { dayName, TRACKS } from '../lib/daily'
+import { dayName, THE_DAILY, TRACKS } from '../lib/daily'
 import { maxRoundScore } from '../lib/geo'
 import { describeSetup, verdict } from '../lib/soloDaily'
 import { useSoloDailyStore } from '../stores/soloDaily'
 import { ui } from '../lib/ui'
 
-/** One track of your daily against your own past ones: a line on today's, your numbers and the last seven days. The streak is for all the tracks. */
+/** One track of your daily against your own past ones: a line on today's, your numbers and the last seven days. */
 const props = defineProps({ track: { type: String, required: true } })
 const solo = useSoloDailyStore()
 onUnmounted(solo.show())
-const stats = computed(() => solo.stats.tracks[props.track])
+const stats = computed(() => solo.stats[props.track])
 const number = (n) => Math.round(n).toLocaleString()
 const most = computed(() => stats.value.settings.rounds * maxRoundScore(stats.value.settings))
 </script>
 
 <template>
   <div v-if="stats.games" class="grid gap-3 text-center">
-    <p :class="[ui.muted, ui.small]"><span aria-hidden="true">{{ TRACKS[track].icon }}</span> Your daily · {{ TRACKS[track].name }}</p>
+    <p :class="[ui.muted, ui.small]"><span aria-hidden="true">{{ TRACKS[track].icon }}</span> Your daily<template v-if="track !== THE_DAILY"> · {{ TRACKS[track].name }}</template></p>
     <p v-if="stats.today" class="font-semibold">{{ verdict(stats) }}</p>
     <dl class="grid grid-cols-4 gap-1">
-      <div v-for="[label, value] in [['Played', number(stats.games)], ['Average', stats.same ? number(stats.average) : '–'], ['Best', stats.same ? number(stats.best) : '–'], ['Streak', `🔥 ${solo.stats.streak}`]]" :key="label" class="flex flex-col-reverse">
+      <div v-for="[label, value] in [['Played', number(stats.games)], ['Average', stats.same ? number(stats.average) : '–'], ['Best', stats.same ? number(stats.best) : '–'], ['Streak', `🔥 ${stats.streak}`]]" :key="label" class="flex flex-col-reverse">
         <dt :class="[ui.muted, 'text-[0.75rem]']">{{ label }}</dt>
         <dd class="font-bold">{{ value }}</dd>
       </div>

@@ -45,7 +45,7 @@ test.describe('a player', () => {
     await guess(page, await answer(page))
     await button(page, 'See the leaderboard').click()
     await button(page, 'Go Home to play').click()
-    await button(page, 'Play: Hare').click()
+    await button(page, 'Play: The Daily').click()
     await expect(button(page, 'Start')).toBeVisible()
     await expectSteps(page, ['entry > /c/:code', '/c/:code > /c/:code/play', '/c/:code/play > /c/:code/leaderboard', '/c/:code/leaderboard > /', '/ > /daily'])
     expect((await views(page)).map((v) => v.card)).toEqual([undefined, undefined, undefined, true, undefined]) // apart from an ordinary tap on Home

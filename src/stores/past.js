@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
-import { HARE } from '../lib/daily'
+import { THE_DAILY } from '../lib/daily'
 import { useHiddenStore } from './hidden'
 import { allTime, inMyGames, pastEntries, pastRow } from '../lib/pastChallenges'
 
@@ -15,7 +15,7 @@ const PAGE = 20
 export const usePastStore = defineStore('past', () => {
   const tab = ref('past') // 'past' | 'all-time'
   const filter = ref('all') // on the Past tab: 'all' | 'daily' | 'mine'
-  const group = ref('hare') // on the All-time tab: 'hare' | 'mine'
+  const group = ref('daily') // on the All-time tab: 'daily' | 'mine'
   const limit = ref(PAGE)
   const mine = ref(null)
   const now = ref(Date.now())
@@ -31,12 +31,12 @@ export const usePastStore = defineStore('past', () => {
   const more = computed(() => picked.value.length > limit.value)
   const rows = computed(() => page.value.map(({ code }) => read[code] && pastRow(code, read[code], uid.value)).filter(Boolean))
 
-  // Hare's board has everyone; the other only games the player was in. The other daily tracks count on neither, so playing
+  // The Daily's board has everyone; the other only games the player was in. The other daily tracks count on neither, so playing
   // three dailies a day doesn't get anyone ranked sooner.
-  const counted = computed(() => entries.value.filter((e) => (group.value === 'hare' ? e.track === HARE : !e.daily)))
+  const counted = computed(() => entries.value.filter((e) => (group.value === 'daily' ? e.track === THE_DAILY : !e.daily)))
   const standings = computed(() => {
     const games = counted.value.map(({ code }) => read[code])
-    return allTime(group.value === 'hare' ? games : inMyGames(games, uid.value))
+    return allTime(group.value === 'daily' ? games : inMyGames(games, uid.value))
   })
 
   const needed = computed(() => (tab.value === 'past' ? page.value : counted.value).map((e) => e.code))

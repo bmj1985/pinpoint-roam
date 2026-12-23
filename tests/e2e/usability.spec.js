@@ -125,7 +125,7 @@ for (const width of [320, 390]) {
 
     test('fits the start screen, with the daily near the top', async ({ page }) => {
       await page.goto('/')
-      const daily = button(page, 'Play: Lightning')
+      const daily = button(page, 'Play: The Daily')
       await expect(daily).toBeVisible()
       await expectFits(page)
       if (width === 390) expect((await daily.boundingBox()).y).toBeLessThan(440)
@@ -147,7 +147,7 @@ for (const width of [320, 390]) {
         }, reach)
         for (const name of ['How scoring works', 'Sign out', 'Delete New one']) expect(await tappable(page.getByRole('button', { name, exact: true }), 17), name).toBe(true)
         expect(await tappable(button(page, '5 min'), 15)).toBe(true)
-        expect(await tappable(button(page, "Yesterday's results: Hare"), 17)).toBe(true)
+        expect(await tappable(button(page, "Yesterday's results"), 17)).toBe(true)
       })
     })
   })

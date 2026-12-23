@@ -8,10 +8,10 @@ import { formatCountdown } from '../../lib/time'
 import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 import { usePlayerStore } from '../../stores/player'
-import { streakNow } from '../../lib/badges'
-import TrackRow from '../TrackRow.vue'
+import { streakNow, streakOf } from '../../lib/badges'
+import DailyLayout from '../DailyLayout.vue'
 
-/** Today's dailies at the top of the Challenge tab, one line a track, each with yesterday's board. */
+/** The Daily at the top of the Challenge tab and the featured games under it, each with yesterday's board. */
 const ch = useChallengeStore()
 /** Outlined for someone a finished challenge's card sent here to find them. Never animated: motion makes some people sick. */
 const outlined = takePointer()
@@ -43,9 +43,7 @@ onUnmounted(() => {
 })
 
 const player = usePlayerStore()
-/** One streak for all the tracks: finishing any of them keeps it. */
-const streak = computed(() => streakNow(player.saved.streak, today.value))
-const tracks = computed(() => TRACK_IDS.map((id) => {
+const games = computed(() => TRACK_IDS.map((id) => {
   const { name, settings: usual } = TRACKS[id]
   const board = boards.value[dailyCode(today.value, id)]
   const yesterday = dailyCode(previousDay(today.value), id)
@@ -58,6 +56,7 @@ const tracks = computed(() => TRACK_IDS.map((id) => {
     id, name, closed, done,
     settings: board?.settings ?? usual,
     finished: finished(board),
+    streak: streakNow(streakOf(player.saved, id), today.value),
     // What the button does, or '' if there's nothing left to play or see.
     action: done ? (closed && !finished(board) ? '' : 'Scores') : mine ? 'Carry on' : 'Play',
     yesterday: finished(boards.value[yesterday]) ? yesterday : '',
@@ -66,26 +65,18 @@ const tracks = computed(() => TRACK_IDS.map((id) => {
 </script>
 
 <template>
-  <fieldset :class="[ui.box, ui.dailyBox, 'lg:flex lg:flex-col', outlined && 'outline-4 outline-offset-2 outline-brand']">
-    <legend :class="[ui.legend, ui.dailyLegend]">Today's dailies</legend>
-    <p :class="[ui.small, ui.muted]">Same places for everyone · {{ formatCountdown(nextMidnight(now) - now) }} left</p>
-    <p v-if="streak" class="font-semibold">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>
-    <ul class="grid lg:grow lg:content-evenly">
-      <TrackRow
-        v-for="t in tracks"
-        :key="t.id"
-        :track="t.id"
-        :settings="t.settings"
-        :action="t.action"
-        :done="t.done"
-        :disabled="!!ch.busy"
-        @go="ch.openDaily(t.id)"
-      >
-        <p :class="ui.muted">
-          {{ t.closed ? 'closed · ' : '' }}{{ t.finished }} finished<template v-if="t.yesterday"> ·
-            <button type="button" :class="[ui.tapLink, 'underline']" :disabled="!!ch.busy" :aria-label="`Yesterday's results: ${t.name}`" @click="ch.open(t.yesterday)">Yesterday</button></template>
-        </p>
-      </TrackRow>
-    </ul>
-  </fieldset>
+  <DailyLayout title="The Daily" label="Today's dailies" :games="games" :disabled="!!ch.busy" :outlined="outlined" @go="ch.openDaily">
+    <template #daily="{ game }">
+      <p :class="ui.muted">Same places for everyone · {{ formatCountdown(nextMidnight(now) - now) }} left · {{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</p>
+    </template>
+    <template #more="{ game }">
+      <button v-if="game.yesterday" type="button" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(game.yesterday)">Yesterday's results</button>
+    </template>
+    <template #featured="{ game }">
+      <p :class="ui.muted">
+        {{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished<template v-if="game.yesterday"> ·
+          <button type="button" :class="[ui.tapLink, 'underline']" :disabled="!!ch.busy" :aria-label="`Yesterday's results: ${game.name}`" @click="ch.open(game.yesterday)">Yesterday</button></template>
+      </p>
+    </template>
+  </DailyLayout>
 </template>

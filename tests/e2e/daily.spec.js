@@ -10,8 +10,8 @@ const daily = (day, results = {}) => ({
     settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: Array(5).fill(PLACE), results,
   },
 })
-const card = (page) => page.getByRole('group', { name: 'Hare' })
-/** All three tracks, with one countdown for them all. */
+const card = (page) => page.getByRole('group', { name: 'The Daily' })
+/** The Daily and the featured games. */
 const dailies = (page) => page.getByRole('group', { name: "Today's dailies" })
 const round = { lat: 11, lng: 20, distanceKm: 110, score: 4700 }
 const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 23500, rounds: Array(5).fill(round) })
@@ -19,7 +19,7 @@ const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 23500, r
 test('the first to open today\'s daily finds its places and saves them under the day\'s code', async ({ page }) => {
   await page.goto('/')
   await expect(card(page)).toContainText('5 rounds × 3 min')
-  await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+  await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
   const code = dailyCode(today)
   await expect(page).toHaveURL(`/c/${code}`)
   await expect(page.getByRole('heading', { name: dailyName(today) })).toBeVisible()
@@ -36,7 +36,7 @@ test.describe('once someone has opened it', () => {
 
   test('everyone else plays the same places', async ({ page }) => {
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
     const saved = (await database(page)).data.challenges[dailyCode(today)]
     expect(saved.createdBy).toBe('luke')
@@ -52,7 +52,7 @@ test.describe('once someone has opened it', () => {
   test("yesterday's final board is a tap away", async ({ page }) => {
     await page.clock.install({ time: boardCloses(yesterday) + 1000 }) // over everywhere
     await page.goto('/')
-    await card(page).getByRole('button', { name: "Yesterday's results: Hare" }).click()
+    await card(page).getByRole('button', { name: "Yesterday's results" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday)}`)
     await expect(page.getByText('Final standings')).toBeVisible()
   })
@@ -65,7 +65,7 @@ test.describe('one made when rounds were 5 minutes', () => {
   test('keeps them for everyone that day, and the card says so', async ({ page }) => {
     await page.goto('/')
     await expect(card(page)).toContainText('5 rounds × 5 min')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(page.getByText(/⏱ (5:00|4:5\d)/)).toBeVisible()
     expect((await database(page)).data.challenges[dailyCode(today)].settings.timeLimit).toBe(300)
@@ -76,7 +76,7 @@ test.describe('a new one', () => {
   test.use({ data: { challenges: daily(today) } })
   test('gives 3 minutes a round', async ({ page }) => {
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(page.getByText(/⏱ (3:00|2:5\d)/)).toBeVisible()
   })
@@ -86,7 +86,7 @@ test.describe('the card follows how far you got', () => {
   test.use({ data: { challenges: daily(today, { me: { ...finished('Test Player') } }) } })
   test('finished: See scores', async ({ page }) => {
     await page.goto('/')
-    await expect(card(page).getByRole('button', { name: 'Scores: Hare' })).toBeVisible()
+    await expect(card(page).getByRole('button', { name: 'Scores: The Daily' })).toBeVisible()
     await expect(card(page)).toContainText('1 finished')
   })
 })
@@ -94,7 +94,7 @@ test.describe('the card follows how far you got', () => {
 test('no yesterday\'s results when nobody played yesterday', async ({ page }) => {
   await page.goto('/')
   await expect(card(page)).toBeVisible()
-  await expect(card(page).getByRole('button', { name: "Yesterday's results: Hare" })).toHaveCount(0)
+  await expect(card(page).getByRole('button', { name: "Yesterday's results" })).toHaveCount(0)
 })
 
 const tomorrow = nextDay(today)
@@ -104,7 +104,7 @@ test.describe("tomorrow's places", () => {
   test.use({ data: { challenges: daily(today) } })
   test("opening today's daily finds tomorrow's places in the background, hidden until it starts", async ({ page }) => {
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
     await expect.poll(async () => (await database(page)).data.dailyAhead?.[dailyCode(tomorrow)], { timeout: 15_000 }).toMatchObject({
       createdBy: 'me', opensAt: dayStarts(tomorrow), ready: true, locations: expect.any(Array),
@@ -118,7 +118,7 @@ test.describe("tomorrow's places already saved", () => {
   test.use({ data: { challenges: daily(today), dailyAhead: ahead(tomorrow, SAVED) } })
   test('are left alone', async ({ page }) => {
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
     await page.waitForTimeout(1000)
     const { data, log } = await database(page)
@@ -132,7 +132,7 @@ test.describe("today's places saved yesterday", () => {
   test.use({ data: { dailyAhead: ahead(today, SAVED) } })
   test('become the daily, with no wait to find places', async ({ page }) => {
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
     const saved = (await database(page)).data.challenges[dailyCode(today)]
     expect(saved).toMatchObject({ daily: today, createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 7 } })
@@ -144,13 +144,15 @@ test.describe('the three tracks', () => {
   const row = (page, track) => page.getByRole('group', { name: TRACKS[track].name, exact: true })
   const start = (page) => page.getByRole('button', { name: 'Start', exact: true })
 
-  test('each is listed with its own settings', async ({ page }) => {
+  test('The Daily comes first, with the featured games under it, each with its own settings', async ({ page }) => {
     await page.goto('/')
-    await expect(row(page, 'lightning')).toContainText('5 rounds × 1 min · speed counts')
-    await expect(row(page, 'hare')).toContainText('5 rounds × 3 min')
+    const [main, featured] = await Promise.all([card(page), page.getByRole('group', { name: 'Featured games' })].map((box) => box.boundingBox()))
+    expect(main.y + main.height).toBeLessThanOrEqual(featured.y)
+    await expect(row(page, 'hare')).toContainText('5 rounds × 1 min · speed counts')
+    await expect(row(page, 'daily')).toContainText('5 rounds × 3 min')
     await expect(row(page, 'tortoise')).toContainText('3 rounds × 30 min')
   })
-  for (const track of ['lightning', 'tortoise']) test(`${track} opens as a daily of its own, saved with its settings`, async ({ page }) => {
+  for (const track of ['hare', 'tortoise']) test(`${track} opens as a daily of its own, saved with its settings`, async ({ page }) => {
     const { name, settings } = TRACKS[track]
     await page.goto('/')
     await row(page, track).getByRole('button', { name: `Play: ${name}` }).click()
@@ -174,10 +176,10 @@ test.describe('the three tracks', () => {
     test.use({ data: { challenges: daily(today, { me: finished('Test Player'), luke: finished('Luke Smith') }) } })
     test('leaves the others to play', async ({ page }) => {
       await page.goto('/')
-      await expect(row(page, 'hare').getByRole('button', { name: 'Scores: Hare' })).toBeVisible()
-      await expect(row(page, 'hare')).toContainText('2 finished')
-      await expect(row(page, 'lightning').getByRole('button', { name: 'Play: Lightning' })).toBeVisible()
-      await expect(row(page, 'lightning')).toContainText('0 finished')
+      await expect(row(page, 'daily').getByRole('button', { name: 'Scores: The Daily' })).toBeVisible()
+      await expect(row(page, 'daily')).toContainText('2 finished')
+      await expect(row(page, 'hare').getByRole('button', { name: 'Play: Hare' })).toBeVisible()
+      await expect(row(page, 'hare')).toContainText('0 finished')
     })
   })
   test.describe('close to midnight', () => {
@@ -189,7 +191,7 @@ test.describe('the three tracks', () => {
       await row(page, 'tortoise').getByRole('button', { name: 'Play: Tortoise' }).click()
       await expect(page.getByText('A full game can take up to 1 h 30 min, and it ends at midnight.')).toBeVisible()
       await page.goto('/')
-      await row(page, 'lightning').getByRole('button', { name: 'Play: Lightning' }).click()
+      await row(page, 'hare').getByRole('button', { name: 'Play: Hare' }).click()
       await expect(start(page)).toBeVisible()
       await expect(page.getByText('A full game can take')).toHaveCount(0)
     })
@@ -206,7 +208,7 @@ test.describe("each player's own midnight", () => {
   }
   const board = { luke: finished('Luke Smith') }
   const started = { name: 'Test Player', startedAt: 1, total: 4700, rounds: [round] }
-  const button = (page, name) => card(page).getByRole('button', { name: `${name}: Hare`, exact: true })
+  const button = (page, name) => card(page).getByRole('button', { name: name === "Yesterday's results" ? name : `${name}: The Daily`, exact: true })
   test.use({ timezoneId: 'America/Denver', data: { challenges: { ...daily(EVE, board), ...daily(DAY) } } })
 
   test("at 11:30 PM it's still today, though Chicago has started tomorrow", async ({ page }) => {
@@ -327,7 +329,7 @@ test.describe('far ahead, in Tokyo', () => {
     await page.clock.install({ time: new Date('2027-01-11T15:00:05Z') })
     await page.clock.resume()
     await page.goto('/')
-    await card(page).getByRole('button', { name: 'Play: Hare' }).click()
+    await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(DAY)}`)
     expect((await database(page)).data.challenges[dailyCode(DAY)]).toMatchObject({ daily: DAY, closesAt: boardCloses(DAY) })
   })

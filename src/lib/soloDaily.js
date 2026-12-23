@@ -1,4 +1,4 @@
-import { dailyName, nextDay, previousDay, TRACK_IDS, trackOfCode, TRACKS } from './daily'
+import { dailyName, dayName, nextDay, previousDay, THE_DAILY, TRACK_IDS, trackOfCode, TRACKS } from './daily'
 import { distanceScale, formatDistance, newScoring } from './geo'
 import { hasFinished } from './roundRankings'
 import { roundMark } from './shareResult'
@@ -17,7 +17,7 @@ const closestOf = (games) =>
 
 /**
  * A track's settings, or the ones a result was started with: until December 2026 players chose the time and scoring
- * themselves, and those results, all under Hare's codes, keep theirs.
+ * themselves, and those results, all under the daily's own codes, keep theirs.
  */
 export function soloSettings(track, result) {
   const { settings } = TRACKS[track]
@@ -46,7 +46,7 @@ function streaks(days, today) {
 }
 
 /**
- * One track's numbers. The week and the number of games take in all its games; the average and best only the `same`
+ * One track's numbers. The streak, the week and the number of games take in all its games; the average and best only the `same`
  * ones, played with its settings: the ones today's was started with, or else the track's own. `before` is about those
  * too, leaving today's out.
  */
@@ -58,6 +58,7 @@ function trackStats(track, saved, all, today) {
   const week = []
   for (let day = today; week.length < 7; day = previousDay(day)) week.unshift({ day, total: games.find((g) => g.day === day)?.total ?? null })
   return {
+    ...streaks(games.map((g) => g.day).sort(), today),
     settings,
     games: games.length,
     same: same.length,
@@ -72,18 +73,14 @@ function trackStats(track, saved, all, today) {
 }
 
 /**
- * Your numbers on `today`, from your saved results by code. Only finished games count. There's one streak, kept by
- * finishing any track; everything else is apart for each of the `tracks`.
+ * Your numbers on `today` for each of the day's games, from your saved results by code. Only finished games count.
  */
 export function soloStats(results, today) {
   const saved = Object.entries(results ?? {}).map(([code, r]) => ({ ...r, track: trackOfCode(code) }))
   const games = saved
     .filter((r) => r.day <= today && hasFinished(r, TRACKS[r.track].settings.rounds))
     .map((r) => ({ track: r.track, day: r.day, total: r.total ?? 0, rounds: asList(r.rounds), settings: soloSettings(r.track, r) }))
-  return {
-    ...streaks([...new Set(games.map((g) => g.day))].sort(), today),
-    tracks: Object.fromEntries(TRACK_IDS.map((id) => [id, trackStats(id, saved, games, today)])),
-  }
+  return Object.fromEntries(TRACK_IDS.map((id) => [id, trackStats(id, saved, games, today)]))
 }
 
 /** A line on how today's went against your own past games. A lower score is only a score to beat. */
@@ -98,6 +95,6 @@ export function verdict({ today, before, games, rescored }) {
   return closest < before.closest ? `${line} Closest guess yet: ${formatDistance(closest)}.` : line
 }
 
-/** What "Share my result" sends: the track, your score and a square a round, with nothing about the places. */
+/** What "Share my result" sends: which game, your score and a square a round, with nothing about the places. */
 export const soloText = ({ day, track, total, rounds }, link) =>
-  [`luke is n00b: my daily, ${dailyName(day, track)}`, `${number(total)} points`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')
+  [`luke is n00b: my daily, ${track === THE_DAILY ? dayName(day) : dailyName(day, track)}`, `${number(total)} points`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')

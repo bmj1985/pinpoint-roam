@@ -15,7 +15,7 @@ import { byTotal, hasFinished } from '../lib/roundRankings'
 import { creatorLine } from '../lib/creator'
 import { googlePhoto } from '../lib/photo'
 import { listChallenge, listForEveryone } from '../lib/myChallenges'
-import { boardCloses, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, HARE, isDailyCode, nameOfCode, nextDay, nextMidnight, TRACK_IDS, TRACKS } from '../lib/daily'
+import { boardCloses, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, isDailyCode, nameOfCode, nextDay, nextMidnight, THE_DAILY, TRACK_IDS, TRACKS } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -345,7 +345,7 @@ export const useChallengeStore = defineStore('challenge', () => {
    * Opens today's daily on a track, making it first if nobody has today. If
    * someone else saves it while this device is still finding places, theirs wins.
    */
-  function openDaily(track = HARE) {
+  function openDaily(track = THE_DAILY) {
     const { settings } = TRACKS[track]
     if (code.value) unload()
     const turn = ++opening

@@ -22,7 +22,7 @@ onMounted(past.open)
 
 const TABS = { past: 'Past', 'all-time': 'All-time' }
 const FILTERS = { all: 'All', daily: 'Daily', mine: 'My challenges' }
-const GROUPS = { hare: 'Hare', mine: 'My challenges' }
+const GROUPS = { daily: 'The Daily', mine: 'My challenges' }
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const count = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 const points = (n) => Math.round(n).toLocaleString()
@@ -84,7 +84,7 @@ function outcome({ winners, finished, myPlace }) {
         <template v-else>
           <PickOne v-model="past.group" :choices="GROUPS" />
           <p :class="[ui.muted, ui.small, 'text-center']">
-            {{ past.group === 'hare' ? 'Everyone who has finished a Hare, the 3-minute daily.' : 'Only challenges you played in.' }}
+            {{ past.group === 'daily' ? 'Everyone who has finished The Daily.' : 'Only challenges you played in.' }}
           </p>
           <template v-if="!past.loading && !past.failed">
             <p v-if="!past.standings.ranked.length" class="text-center">Nobody has finished {{ FEWEST_GAMES }} games yet.</p>

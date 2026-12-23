@@ -44,7 +44,7 @@ export const PICK_AREAS = {
       'Lithuania', 'Poland', 'Germany', 'Netherlands', 'Belgium', 'Luxembourg', 'France', 'Spain', 'Portugal',
       'Italy', 'Switzerland', 'Austria', 'Czechia', 'Slovakia', 'Hungary', 'Slovenia', 'Croatia',
       'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
-      'Ukraine', 'Russia', 'Kosovo', 'Turkey',
+      'Ukraine', 'Russia', 'Kosovo', 'Turkey', 'Cyprus',
       'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
       'Åland',
     ]),
@@ -53,7 +53,7 @@ export const PICK_AREAS = {
     file: 'countries',
     clip: [-11, 25.5, 56, 150],
     names: new Set([
-      'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
+      'Turkey', 'Georgia', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
       'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
       'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Singapore', 'Indonesia', 'Philippines',
       'Japan', 'South Korea', 'Taiwan', 'Hong Kong', 'Macao',
@@ -65,7 +65,7 @@ export const PICK_AREAS = {
     clip: [-36, -26, 38, 60],
     names: new Set([
       'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
-      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'France',
+      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe', 'France',
     ]),
     // Mostly outside the region, so the guess map keeps France itself grey.
     shadeGrey: new Set(['France']),

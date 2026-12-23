@@ -5,7 +5,7 @@ import {
   hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, MAX_ROUND_SCORE,
   maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, SHORTEST_SECONDS, spotOnDistance, USUAL_SECONDS,
 } from '../lib/geo'
-import { describeLimit, formatClock, freeLook, NO_MOVE_TIME_LIMIT, shortLimit, speedLoss, speedCounts } from '../lib/movement'
+import { describeLimit, formatClock, freeLook, NO_MOVE_TIME_LIMIT, shortLimit, SPEED_CURVE, speedCounts, speedCurves, speedLoss } from '../lib/movement'
 import { distanceChart, speedChart, UNITS } from '../lib/scoringCharts'
 import { units } from '../lib/settings'
 import { ui } from '../lib/ui'
@@ -48,6 +48,8 @@ const latitude = computed(() => hasLatitudeBonus(rules.value))
 /** Whether the time limit sets how much a miss is forgiven. */
 const timed = computed(() => scalesWithTime(rules.value))
 const fast = computed(() => speedCounts(rules.value))
+/** Whether speed takes the most off early in the round. */
+const curved = computed(() => speedCurves(rules.value.scoring))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
 const limit = computed(() => rules.value.timeLimit)
@@ -123,7 +125,7 @@ const example = computed(() =>
       <section v-if="fast">
         <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
         <p :class="ui.small">
-          {{ free ? `The first ${free} seconds are free, then your points drop` : 'Your points drop from the start,' }} evenly to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
+          {{ free ? `The first ${free} seconds are free, then your points drop` : 'Your points drop from the start,' }} {{ curved ? 'fast at first and then more slowly,' : 'evenly' }} to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
           The "Max" number during a round is what a perfect guess could still earn.
         </p>
         <div :class="['mt-1 h-40', wide && 'lg:h-28']"><ScoringChart v-if="opened" class="size-full" v-bind="speedChart(rules, unit, miss, seconds)" /></div>
@@ -192,7 +194,12 @@ const example = computed(() =>
           </template>
           <template v-if="fast">
             <dt class="font-bold">Speed</dt>
-            <dd>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            <dd v-if="curved">= {{ 1 - speedLoss(rules.scoring) }} + {{ speedLoss(rules.scoring) }} × (e<sup>−{{ SPEED_CURVE }} × Used</sup> − e<sup>−{{ SPEED_CURVE }}</sup>) ÷ (1 − e<sup>−{{ SPEED_CURVE }}</sup>)</dd>
+            <dd v-else>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            <template v-if="curved">
+              <dt class="font-bold">Used</dt>
+              <dd>= seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            </template>
           </template>
           <template v-if="penalties">
             <dt class="font-bold">Penalties</dt>

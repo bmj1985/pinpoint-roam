@@ -178,3 +178,30 @@ describe('famous places', () => {
     expect(google.getPanorama).not.toHaveBeenCalled()
   })
 })
+
+describe('no country twice in one World game', () => {
+  const places = async (region) => (await loadPickArea(region, 'move')).places.map((p) => p.name)
+  beforeEach(() => {
+    google.getPanorama = answering(({ location }) => photo(location))
+  })
+
+  test('searches at the same time that share a list of countries all get different ones', async () => {
+    const all = await places('world')
+    const taken = new Set(all.slice(10)) // only ten countries left, for ten rounds
+    const found = await Promise.all(Array.from({ length: 10 }, () => findRandomPanorama('world', 'move', { taken })))
+    expect(found.map((f) => f.country).sort()).toEqual(all.slice(0, 10).sort())
+    expect(taken.size).toBe(all.length)
+  })
+  test('a country with nothing to show is given back', async () => {
+    google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })
+    const taken = new Set(['France'])
+    await expect(findRandomPanorama('world', 'move', { taken })).rejects.toThrow()
+    expect([...taken]).toEqual(['France'])
+  })
+  test('other regions have fewer places, so theirs can come up again', async () => {
+    const taken = new Set(await places('africa'))
+    const before = taken.size
+    expect(await findRandomPanorama('africa', 'move', { taken })).toMatchObject({ panoId: 'PANO' })
+    expect(taken.size).toBe(before)
+  })
+})

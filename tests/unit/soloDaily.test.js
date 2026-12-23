@@ -194,6 +194,15 @@ describe('playing it', () => {
     await game.startDaily('daily')
     expect(game.settings).toMatchObject({ timeLimit: 300, speed: false, scoring: 7 })
   })
+  test('a new day\'s searches share their countries, so none comes up twice, and only the places are saved', async () => {
+    store({})
+    expect(await game.startDaily('daily')).toBe(true)
+    // Tomorrow's places for each track are looked for at the same time, with countries of their own.
+    const searches = Map.groupBy(findRandomPanorama.mock.calls, ([, , { taken }]) => taken)
+    for (const calls of searches.values()) expect([3, 5]).toContain(calls.length)
+    expect(findRandomPanorama.mock.calls.length).toBeGreaterThanOrEqual(5)
+    expect(game.currentRound.location).toEqual({ panoId: 'new', lat: 9, lng: 9 })
+  })
   test('opening it again the same day shows the result, with no second go', async () => {
     store({ ...places, soloResults: { me: played(today, 10000) } })
     await game.startDaily('daily')

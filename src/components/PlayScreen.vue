@@ -36,7 +36,7 @@ function exitGame() {
 
 <template>
   <div :class="ui.play">
-    <RoundCountdown v-if="clock?.countdown" :left="clock.countdown" :time-limit="game.settings.timeLimit" />
+    <RoundCountdown v-if="clock?.countdown" :left="clock.countdown" :settings="game.settings" />
     <StreetView ref="streetView" :location="game.currentRound.location" :movement="game.settings.movement" />
     <header :class="ui.hud">
       <span>Round {{ game.currentIndex + 1 }} / {{ game.settings.rounds }}</span>

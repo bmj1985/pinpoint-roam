@@ -1,5 +1,5 @@
 import { formatDistance, haversineKm, LATITUDE, scoreForDistance, scoreGuess } from './geo'
-import { freeLook, speedCounts } from './movement'
+import { FREE_LOOK_SECONDS, speedCounts } from './movement'
 import { FAMOUS } from './famous'
 
 /**
@@ -66,7 +66,7 @@ function inspect(challenge, result, checks) {
     const off = formatDistance(km)
     const took = check.startedAt && check.guessedAt ? Math.round((check.guessedAt - check.startedAt) / 1000) : null
     const seconds = took ?? round.seconds
-    const limit = settings.timeLimit ? settings.timeLimit + (speedCounts(settings) ? freeLook(settings.timeLimit) : 0) : Infinity
+    const limit = settings.timeLimit ? settings.timeLimit + (speedCounts(settings) ? FREE_LOOK_SECONDS : 0) : Infinity
 
     if (took != null && round.seconds != null && Math.min(took, limit) - round.seconds > SPEED_SLACK)
       reasons.push(`${name}: scored as ${plural(round.seconds)}, but took ${number(took)}.`)

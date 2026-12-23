@@ -1,7 +1,7 @@
 import { units } from './settings'
 import { FAMOUS } from './famous'
 import { comparePlaces } from './places'
-import { freeLook, NO_MOVE, speedCounts, speedMultiplier } from './movement'
+import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -110,9 +110,7 @@ export const gameHint = (settings) =>
     settings.region === FAMOUS && 'Every round is a famous landmark.',
     settings.movement === NO_MOVE && 'Look all around from one spot.',
     speedCounts(settings) &&
-      (freeLook(settings.timeLimit)
-        ? `After a ${freeLook(settings.timeLimit)}-second free look, the faster you guess, the more you score.`
-        : 'The faster you guess, the more you score.'),
+      `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,
     placeHint(settings),
     hasLatitudeBonus(settings) && `A pin within ${LATITUDE.range}° of the right latitude earns some or all of that back.`,
   ].filter(Boolean).join(' ')
@@ -151,7 +149,7 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
   }
   const speed = {}
   if (speedCounts(settings)) {
-    speed.seconds = Math.min(freeLook(settings.timeLimit) + settings.timeLimit, Math.max(0, Math.round(seconds)))
+    speed.seconds = Math.min(FREE_LOOK_SECONDS + settings.timeLimit, Math.max(0, Math.round(seconds)))
     speed.multiplier = speedMultiplier(speed.seconds, settings.timeLimit, settings.scoring)
   }
   const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)

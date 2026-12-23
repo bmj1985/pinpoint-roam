@@ -36,7 +36,6 @@ test('"How it works" lines under the settings', () => {
   expect(gameHint(game({ region: 'usa' }))).toBe('')
   expect(gameHint(game({ region: 'europe', timeLimit: 60, speed: true }))).toBe(
     'After a 10-second free look, the faster you guess, the more you score.')
-  expect(gameHint(game({ timeLimit: 10, speed: true }))).toBe('The faster you guess, the more you score.')
   expect(gameHint(game({ movement: 'none' }))).toBe('Look all around from one spot.')
   const five = (s) => game({ scoring: 5, ...s })
   expect(gameHint(five())).toBe('The wrong country costs 200 points, and the wrong continent 300 more.')

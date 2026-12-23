@@ -89,12 +89,8 @@ export const CHALLENGE_WINDOWS = [1, 3, 6, 12, 24]
 export const challengeWindows = (rounds, timeLimit) =>
   CHALLENGE_WINDOWS.filter((hours) => hours * 3600 >= rounds * timeLimit)
 
-/**
- * Rounds where speed counts open with this many seconds that cost nothing, before the clock starts.
- * Rounds under a minute have none: it would be as long as the round itself.
- */
+/** Rounds where speed counts open with this many seconds that cost nothing, before the clock starts. */
 export const FREE_LOOK_SECONDS = 10
-export const freeLook = (timeLimit) => (timeLimit < MINUTE ? 0 : FREE_LOOK_SECONDS)
 
 /**
  * Rounds under a minute start with a countdown this long, which hides the view while
@@ -121,7 +117,7 @@ export const speedCurves = (scoring) => scoring >= 11
  * look, then falling to the floor (`1 − speedLoss`) at the time limit.
  */
 export function speedShare(seconds, limit, scoring) {
-  const used = Math.min(1, Math.max(0, (seconds - freeLook(limit)) / limit))
+  const used = Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
   const gone = speedCurves(scoring) ? (1 - Math.exp(-SPEED_CURVE * used)) / (1 - Math.exp(-SPEED_CURVE)) : used
   return 1 - speedLoss(scoring) * gone
 }
@@ -137,16 +133,16 @@ export function roundClock(settings, sinceStart) {
   const { timeLimit } = settings
   if (!timeLimit) return null
   const elapsed = Math.max(0, sinceStart)
-  const free = speedCounts(settings) ? freeLook(timeLimit) : 0
-  const looking = elapsed < free
-  const remaining = Math.max(0, Math.ceil((looking ? free : free + timeLimit) - elapsed))
+  const free = speedCounts(settings) ? FREE_LOOK_SECONDS : 0
+  const freeLook = elapsed < free
+  const remaining = Math.max(0, Math.ceil((freeLook ? free : free + timeLimit) - elapsed))
   return {
     countdown: Math.max(0, Math.ceil(-sinceStart)),
-    freeLook: looking,
+    freeLook,
     remaining,
     text: formatClock(remaining),
-    urgent: !looking && remaining <= Math.min(10, timeLimit / 3),
-    over: !looking && remaining === 0,
+    urgent: !freeLook && remaining <= Math.min(10, timeLimit / 3),
+    over: !freeLook && remaining === 0,
   }
 }
 

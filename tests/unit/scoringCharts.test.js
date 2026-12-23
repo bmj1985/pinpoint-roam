@@ -40,11 +40,11 @@ describe('points by when you guess', () => {
   })
 })
 
-test('short rounds are named in seconds, and speed counts from their start', () => {
+test('short rounds are named in seconds, and have the free look too', () => {
   const short = game({ timeLimit: 10, speed: true, scoring: 12 })
   expect(own(distanceChart(short, UNITS.miles, 500))).toEqual(['10 sec'])
-  const { lines, x, about } = speedChart(short, UNITS.miles, 0, 5)
-  expect(x.max).toBe(10)
-  expect([lines[0].data[0], lines[0].data.at(-1)]).toEqual([[0, 5000], [10, 1250]])
-  expect(about).toContain('5,000 points at the start')
+  const { lines, x, about } = speedChart(short, UNITS.miles, 0, 15)
+  expect(x.max).toBe(20)
+  expect([lines[0].data[0], lines[0].data.at(-1)]).toEqual([[0, 5000], [20, 1250]])
+  expect(about).toContain('5,000 points in the first 10 seconds')
 })

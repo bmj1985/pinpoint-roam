@@ -21,11 +21,11 @@ for (const font of ['this computer’s font', 'a taller font, as on Windows']) t
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.goto('/single')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('button', { name: 'Play: Hare' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Play: Your daily' })).toBeInViewport({ ratio: 1 })
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
 })
 
-for (const [path, name] of [['/', "Today's dailies"], ['/single', 'Your daily']]) {
+for (const [path, name] of [['/', "Today's dailies"], ['/single', 'Your dailies']]) {
   test(`${name} fills the whole left column on a computer`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto(path)

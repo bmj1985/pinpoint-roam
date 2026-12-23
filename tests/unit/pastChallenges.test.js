@@ -12,16 +12,16 @@ describe('what has closed', () => {
     const between = boardCloses('2026-12-21') + 5
     const list = pastEntries({ OPEN2: noon + 1, MINE2: between }, noon)
     expect(list).toEqual([
-      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true, track: 'hare' },
+      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true, track: 'daily' },
       { code: 'MINE2', closesAt: between, daily: false },
-      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true, track: 'hare' },
-      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true, track: 'hare' },
+      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true, track: 'daily' },
+      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true, track: 'daily' },
     ])
   })
-  test('Lightning and Tortoise start on their first day', () => {
+  test('Hare and Tortoise start on their first day', () => {
     const day = (code) => pastEntries(null, Date.parse('2026-12-24T18:00:00Z')).filter((e) => e.closesAt === boardCloses(code)).map((e) => e.track)
-    expect(day('2026-12-22')).toEqual(['hare'])
-    expect(day('2026-12-23')).toEqual(['lightning', 'hare', 'tortoise'])
+    expect(day('2026-12-22')).toEqual(['daily'])
+    expect(day('2026-12-23')).toEqual(['daily', 'hare', 'tortoise'])
   })
   test("a daily isn't past until its day is over everywhere", () => {
     const codes = (time) => pastEntries(null, Date.parse(time)).map((e) => e.code)
@@ -44,7 +44,7 @@ describe('a line on the Past tab', () => {
   })
   test('a daily goes by its track and day, whatever it was saved as', () => {
     const row = (track) => pastRow(dailyCode('2026-12-21', track), game({ a: result('Ana', 9000) }, { name: 'Daily · Mon, Dec 21' }), 'me').name
-    expect(['hare', 'lightning'].map(row)).toEqual(['Hare · Mon, Dec 21', 'Lightning · Mon, Dec 21'])
+    expect(['daily', 'hare'].map(row)).toEqual(['The Daily · Mon, Dec 21', 'Hare · Mon, Dec 21'])
   })
   test('nobody finished, or nobody opened that daily: left out', () => {
     expect(pastRow('AAAAA', game({ me: { name: 'Me', total: 0 } }), 'me')).toBeNull()

@@ -91,11 +91,11 @@ describe('database rules', () => {
       const on = (settings, name = dailyName('2026-12-21', track)) => daily({ name, settings: { ...settings, scoring: 8 }, locations: Array(settings.rounds).fill({}) })
       const code = dailyCode('2026-12-21', track)
       test('takes its own settings and name', () => expect(accepts(code, on(TRACKS[track].settings))).toBe(true))
-      test("refuses the other tracks' settings and names", () => {
+      test("refuses the other tracks' settings, and a name that isn't one of the games'", () => {
         for (const other of TRACK_IDS.filter((id) => id !== track)) {
           expect(accepts(code, on(TRACKS[other].settings))).toBeFalsy()
-          expect(accepts(code, on(TRACKS[track].settings, dailyName('2026-12-21', other)))).toBeFalsy()
         }
+        expect(accepts(code, on(TRACKS[track].settings, 'Luke rules · Mon, Dec 21'))).toBeFalsy()
       })
     })
     test('takes the name Daily from a copy of the game opened before there were tracks', () =>
@@ -560,7 +560,7 @@ describe('database rules', () => {
       const value = (n) => ({ createdBy: 'me', opensAt: dayStarts('2026-12-21'), locations: Array(n).fill({}), ready: true })
       for (const n of [1, 2, 3, 4, 5, 6]) expect(run(places['.validate'], { value: value(n), $code })).toBe(n === rounds)
       const rule = mine.$code
-      const open = id === 'hare' // whose codes also hold results from when players chose
+      const open = id === 'daily' // whose codes also hold results from when players chose
       expect(run(rule.timeLimit['.validate'], { value: timeLimit, $code })).toBe(true)
       expect(run(rule.timeLimit['.validate'], { value: 600, $code })).toBe(open)
       expect(run(rule.speed['.validate'], { value: speed, $code })).toBe(true)

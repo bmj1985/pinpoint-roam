@@ -70,13 +70,13 @@ export const CONTINENT_SHARE = 0.1
  */
 /**
  * The kinds of game whose time limit sets how much a miss is forgiven (scoring 8 or 10), which is being brought in one kind at a time:
- * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'hare', the group daily.
- * The other daily tracks, 'lightning' and 'tortoise', have had it from their first day.
+ * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'daily', the group daily.
+ * The other daily tracks, 'hare' and 'tortoise', have had it from their first day.
  * Add a kind here to move it over. Games already made keep the version saved with them.
  */
-const TIMED_KINDS = ['single', 'solo', 'lightning', 'tortoise']
+const TIMED_KINDS = ['single', 'solo', 'hare', 'tortoise']
 /** The kinds still to come, which already use it on the test site (see scripts/deploy-test.mjs), to try them there first. */
-const TIMED_NEXT = ['challenge', 'hare']
+const TIMED_NEXT = ['challenge', 'daily']
 const isTimed = (kind) => TIMED_KINDS.includes(kind) || (import.meta.env?.MODE === 'test-site' && TIMED_NEXT.includes(kind))
 /** Smaller regions don't: a miss that's poor within the USA would be forgiven in a short round. */
 const TIMED_REGIONS = ['world', FAMOUS]

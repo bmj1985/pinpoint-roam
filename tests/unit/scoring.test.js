@@ -79,20 +79,20 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   })
   test('for now only single player and Your daily use it, and only over the whole world', () => {
     for (const region of ['world', 'famous']) {
-      expect(['single', 'solo', 'challenge', 'lightning', 'hare', 'tortoise'].map((kind) => newScoring(kind, { region }))).toEqual([8, 8, 7, 8, 7, 8])
+      expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region }))).toEqual([8, 8, 7, 8, 7, 8])
     }
     for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', { region })).toBe(7)
   })
   test('games where speed counts get the version where it weighs more, forgiving misses just the same', () => {
     const speedy = (kind, region) => newScoring(kind, { region, movement: 'move', timeLimit: 60, speed: true })
-    expect(['single', 'solo', 'challenge', 'lightning'].map((kind) => speedy(kind, 'world'))).toEqual([10, 10, 9, 10])
+    expect(['single', 'solo', 'challenge', 'hare'].map((kind) => speedy(kind, 'world'))).toEqual([10, 10, 9, 10])
     expect(speedy('single', 'usa')).toBe(9)
     expect(distanceScale(game({ scoring: 10, timeLimit: 60 }))).toBe(distanceScale(game({ scoring: 8, timeLimit: 60 })))
     expect(distanceScale(game({ scoring: 9, timeLimit: 60 }))).toBe(2000)
   })
   test('the test site has it for every kind of game', () => {
     vi.stubEnv('MODE', 'test-site')
-    expect(['single', 'solo', 'challenge', 'lightning', 'hare', 'tortoise'].map((kind) => newScoring(kind, { region: 'world' }))).toEqual(Array(6).fill(8))
+    expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region: 'world' }))).toEqual(Array(6).fill(8))
     expect(newScoring('challenge', { region: 'usa' })).toBe(7)
     vi.unstubAllEnvs()
   })

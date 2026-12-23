@@ -9,7 +9,7 @@ import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/play
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
-import { dailyGame, dayIn, HARE, nextMidnight } from '../lib/daily'
+import { dailyGame, dayIn, nextMidnight, THE_DAILY } from '../lib/daily'
 import { soloSettings } from '../lib/soloDaily'
 import { useSoloDailyStore } from './soloDaily'
 
@@ -24,7 +24,7 @@ export const useGameStore = defineStore('game', () => {
   /** The day, if this is "your daily"; otherwise ''. */
   const daily = ref('')
   /** Which of its tracks. Only means something while `daily` is set. */
-  const track = ref(HARE)
+  const track = ref(THE_DAILY)
   let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players

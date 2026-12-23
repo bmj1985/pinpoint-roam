@@ -54,8 +54,8 @@ describe('the daily challenge', () => {
     for (let i = 0; i < 2000; i++) expect(isDailyCode(randomCode())).toBe(false)
   })
   test('named by its day', () => {
-    expect(dailyName('2026-12-21')).toBe('Hare · Mon, Dec 21')
-    expect(dailyName('2027-01-01')).toBe('Hare · Fri, Jan 1')
+    expect(dailyName('2026-12-21')).toBe('The Daily · Mon, Dec 21')
+    expect(dailyName('2027-01-01')).toBe('The Daily · Fri, Jan 1')
   })
   test('the day before', () => {
     expect(previousDay('2026-12-21')).toBe('2026-12-20')
@@ -65,11 +65,11 @@ describe('the daily challenge', () => {
 })
 
 describe('the tracks', () => {
-  test('Lightning, Hare and Tortoise, in that order, each with its own settings', () => {
+  test('The Daily, Hare and Tortoise, in that order, each with its own settings', () => {
     const usual = { region: 'world', movement: 'move' }
     expect(TRACK_IDS.map((id) => [TRACKS[id].name, TRACKS[id].settings])).toEqual([
-      ['Lightning', { ...usual, rounds: 5, timeLimit: 60, speed: true }],
-      ['Hare', { ...usual, rounds: 5, timeLimit: 180, speed: false }],
+      ['The Daily', { ...usual, rounds: 5, timeLimit: 180, speed: false }],
+      ['Hare', { ...usual, rounds: 5, timeLimit: 60, speed: true }],
       ['Tortoise', { ...usual, rounds: 3, timeLimit: 1800, speed: false }],
     ])
   })
@@ -86,5 +86,5 @@ describe('the tracks', () => {
     expect(codes.size).toBe(1200)
     expect(nameOfCode(dailyCode('2026-12-24', 'tortoise'))).toBe('Tortoise · Thu, Dec 24')
   })
-  test('Hare keeps the codes the daily had before there were tracks', () => expect(dailyCode('2026-12-20')).toBe('9AANP'))
+  test('The Daily keeps the codes the daily had before there were tracks', () => expect(dailyCode('2026-12-20')).toBe('9AANP'))
 })

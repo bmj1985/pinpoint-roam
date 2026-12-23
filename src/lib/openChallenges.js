@@ -18,6 +18,9 @@ export function cleanName(raw) {
     .trim()
 }
 
+/** "5 rounds × 3 min", for the dailies. */
+export const roundsAndTime = ({ rounds, timeLimit }) => (timeLimit ? `${rounds} rounds × ${timeLimit / 60} min` : `${rounds} rounds, no time limit`)
+
 /** A challenge's settings in one line, e.g. "World · No move · 5 rounds · 2 min per round". */
 export function describeSettings(saved) {
   const settings = { movement: MOVE, ...saved } // the first challenges had no Movement setting

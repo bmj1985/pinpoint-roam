@@ -122,7 +122,7 @@ describe('the dailies', () => {
     expect(await set(`challenges/${code}`, daily(today, { name: dailyName(today, track), settings: { ...settings, scoring: 8 }, locations: places(settings.rounds) }))).toBe(true)
   })
   test("a track with another's settings or number of places is refused", async () => {
-    expect(await set(`challenges/${dailyCode(today, 'lightning')}`, daily(today, { name: dailyName(today, 'lightning') }))).toBe(false)
+    expect(await set(`challenges/${dailyCode(today, 'hare')}`, daily(today, { name: dailyName(today, 'hare') }))).toBe(false)
     expect(await set(`dailyAhead/${dailyCode(today, 'tortoise')}`, ahead(today))).toBe(false)
   })
   test("yesterday's too, while it's still that day somewhere", async () => {
@@ -171,7 +171,7 @@ describe('your daily and streak', () => {
     expect(await update(mine, { 'rounds/0': { lat: 1, lng: 1, score: 10, distanceKm: 5000, note: 'x' }, total: 10 })).toBe(false)
     expect(await update(mine, { 'rounds/0': { lat: 1, lng: 1, score: 10, distanceKm: 5000 }, total: 10, roundStartedAt: null, pausedAfter: null })).toBe(true)
   })
-  test.each(['lightning', 'tortoise'])('%s can be played to the end, with its own settings only', async (track) => {
+  test.each(['hare', 'tortoise'])('%s can be played to the end, with its own settings only', async (track) => {
     const code = dailyCode(today, track)
     const { rounds, timeLimit, speed } = TRACKS[track].settings
     expect(await set(`soloDaily/${code}`, ahead(today, { locations: places(rounds + 1) }))).toBe(false)
@@ -186,6 +186,14 @@ describe('your daily and streak', () => {
     }
     expect(await update(`soloResults/me/${code}`, { [`rounds/${rounds}`]: { timedOut: true, score: 0 } })).toBe(false)
     expect(await update(`soloResults/me/${code}`, { finishedAt: NOW })).toBe(true)
+  })
+  test('Hare and Tortoise have streaks of their own, which others can see', async () => {
+    const streak = { count: 1, best: 1, lastDay: today }
+    expect(await update('players/me', { 'streaks/hare': streak })).toBe(true)
+    expect(await update('players/me', { 'streaks/tortoise': streak })).toBe(true)
+    expect(await update('players/me', { 'streaks/other': streak })).toBe(false)
+    expect(await update('players/me', { 'streaks/hare': { ...streak, best: 9999 } })).toBe(false)
+    expect(await reads('players/me/streaks/hare', { uid: 'luke' })).toBe(true)
   })
   test("a streak can't be longer than there have been dailies", async () => {
     expect(await update('players/me', { streak: { count: 1, best: 1, lastDay: today } })).toBe(true)

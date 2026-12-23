@@ -1,4 +1,4 @@
-import { previousDay } from './daily'
+import { previousDay, THE_DAILY } from './daily'
 import { KM_PER_MILE, spotOnDistance } from './geo'
 import { units } from './settings'
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
@@ -12,8 +12,8 @@ export const BADGES = [
   { id: 'first-win', icon: '🥇', name: 'First win', about: 'Come first in a challenge with someone else in it' },
   { id: 'spot-on', icon: '🎯', name: 'Spot on', get about() { return `Guess within ${spotOnDistance()}` } },
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
-  { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish a daily 7 days in a row' },
-  { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish a daily 30 days in a row' },
+  { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish The Daily 7 days in a row' },
+  { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish The Daily 30 days in a row' },
 ]
 /** Every country the game can drop you in, Move around or No move. */
 export const PICKABLE_COUNTRIES = new Set([...STREET_VIEW_COUNTRIES, ...Object.values(NO_MOVE_EXTRAS).flat()])
@@ -79,7 +79,12 @@ export function trackLevel({ count, tiers }, saved) {
   return { count: count(saved), tier: tiers[reached], next: tiers[reached + 1] }
 }
 
-/** The streak after finishing a daily, on any track, for `day`: one more if the last was the day before, else 1. */
+/** Where a game's streak is saved in a player's record: The Daily's from before there were others, or one of its own. */
+export const streakPath = (track) => (track === THE_DAILY ? 'streak' : `streaks/${track}`)
+/** A game's streak in a player's saved record. */
+export const streakOf = (saved, track) => (track === THE_DAILY ? saved?.streak : saved?.streaks?.[track]) ?? null
+
+/** The streak after finishing one of the day's games for `day`: one more if the last was the day before, else 1. */
 export function nextStreak(streak, day) {
   if (streak?.lastDay >= day) return { count: streak.count, best: streak.best, lastDay: streak.lastDay }
   const count = streak?.lastDay === previousDay(day) ? streak.count + 1 : 1
@@ -93,9 +98,9 @@ export const streakNow = (streak, day) =>
 /**
  * What a finished challenge earns: { badges, countries, right, close, streak }.
  * `game` is the challenge's code, the player's rounds and total, plus the country of each round the pin was in the right one for (else null) and
- * the daily's day, if it was one. `saved` is what the player has so far.
+ * the day and `track`, if it was one of a day's games. `saved` is what the player has so far.
  */
-export function gameBadges({ code, rounds, total, countries = [], daily }, saved) {
+export function gameBadges({ code, rounds, total, countries = [], daily, track = THE_DAILY }, saved) {
   const has = (id) => Boolean(saved.badges?.[id])
   const badges = []
   const within = (km) => rounds.filter((r) => !r.timedOut && r.distanceKm != null && r.distanceKm <= km).length
@@ -112,9 +117,10 @@ export function gameBadges({ code, rounds, total, countries = [], daily }, saved
     countries: { ...saved.countries, ...Object.fromEntries(added.map((key) => [key, true])) },
   }
   for (const { count, tiers } of TRACKS) badges.push(...tiers.filter((t) => count(after) >= t.at).map((t) => t.id))
-  const streak = daily ? nextStreak(saved.streak, daily) : null
-  if (streak?.count >= 7) badges.push('streak-7')
-  if (streak?.count >= 30) badges.push('streak-30')
+  const streak = daily ? nextStreak(streakOf(saved, track), daily) : null
+  const main = track === THE_DAILY // the only one whose streak has badges
+  if (main && streak?.count >= 7) badges.push('streak-7')
+  if (main && streak?.count >= 30) badges.push('streak-30')
   return { badges: badges.filter((id) => !has(id)), countries: added, right, close, streak }
 }
 

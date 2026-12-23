@@ -46,7 +46,7 @@ async function remove() {
         <li><b>Which pages of the game you open,</b> if you're signed in, so we can see how people use it. Only whoever runs the game sees it.</li>
         <li><b>Bug reports and feature requests you send:</b> your name and what you wrote, and for bugs also your browser and window size. Only whoever runs the game sees them.</li>
         <li><b>Your email address:</b> kept by the sign-in service, Google Firebase. Other players never see it.</li>
-        <li><b>Daily totals,</b> such as games played and time zones: counted without saying who.</li>
+        <li><b>Daily totals,</b> such as games played, time zones and the countries single player rounds were in: counted without saying who.</li>
       </ul>
       <p :class="[ui.small, 'mt-2']">
         Whoever runs the game can see everything stored. It's kept on Google Firebase, and nothing is sold or used for ads.

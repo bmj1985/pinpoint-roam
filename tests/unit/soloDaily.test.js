@@ -6,6 +6,7 @@ import { dailyCode, dayIn, dayStarts, nextDay } from '../../src/lib/daily'
 import { DAILY_GAME, useGameStore } from '../../src/stores/game'
 import { authReady, currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
+import { countPick, countRound } from '../../src/lib/usage'
 
 vi.mock('firebase/database', () => import('../support/database.js'))
 vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
@@ -126,6 +127,8 @@ describe('playing it', () => {
     expect(game.phase).toBe('summary')
     await vi.waitFor(() => expect(mine()).toMatchObject({ total: 25000, finishedAt: expect.any(Number) }))
     expect(findRandomPanorama).not.toHaveBeenCalled()
+    expect(countRound).toHaveBeenCalled()
+    expect(countPick).not.toHaveBeenCalled() // the admin page goes by the saved places
   })
   describe('with your own time and scoring', () => {
     const FAST = { timeLimit: 120, speed: true }

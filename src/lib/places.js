@@ -217,10 +217,12 @@ const FAR_NAMES = {
   France: { southAmerica: 'South America', northAmerica: 'Caribbean', africa: 'Indian Ocean' },
   Netherlands: { northAmerica: 'Caribbean' },
 }
+/** A country's full name, from its name in the outlines. */
+export const fullCountryName = (name) => FULL_NAMES[name] ?? name
 function fullName(piece) {
   if (!piece) return ''
   const far = FAR_NAMES[piece.name]?.[piece.continents?.[0]]
-  return `${FULL_NAMES[piece.name] ?? piece.name}${far ? ` (${far})` : ''}`
+  return `${fullCountryName(piece.name)}${far ? ` (${far})` : ''}`
 }
 
 /**

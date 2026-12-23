@@ -68,6 +68,14 @@ describe('what is sent', () => {
     usage.countRound({ movement: 'move', timeLimit: 0 }, 0)
     expect(sent().counts).toEqual({ 'rounds-move-accuracy': 1 })
   })
+  test("a single player round's country, and nothing if it can't be placed", async () => {
+    vi.doMock('../../src/lib/pickAreas', () => ({ countryAt: async ({ lat }) => (lat ? "Côte d'Ivoire" : null) }))
+    await usage.countPick({ region: 'world', movement: 'none' }, { lat: 7, lng: -5 })
+    expect(sent().counts).toEqual({ 'pick-world-none-CotedIvoire': 1 })
+    await usage.countPick({ region: 'world', movement: 'none' }, { lat: 0, lng: 0 })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    vi.doUnmock('../../src/lib/pickAreas')
+  })
   test('every counter is one the database accepts, in any time zone', () => {
     const zones = Intl.supportedValuesOf('timeZone').map(usage.zoneKey)
     expect(zones.filter((z) => !allowed.test(z) || z.length > 43)).toEqual([])

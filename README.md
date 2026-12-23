@@ -134,7 +134,7 @@ Setup, once:
 3. Add `https://PROJECT.firebaseapp.com/*` to the Maps key's website restrictions. With a shared key, visits to the test site count towards the live game's daily limit.
 4. Sign in there once, then add your account ID (shown on `/admin`) under `admins` in the test database.
 
-To try things with real history, `node scripts/copy-players-to-test.mjs EMAIL …` says what it would copy of those players' own data from the live game, and `--write` copies it. It only reads the live project, leaves out everyone else's names and results, and needs each player to have signed in to the test site once.
+To try things with real history, `node scripts/copy-live-to-test.mjs` says what copying the live database there would change, and `--write` does it, after a backup of the test database. It only reads the live project. Whoever has signed in to the test site gets their history under their account there, so run it again for anyone who signs in later. Everyone else gets a made-up name with their real scores and guesses, except those whose email is given (`node scripts/copy-live-to-test.mjs EMAIL …`). Today's dailies are left out, so they can still be played there.
 
 ## Famous places
 

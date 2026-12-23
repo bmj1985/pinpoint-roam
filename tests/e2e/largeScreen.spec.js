@@ -21,7 +21,7 @@ for (const font of ['this computer’s font', 'a taller font, as on Windows']) t
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.goto('/single')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('button', { name: 'Play your daily' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Play: Hare' })).toBeInViewport({ ratio: 1 })
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
 })
 

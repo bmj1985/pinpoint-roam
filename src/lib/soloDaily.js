@@ -1,10 +1,10 @@
-import { DAILY_SETTINGS, dayName, nextDay, previousDay } from './daily'
+import { dailyName, nextDay, previousDay, TRACK_IDS, trackOfCode, TRACKS } from './daily'
 import { distanceScale, formatDistance, newScoring } from './geo'
 import { hasFinished } from './roundRankings'
-import { MAX_MINUTES } from './movement'
 import { roundMark } from './shareResult'
 
-const OLD_SCORING = 7
+/** What results from before these were saved with them were played with. */
+const BEFORE = Object.freeze({ timeLimit: 300, speed: false, scoring: 7 })
 
 /** "Your daily", the single player one: how you're doing against yourself, and nobody else. */
 
@@ -15,45 +15,44 @@ const bestOf = (games) => Math.max(0, ...games.map((g) => g.total))
 const closestOf = (games) =>
   Math.min(...games.flatMap((g) => g.rounds.filter((r) => !r.timedOut && r.distanceKm != null).map((r) => r.distanceKm)))
 
-/** The group daily's settings, but with 5 minutes a round unless the player chooses otherwise. */
-const USUAL = Object.freeze({ ...DAILY_SETTINGS, timeLimit: 300 })
-
 /**
- * A daily's settings: the usual ones, with a player's own time limit (seconds, 0 for none) and scoring. `saved` is
- * what they chose, or a result, which keeps the ones it was started with. Results from before there was a choice have none.
+ * A track's settings, or the ones a result was started with: until December 2026 players chose the time and scoring
+ * themselves, and those results, all under Hare's codes, keep theirs.
  */
-export function soloSettings(saved) {
-  const { timeLimit, speed } = saved ?? {}
-  const fits = Number.isInteger(timeLimit) && timeLimit >= 0 && timeLimit % 60 === 0 && timeLimit <= MAX_MINUTES * 60
-  const limit = fits ? timeLimit : USUAL.timeLimit
-  const scoring = saved?.startedAt ? saved.scoring ?? OLD_SCORING : newScoring('solo', USUAL.region)
-  return { ...USUAL, timeLimit: limit, speed: fits && limit > 0 && speed === true, scoring }
+export function soloSettings(track, result) {
+  const { settings } = TRACKS[track]
+  if (!result) return { ...settings, scoring: newScoring('solo', settings.region) }
+  const { timeLimit, speed, scoring } = { ...BEFORE, ...result }
+  return { ...settings, timeLimit, speed, scoring }
 }
 const sameChoice = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
-/** Whether two games' points can be compared: the same choices, and as much forgiven for the same miss. */
+/** Whether two of a track's games' points can be compared: the same choices, and as much forgiven for the same miss. */
 export const sameSetup = (a, b) => sameChoice(a, b) && distanceScale(a) === distanceScale(b)
-/** What a player can choose, e.g. "5 min per round · accuracy only". */
+/** Settings that can differ between a track's games, e.g. "3 min per round · accuracy only". */
 export const describeSetup = ({ timeLimit, speed }) =>
   `${timeLimit ? `${timeLimit / 60} min per round` : 'no time limit'} · ${speed ? 'speed counts' : 'accuracy only'}`
 
-/**
- * Your numbers on `today`, from your saved results by code. Only finished games count. The streak, the week and the
- * number of games take in every daily; the average and best only the `same` ones, played with today's `settings`: the
- * ones it was started with, or else the `chosen` ones. `before` is about those too, leaving today's out.
- */
-export function soloStats(results, today, chosen) {
-  const settings = soloSettings(Object.values(results ?? {}).find((r) => r.day === today) ?? chosen)
-  const games = Object.values(results ?? {})
-    .filter((r) => r.day <= today && hasFinished(r, DAILY_SETTINGS.rounds))
-    .map((r) => ({ day: r.day, total: r.total ?? 0, rounds: asList(r.rounds), settings: soloSettings(r) }))
-    .sort((a, b) => (a.day < b.day ? -1 : 1))
+/** Days in a row with a finished game: up to now, and the most there have been. `days` are in order, each once. */
+function streaks(days, today) {
   let run = 0
-  let bestStreak = 0
-  games.forEach((g, i) => {
-    run = i && games[i - 1].day === previousDay(g.day) ? run + 1 : 1
-    bestStreak = Math.max(bestStreak, run)
+  let best = 0
+  days.forEach((day, i) => {
+    run = i && days[i - 1] === previousDay(day) ? run + 1 : 1
+    best = Math.max(best, run)
   })
-  const last = games.at(-1)
+  const last = days.at(-1)
+  // Still going if the last was yesterday: today isn't over.
+  return { streak: last && (last === today || nextDay(last) === today) ? run : 0, bestStreak: best }
+}
+
+/**
+ * One track's numbers. The week and the number of games take in all its games; the average and best only the `same`
+ * ones, played with its settings: the ones today's was started with, or else the track's own. `before` is about those
+ * too, leaving today's out.
+ */
+function trackStats(track, saved, all, today) {
+  const settings = soloSettings(track, saved.find((r) => r.track === track && r.day === today))
+  const games = all.filter((g) => g.track === track)
   const same = games.filter((g) => sameSetup(g.settings, settings))
   const earlier = same.filter((g) => g.day !== today)
   const week = []
@@ -66,12 +65,24 @@ export function soloStats(results, today, chosen) {
     rescored: games.some((g) => sameChoice(g.settings, settings) && !sameSetup(g.settings, settings)),
     average: averageOf(same),
     best: bestOf(same),
-    // Still going if the last was yesterday: today isn't over.
-    streak: last && (last.day === today || nextDay(last.day) === today) ? run : 0,
-    bestStreak,
-    today: last?.day === today ? last : null,
+    today: games.find((g) => g.day === today) ?? null,
     before: { games: earlier.length, average: averageOf(earlier), best: bestOf(earlier), closest: closestOf(earlier) },
     week,
+  }
+}
+
+/**
+ * Your numbers on `today`, from your saved results by code. Only finished games count. There's one streak, kept by
+ * finishing any track; everything else is apart for each of the `tracks`.
+ */
+export function soloStats(results, today) {
+  const saved = Object.entries(results ?? {}).map(([code, r]) => ({ ...r, track: trackOfCode(code) }))
+  const games = saved
+    .filter((r) => r.day <= today && hasFinished(r, TRACKS[r.track].settings.rounds))
+    .map((r) => ({ track: r.track, day: r.day, total: r.total ?? 0, rounds: asList(r.rounds), settings: soloSettings(r.track, r) }))
+  return {
+    ...streaks([...new Set(games.map((g) => g.day))].sort(), today),
+    tracks: Object.fromEntries(TRACK_IDS.map((id) => [id, trackStats(id, saved, games, today)])),
   }
 }
 
@@ -87,6 +98,6 @@ export function verdict({ today, before, games, rescored }) {
   return closest < before.closest ? `${line} Closest guess yet: ${formatDistance(closest)}.` : line
 }
 
-/** What "Share my result" sends: your score, your settings if they're your own, and a square a round, with nothing about the places. */
-export const soloText = ({ day, total, rounds, settings }, link) =>
-  [`luke is n00b: my daily, ${dayName(day)}`, `${number(total)} points${!settings || sameSetup(settings, USUAL) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')
+/** What "Share my result" sends: the track, your score and a square a round, with nothing about the places. */
+export const soloText = ({ day, track, total, rounds }, link) =>
+  [`luke is n00b: my daily, ${dailyName(day, track)}`, `${number(total)} points`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')

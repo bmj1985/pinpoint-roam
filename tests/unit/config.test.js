@@ -554,6 +554,27 @@ describe('database rules', () => {
       expect(run(places['.validate'], { value: { ...value, opensAt: NOW - 2 * DAY } })).toBe(false)
       expect(run(places['.validate'], { value, $code: 'ABCDE' })).toBe(false)
     })
+    test.each(TRACK_IDS)('%s takes its own number of places, and results with its own settings only', (id) => {
+      const $code = dailyCode('2026-12-21', id)
+      const { rounds, timeLimit, speed } = TRACKS[id].settings
+      const value = (n) => ({ createdBy: 'me', opensAt: dayStarts('2026-12-21'), locations: Array(n).fill({}), ready: true })
+      for (const n of [1, 2, 3, 4, 5, 6]) expect(run(places['.validate'], { value: value(n), $code })).toBe(n === rounds)
+      const rule = mine.$code
+      const open = id === 'hare' // whose codes also hold results from when players chose
+      expect(run(rule.timeLimit['.validate'], { value: timeLimit, $code })).toBe(true)
+      expect(run(rule.timeLimit['.validate'], { value: 600, $code })).toBe(open)
+      expect(run(rule.speed['.validate'], { value: speed, $code })).toBe(true)
+      expect(run(rule.speed['.validate'], { value: !speed, $code })).toBe(open)
+      const start = { day: 'x', startedAt: 1, total: 0 }
+      expect(run(rule['.validate'], { value: start, $code })).toBe(open)
+      expect(run(rule['.validate'], { value: { ...start, timeLimit, speed, scoring: 8 }, $code })).toBe(true)
+      expect(run(rule.total['.validate'], { value: rounds * 5000, $code })).toBe(true)
+      expect(run(rule.total['.validate'], { value: rounds * 5000 + 1, $code })).toBe(false)
+      for (const n of [rounds - 1, rounds]) {
+        expect(run(rule.rounds.$round['.validate'], { value: { score: 1 }, $code, $round: String(n) })).toBe(n < rounds)
+        expect(run(rule.finishedAt['.validate'], { value: NOW, parent: { rounds: Array(n).fill({ score: 1 }) }, $code })).toBe(n === rounds)
+      }
+    })
     test.each([
       ['Kiritimati, first to start a day', 14], ['Tokyo', 9], ['London', 0], ['Chicago', -6], ['Denver', -7], ['Samoa', -11], ['the last to end it', -12],
     ])('%s can play both dailies from midnight to midnight, and find the next day ahead', (_, offset) => {

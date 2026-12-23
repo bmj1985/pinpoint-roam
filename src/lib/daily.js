@@ -17,8 +17,8 @@ export const DAILY_MARK = '9'
 /** The first day with a daily. */
 export const FIRST_DAILY = '2026-12-20'
 /**
- * The daily tracks, in the order they're shown. Each has its own places and
- * board every day, and finishing any of them keeps the streak. `letter` comes second in its codes, and `first` is its
+ * The daily tracks, in the order they're shown, for the group daily and "Your daily" alike. Each has its own places
+ * every day, and finishing any of them keeps the streak. `letter` comes second in its codes, and `first` is its
  * first day. Hare is the daily from before there were tracks. The database
  * takes only these settings (see database.rules.json).
  */
@@ -29,6 +29,13 @@ export const TRACKS = Object.freeze({
   tortoise: { icon: '🐢', name: 'Tortoise', letter: 'C', first: '2026-12-23', settings: Object.freeze({ ...DAILY_SETTINGS, rounds: 3, timeLimit: 1800 }) },
 })
 export const TRACK_IDS = Object.keys(TRACKS)
+/**
+ * The code a "Your daily" game has in the address and in this browser. No other game can have it: codes leave out I and
+ * L. Hare's is the one from before there were tracks, so a game started then still opens.
+ */
+export const dailyGame = (track) => (track === HARE ? 'DAILY' : `DAILY-${track.toUpperCase()}`)
+/** The track of such a game, or undefined for any other. */
+export const trackOfGame = (code) => TRACK_IDS.find((id) => dailyGame(id) === code)
 const FIRST_DAY = Date.UTC(2026, 0, 1)
 const HOUR = 3_600_000
 const DAY = 24 * HOUR

@@ -1,31 +1,26 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { authReady, currentUser, database, getDb } from '../lib/firebase'
-import { DAILY_SETTINGS, dailyCode, dayIn, dayStarts, nextDay } from '../lib/daily'
+import { dailyCode, dayIn, dayStarts, nextDay, TRACK_IDS, TRACKS } from '../lib/daily'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { soloSettings, soloStats } from '../lib/soloDaily'
-import { usePlayerStore } from './player'
+import { soloStats } from '../lib/soloDaily'
 
 /**
- * "Your daily" in the database. Everyone gets the same places, but not the
+ * "Your daily" in the database: one game a day on each track. Everyone gets the same places, but not the
  * group daily's, so people can play both: soloDaily/CODE, saved by the first
  * player and hidden until the day starts. Results are in soloResults/UID/CODE,
- * which only that player and the game's owner can read. Each player's time limit and scoring are
- * their own (players/UID/daily). The game store plays it.
+ * which only that player and the game's owner can read. The game store plays it.
  */
 export const useSoloDailyStore = defineStore('soloDaily', () => {
   const today = ref(dayIn())
   const results = ref(null)
-  const player = usePlayerStore()
-  /** The settings your next daily starts with. */
-  const chosen = computed(() => soloSettings(player.saved.daily))
-  const stats = computed(() => soloStats(results.value, today.value, player.saved.daily))
-  /** Today's result as it stands: started, or finished. */
-  const mine = computed(() => results.value?.[dailyCode(today.value)] ?? null)
+  const stats = computed(() => soloStats(results.value, today.value))
+  /** Today's result on a track as it stands: started, or finished. */
+  const mine = (track) => results.value?.[dailyCode(today.value, track)] ?? null
 
   const at = (path) => database.ref(getDb(), path)
   const read = async (path) => (await database.get(at(path))).val()
-  const myPath = (day) => `soloResults/${currentUser.value?.uid}/${dailyCode(day)}`
+  const myPath = (day, track) => `soloResults/${currentUser.value?.uid}/${dailyCode(day, track)}`
 
   // Your results stay up to date while anything shows them.
   let stop = null
@@ -46,18 +41,18 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
     }
   }
 
-  async function findPlaces(day) {
-    const { rounds, region, movement } = DAILY_SETTINGS
+  async function findPlaces(day, track) {
+    const { rounds, region, movement } = TRACKS[track].settings
     const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement)))
     const locations = found.map(({ panoId, lat, lng }) => ({ panoId, lat, lng }))
-    await database.set(at(`soloDaily/${dailyCode(day)}`), { createdBy: currentUser.value.uid, opensAt: dayStarts(day), locations, ready: true })
+    await database.set(at(`soloDaily/${dailyCode(day, track)}`), { createdBy: currentUser.value.uid, opensAt: dayStarts(day), locations, ready: true })
     return locations
   }
 
-  /** The day's places. If someone else saves theirs while this device is still looking, theirs win. */
-  async function placesOf(day) {
-    const saved = () => read(`soloDaily/${dailyCode(day)}/locations`).catch(() => null)
-    return (await saved()) ?? findPlaces(day).catch(async (e) => {
+  /** A track's places for the day. If someone else saves theirs while this device is still looking, theirs win. */
+  async function placesOf(day, track) {
+    const saved = () => read(`soloDaily/${dailyCode(day, track)}/locations`).catch(() => null)
+    return (await saved()) ?? findPlaces(day, track).catch(async (e) => {
       const theirs = await saved()
       if (theirs) return theirs
       throw e
@@ -65,15 +60,17 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
   }
 
   let preparing = ''
-  /** Finds tomorrow's places in the background, so nobody waits for them. */
+  /** Finds tomorrow's places in the background, one track after another, so nobody waits for them. */
   async function prepareTomorrow() {
     const day = nextDay(dayIn())
     if (preparing === day) return
     preparing = day
-    try {
-      if (!(await read(`soloDaily/${dailyCode(day)}/ready`))) await findPlaces(day)
-    } catch {
-      preparing = '' // someone else got there first, or no connection: tried again next time
+    for (const track of TRACK_IDS) {
+      try {
+        if (!(await read(`soloDaily/${dailyCode(day, track)}/ready`))) await findPlaces(day, track)
+      } catch {
+        preparing = '' // someone else got there first, or no connection: tried again next time
+      }
     }
   }
 
@@ -81,23 +78,18 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
   const signInChecked = () =>
     new Promise((resolve) => watch(authReady, (ready) => ready && resolve(), { immediate: true }))
 
-  /** A day's result as saved, or null if it hasn't been started. */
-  async function resultOf(day) {
+  /** A day's result on a track as saved, or null if it hasn't been started. */
+  async function resultOf(day, track) {
     await signInChecked()
     if (!currentUser.value) throw new Error('Sign in with Google to play your daily.')
-    return read(myPath(day))
+    return read(myPath(day, track))
   }
 
-  /** The chosen settings straight from the database, for starting a game before they've arrived here. */
-  const chosenNow = async () => soloSettings(await read(`players/${currentUser.value.uid}/daily`))
-  /** Changes the settings for dailies not started yet. */
-  const choose = ({ timeLimit, speed }) => database.set(at(`players/${currentUser.value.uid}/daily`), { timeLimit, speed })
-
   /** Saves that a day's game has started, with its settings and first round. Fails if the database refuses. */
-  const start = (day, roundStartedAt, { timeLimit, speed, scoring }) =>
-    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring, timeLimit, speed, roundStartedAt })
-  const save = (day, values) => database.update(at(myPath(day)), values)
-  const finish = (day) => save(day, { finishedAt: database.serverTimestamp() })
+  const start = (day, track, roundStartedAt, { timeLimit, speed, scoring }) =>
+    database.update(at(myPath(day, track)), { day, startedAt: database.serverTimestamp(), total: 0, scoring, timeLimit, speed, roundStartedAt })
+  const save = (day, track, values) => database.update(at(myPath(day, track)), values)
+  const finish = (day, track) => save(day, track, { finishedAt: database.serverTimestamp() })
 
-  return { today, results, chosen, stats, mine, show, chosenNow, choose, placesOf, prepareTomorrow, resultOf, start, save, finish }
+  return { today, results, stats, mine, show, placesOf, prepareTomorrow, resultOf, start, save, finish }
 })

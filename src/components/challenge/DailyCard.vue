@@ -1,34 +1,33 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
 import { database, getDb } from '../../lib/firebase'
-import { DAILY_SETTINGS, dailyCode, dayIn, nextMidnight, previousDay } from '../../lib/daily'
+import { dailyCode, dayIn, nextMidnight, previousDay, TRACK_IDS, TRACKS } from '../../lib/daily'
 import { takePointer } from '../../lib/dailyPointer'
-import { describeSettings } from '../../lib/openChallenges'
 import { hasFinished } from '../../lib/roundRankings'
 import { formatCountdown } from '../../lib/time'
 import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 import { usePlayerStore } from '../../stores/player'
-import { streakNow } from '../../lib/badges'
+import { streakNow, streakOf } from '../../lib/badges'
+import DailyLayout from '../DailyLayout.vue'
 
-/** Today's daily challenge at the top of the Challenge tab, and yesterday's board. */
+/** The Daily at the top of the Challenge tab and the featured games under it, each with yesterday's board. */
 const ch = useChallengeStore()
-/** Outlined for someone a finished challenge's card sent here to find it. Never animated: motion makes some people sick. */
+/** Outlined for someone a finished challenge's card sent here to find them. Never animated: motion makes some people sick. */
 const outlined = takePointer()
 const now = ref(Date.now())
 const today = ref(dayIn())
-const todays = ref(null)
-const yesterdays = ref(null)
+const boards = ref({}) // today's and yesterday's, by code; null for one nobody has opened
 
 // Only shown to someone signed in, so the database functions are loaded (see firebase.js).
 const { onValue, ref: dbRef } = database
 let stops = []
 function watchDays() {
   stops.forEach((stop) => stop())
-  stops = [
-    onValue(dbRef(getDb(), `challenges/${dailyCode(today.value)}`), (snap) => (todays.value = snap.val()), () => {}),
-    onValue(dbRef(getDb(), `challenges/${dailyCode(previousDay(today.value))}`), (snap) => (yesterdays.value = snap.val()), () => {}),
-  ]
+  stops = [today.value, previousDay(today.value)].flatMap((day) => TRACK_IDS.map((track) => {
+    const code = dailyCode(day, track)
+    return onValue(dbRef(getDb(), `challenges/${code}`), (snap) => (boards.value = { ...boards.value, [code]: snap.val() }), () => {})
+  }))
 }
 watchDays()
 const clock = setInterval(() => {
@@ -43,39 +42,41 @@ onUnmounted(() => {
   clearInterval(clock)
 })
 
-const finishedCount = (c) => Object.values(c?.results ?? {}).filter((r) => hasFinished(r, DAILY_SETTINGS.rounds)).length
-const mine = computed(() => todays.value?.results?.[ch.uid])
-/** Closed already: a daily made before days followed each player's own midnight can close sooner. */
-const closed = computed(() => todays.value?.closesAt <= now.value)
-const done = computed(() => hasFinished(mine.value, DAILY_SETTINGS.rounds))
-/** What the button does, or '' if there's nothing left to play or see. */
-const action = computed(() => {
-  if (closed.value) return finishedCount(todays.value) ? 'See scores' : ''
-  return done.value ? 'See scores' : mine.value ? 'Carry on' : "Play today's daily"
-})
 const player = usePlayerStore()
-const streak = computed(() => streakNow(player.saved.streak, today.value))
-const yesterdayPlayed = computed(() => finishedCount(yesterdays.value) > 0)
-/** Your midnight, or the board's own closing time if that's still to come and sooner. */
-const closes = computed(() => (closed.value ? nextMidnight(now.value) : Math.min(nextMidnight(now.value), todays.value?.closesAt ?? Infinity)))
+const games = computed(() => TRACK_IDS.map((id) => {
+  const { name, settings: usual } = TRACKS[id]
+  const board = boards.value[dailyCode(today.value, id)]
+  const yesterday = dailyCode(previousDay(today.value), id)
+  const finished = (c) => Object.values(c?.results ?? {}).filter((r) => hasFinished(r, usual.rounds)).length
+  const mine = board?.results?.[ch.uid]
+  /** Closed already: a daily made before days followed each player's own midnight can close sooner. */
+  const closed = board?.closesAt <= now.value
+  const done = closed || hasFinished(mine, usual.rounds)
+  return {
+    id, name, closed, done,
+    settings: board?.settings ?? usual,
+    finished: finished(board),
+    streak: streakNow(streakOf(player.saved, id), today.value),
+    // What the button does, or '' if there's nothing left to play or see.
+    action: done ? (closed && !finished(board) ? '' : 'Scores') : mine ? 'Carry on' : 'Play',
+    yesterday: finished(boards.value[yesterday]) ? yesterday : '',
+  }
+}))
 </script>
 
 <template>
-  <fieldset :class="[ui.box, ui.dailyBox, 'lg:content-center lg:gap-6', outlined && 'outline-4 outline-offset-2 outline-brand']">
-    <legend :class="[ui.legend, ui.dailyLegend]">Today's daily</legend>
-    <div :class="[ui.small, ui.dailyText]">
-      <p class="font-semibold lg:text-[1.05rem]">{{ describeSettings(todays?.settings ?? DAILY_SETTINGS) }}</p>
+  <DailyLayout title="The Daily" label="Today's dailies" :games="games" :disabled="!!ch.busy" :outlined="outlined" @go="ch.openDaily">
+    <template #daily="{ game }">
+      <p :class="ui.muted">Same places for everyone · {{ formatCountdown(nextMidnight(now) - now) }} left · {{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</p>
+    </template>
+    <template #more="{ game }">
+      <button v-if="game.yesterday" type="button" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(game.yesterday)">Yesterday's results</button>
+    </template>
+    <template #featured="{ game }">
       <p :class="ui.muted">
-        Same places for everyone · {{ closed ? 'closed · next one in' : 'closes in' }} {{ formatCountdown(closes - now) }}
-        · {{ finishedCount(todays) }} finished
+        {{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished<template v-if="game.yesterday"> ·
+          <button type="button" :class="[ui.tapLink, 'underline']" :disabled="!!ch.busy" :aria-label="`Yesterday's results: ${game.name}`" @click="ch.open(game.yesterday)">Yesterday</button></template>
       </p>
-      <p v-if="streak" class="font-semibold lg:text-xl">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }} in a row</p>
-    </div>
-    <div :class="[ui.row, 'flex-wrap']">
-      <button v-if="action" :class="[ui.btnPrimary, ui.dailyBtn]" :disabled="!!ch.busy" @click="ch.openDaily()">{{ action }}</button>
-      <button v-if="yesterdayPlayed" :class="ui.btn" :disabled="!!ch.busy" @click="ch.open(dailyCode(previousDay(today)))">
-        Yesterday's results
-      </button>
-    </div>
-  </fieldset>
+    </template>
+  </DailyLayout>
 </template>

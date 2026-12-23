@@ -1,5 +1,5 @@
 import { creatorLine } from './creator'
-import { boardCloses, dailyCode, FIRST_DAILY, nextDay } from './daily'
+import { boardCloses, dailyCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, TRACK_IDS, TRACKS } from './daily'
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
@@ -17,15 +17,15 @@ export const board = (c) =>
   )
 
 /**
- * What has closed, newest first: every daily so far, whose codes follow from
- * the date, and the player's own challenges ({ code: closesAt }).
+ * What has closed, newest first: every daily so far on every
+ * track, whose codes follow from the date, and the player's own challenges ({ code: closesAt }).
  */
 export function pastEntries(mine, now) {
   const list = Object.entries(mine ?? {})
     .filter(([, closesAt]) => closesAt <= now)
     .map(([code, closesAt]) => ({ code, closesAt, daily: false }))
   for (let day = FIRST_DAILY; boardCloses(day) <= now; day = nextDay(day)) {
-    list.push({ code: dailyCode(day), closesAt: boardCloses(day), daily: true })
+    for (const track of TRACK_IDS) if (day >= TRACKS[track].first) list.push({ code: dailyCode(day, track), closesAt: boardCloses(day), daily: true, track })
   }
   return list.sort((a, b) => b.closesAt - a.closesAt)
 }
@@ -36,7 +36,7 @@ export function pastRow(code, c, uid) {
   if (!players.length) return null
   return {
     code,
-    name: c.name ?? '',
+    name: isDailyCode(code) ? nameOfCode(code) : c.name ?? '',
     creator: creatorLine(code, c, uid),
     about: describeSettings(c.settings),
     closesAt: c.closesAt,

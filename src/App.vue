@@ -1,6 +1,7 @@
 <script setup>
 import { watch } from 'vue'
-import { DAILY_GAME, useGameStore } from './stores/game'
+import { trackOfGame } from './lib/daily'
+import { useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
 import BadgeToast from './components/account/BadgeToast.vue'
@@ -32,7 +33,8 @@ function follow({ page, code }) {
   else challenge.unload()
   if (page === 'play') {
     if (game.phase !== 'menu') return
-    if (code === DAILY_GAME) game.startDaily({ resume: true }).then((shown) => shown || route.value.page !== 'play' || replace(SINGLE))
+    const track = trackOfGame(code)
+    if (track) game.startDaily(track, { resume: true }).then((shown) => shown || route.value.page !== 'play' || replace(SINGLE))
     else if (!game.resumeGame(code)) replace(SINGLE)
   } else if (game.phase !== 'menu') {
     if (game.phase === 'summary' || window.confirm(game.exitQuestion)) game.reset()

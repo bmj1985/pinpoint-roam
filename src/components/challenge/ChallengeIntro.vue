@@ -7,6 +7,7 @@ import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
 import UnlistedNote from './UnlistedNote.vue'
 import { gameHint } from '../../lib/geo'
+import { formatHours } from '../../lib/movement'
 import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
 import AccountBar from '../account/AccountBar.vue'
@@ -19,6 +20,8 @@ const ch = useChallengeStore()
 // The clock starts with the first round, so have what it needs in by then.
 warmUp(ch.settings)
 const closesIn = computed(() => formatCountdown(ch.playBy - ch.now))
+/** Midnight ends a daily, so a long one started late may not fit. */
+const tight = computed(() => ch.isDaily && ch.settings.rounds * ch.settings.timeLimit * 1000 > ch.playBy - ch.now)
 const finishedText = computed(() => {
   const n = ch.standings.length
   return n ? `${n} ${n === 1 ? 'person has' : 'people have'} finished.` : 'Nobody has finished yet.'
@@ -54,6 +57,9 @@ const finishedText = computed(() => {
           Closes in {{ closesIn }} ·
           {{ finishedText }}
           You'll see everyone's scores once you finish.
+        </p>
+        <p v-if="tight && !ch.myResult" :class="ui.note">
+          A full game can take up to {{ formatHours((ch.settings.rounds * ch.settings.timeLimit) / 60) }}, and it ends at midnight. One you don't finish by then doesn't count.
         </p>
         <p v-if="ch.myResult" :class="ui.note">
           You're partway through: {{ ch.myRounds.length }} of {{ ch.settings.rounds }} rounds played.

@@ -9,12 +9,10 @@ import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/play
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
-import { DAILY_SETTINGS, dayIn, nextMidnight } from '../lib/daily'
+import { dailyGame, dayIn, nextMidnight, THE_DAILY } from '../lib/daily'
 import { soloSettings } from '../lib/soloDaily'
 import { useSoloDailyStore } from './soloDaily'
 
-/** The code "your daily" has in the address. No other game can have it: codes leave out I and L. */
-export const DAILY_GAME = 'DAILY'
 const BEST_KEY = 'pinpoint-roam:best'
 
 export const useGameStore = defineStore('game', () => {
@@ -25,7 +23,9 @@ export const useGameStore = defineStore('game', () => {
   const solo = useSoloDailyStore()
   /** The day, if this is "your daily"; otherwise ''. */
   const daily = ref('')
-  let places = [] // the daily's five
+  /** Which of its tracks. Only means something while `daily` is set. */
+  const track = ref(THE_DAILY)
+  let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
   const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', 'world') })
@@ -174,7 +174,7 @@ export const useGameStore = defineStore('game', () => {
   /** Midnight is a hard stop: a daily that isn't finished by then closes. True if it just did. */
   function dailyOver() {
     const played = rounds.value.filter((r) => r.score != null).length
-    if (!daily.value || daily.value >= dayIn() || played >= DAILY_SETTINGS.rounds) return false
+    if (!daily.value || daily.value >= dayIn() || played >= settings.value.rounds) return false
     leaveDaily()
     toMenu()
     error.value = "It's past midnight, so yesterday's daily is over."
@@ -189,41 +189,42 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * Opens "your daily": starts it, carries on where any of your devices left
+   * Opens a track of "your daily": starts it, carries on where any of your devices left
    * it, or shows today's result once it's done, as the database has it. With
    * `resume` (a reload) it won't start one. True if there's something to show.
    */
-  async function startDaily({ resume = false, day = dayIn() } = {}) {
+  async function startDaily(wantedTrack, { resume = false, day = dayIn() } = {}) {
     const turn = ++looking
     loading.value = true
     error.value = ''
     try {
       await pausing // left a moment ago
       if (turn !== looking) return false
-      const result = await solo.resultOf(day)
+      const result = await solo.resultOf(day, wantedTrack)
       if (turn !== looking || (!result && resume)) return false
-      const wanted = result ? soloSettings(result) : await solo.chosenNow()
-      const locations = await solo.placesOf(day)
+      const wanted = soloSettings(wantedTrack, result)
+      const locations = await solo.placesOf(day, wantedTrack)
       if (turn !== looking) return false
       const startedAt = Date.now()
       if (!result) {
-        await solo.start(day, startedAt, wanted).catch(() => {
+        await solo.start(day, wantedTrack, startedAt, wanted).catch(() => {
           throw new Error("Couldn't start your daily. Please try again.")
         })
         if (turn !== looking) return false
       }
       if (!daily.value) usual = settings.value
       daily.value = day
+      track.value = wantedTrack
       endAtMidnight()
       places = locations
-      code.value = DAILY_GAME
+      code.value = dailyGame(wantedTrack)
       settings.value = wanted
       rounds.value = Object.values(result?.rounds ?? {}).map(({ lat, lng, timedOut, ...r }, i) => ({
         ...r, location: places[i], guess: timedOut ? null : { lat, lng }, distanceKm: r.distanceKm ?? null, startedAt: 0,
       }))
       const paused = result?.pausedAfter != null
       const running = paused ? startedAt - result.pausedAfter : result ? result.roundStartedAt : startedAt
-      const done = rounds.value.length >= DAILY_SETTINGS.rounds
+      const done = rounds.value.length >= wanted.rounds
       if (!done && running) rounds.value.push({ location: places[rounds.value.length], guess: null, distanceKm: null, score: null, startedAt: running })
       currentIndex.value = rounds.value.length - 1
       phase.value = done ? 'summary' : running ? 'playing' : 'result'
@@ -231,13 +232,13 @@ export const useGameStore = defineStore('game', () => {
         countGame(settings.value)
         record = recordGame(settings.value)
       } else {
-        const saved = loadGame(DAILY_GAME) // this browser's part in it
+        const saved = loadGame(code.value) // this browser's part in it
         record = saved?.daily === day ? saved.record : null
         resumeRecord(record)
         if (done && !result.finishedAt) finishGame() // closed on the last result
       }
       if (!done) save()
-      if (paused && !done) solo.save(day, { roundStartedAt: running, pausedAfter: null }).catch(() => {})
+      if (paused && !done) solo.save(day, wantedTrack, { roundStartedAt: running, pausedAfter: null }).catch(() => {})
       solo.prepareTomorrow()
       return true
     } catch (e) {
@@ -249,7 +250,10 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** Saves part of the daily. Refused means another device got further: show what the database has. */
-  const saveDaily = (promise) => promise.catch(() => daily.value && startDaily({ resume: true, day: daily.value }))
+  function saveDaily(values) {
+    const [day, on] = [daily.value, track.value]
+    solo.save(day, on, values).catch(() => daily.value === day && track.value === on && startDaily(on, { resume: true, day }))
+  }
 
   /** Records a guess ({ lat, lng }) or a timeout (null) for the current round. */
   async function submitGuess(guess) {
@@ -266,12 +270,12 @@ export const useGameStore = defineStore('game', () => {
     phase.value = 'result'
     save()
     if (daily.value) {
-      saveDaily(solo.save(daily.value, {
+      saveDaily({
         [`rounds/${currentIndex.value}`]: guess ? { lat: guess.lat, lng: guess.lng, ...result } : { timedOut: true, score: 0 },
         total: totalScore.value,
         roundStartedAt: null,
         pausedAfter: null, // paused on another device meanwhile
-      }))
+      })
     }
     countRound(settings.value, round.score)
     recordRound(rounds.value.length, totalScore.value)
@@ -286,7 +290,7 @@ export const useGameStore = defineStore('game', () => {
     }
     if (daily.value) {
       beginRound(places[rounds.value.length])
-      saveDaily(solo.save(daily.value, { roundStartedAt: currentRound.value.startedAt }))
+      saveDaily({ roundStartedAt: currentRound.value.startedAt })
       return
     }
     const location = await locate(settings.value)
@@ -294,14 +298,14 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** After a place couldn't be found: looks again, for the next round or for the new game that was asked for. */
-  const tryAgain = () => (daily.value ? startDaily({ day: daily.value }) : phase.value === 'result' ? nextRound() : startGame())
+  const tryAgain = () => (daily.value ? startDaily(track.value, { day: daily.value }) : phase.value === 'result' ? nextRound() : startGame())
 
   function finishGame() {
     phase.value = 'summary'
     deleteGame(code.value)
     count({ finished: 1 })
     recordFinish()
-    if (daily.value) return void solo.finish(daily.value).catch(() => {})
+    if (daily.value) return void solo.finish(daily.value, track.value).catch(() => {})
     if (totalScore.value > bestScore.value) {
       bestScores.value = { ...bestScores.value, [bestKey.value]: totalScore.value }
       localStorage.setItem(BEST_KEY, JSON.stringify(bestScores.value))
@@ -312,11 +316,11 @@ export const useGameStore = defineStore('game', () => {
   let pausing = null // the daily's pause, while it's being saved
 
   /** Stops the daily's clock, unless another device has already got further than this one. */
-  async function pauseDaily(day, startedAt) {
+  async function pauseDaily(day, on, startedAt) {
     const pausedAfter = Date.now() - startedAt
     try {
-      const result = await solo.resultOf(day)
-      if (result?.roundStartedAt === startedAt) await solo.save(day, { roundStartedAt: null, pausedAfter })
+      const result = await solo.resultOf(day, on)
+      if (result?.roundStartedAt === startedAt) await solo.save(day, on, { roundStartedAt: null, pausedAfter })
     } catch {
       // Not saved: the clock keeps running.
     }
@@ -327,7 +331,7 @@ export const useGameStore = defineStore('game', () => {
     const { startedAt } = currentRound.value ?? {}
     const playing = phase.value === 'playing'
     if (daily.value) {
-      if (playing) pausing = pauseDaily(daily.value, startedAt)
+      if (playing) pausing = pauseDaily(daily.value, track.value, startedAt)
       leaveDaily()
     } else if (playing || phase.value === 'result') save({ pausedAfter: playing ? Date.now() - startedAt : 0 })
     toMenu()
@@ -351,7 +355,7 @@ export const useGameStore = defineStore('game', () => {
   })
 
   return {
-    daily, startDaily, exitQuestion,
+    daily, track, startDaily, exitQuestion,
     phase, code, settings, rounds, currentIndex, loading, error,
     currentRound, totalScore, maxScore, isLastRound, bestScore,
     prepare: lookAhead, startGame, resumeGame, submitGuess, nextRound, tryAgain, reset,

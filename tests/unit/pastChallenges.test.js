@@ -8,15 +8,20 @@ const game = (results, more = {}) => ({ name: 'A game', closesAt: 1000, settings
 
 describe('what has closed', () => {
   const noon = Date.parse('2026-12-23T18:00:00Z')
-  test('every daily since the first, up to yesterday, and your own closed challenges, newest first', () => {
+  test('every daily since the first on every track, up to yesterday, and your own closed challenges, newest first', () => {
     const between = boardCloses('2026-12-21') + 5
     const list = pastEntries({ OPEN2: noon + 1, MINE2: between }, noon)
     expect(list).toEqual([
-      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true },
+      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true, track: 'daily' },
       { code: 'MINE2', closesAt: between, daily: false },
-      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true },
-      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true },
+      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true, track: 'daily' },
+      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true, track: 'daily' },
     ])
+  })
+  test('Hare and Tortoise start on their first day', () => {
+    const day = (code) => pastEntries(null, Date.parse('2026-12-24T18:00:00Z')).filter((e) => e.closesAt === boardCloses(code)).map((e) => e.track)
+    expect(day('2026-12-22')).toEqual(['daily'])
+    expect(day('2026-12-23')).toEqual(['daily', 'hare', 'tortoise'])
   })
   test("a daily isn't past until its day is over everywhere", () => {
     const codes = (time) => pastEntries(null, Date.parse(time)).map((e) => e.code)
@@ -36,6 +41,10 @@ describe('a line on the Past tab', () => {
     const row = pastRow('AAAAA', game({ a: result('Ana', 9000), b: result('Bo', 9000), me: { name: 'Me', total: 5000, rounds: [{ score: 5000 }] } }), 'me')
     expect(row.winners.map((w) => w.name)).toEqual(['Ana', 'Bo'])
     expect(row).toMatchObject({ finished: 2, myPlace: null })
+  })
+  test('a daily goes by its track and day, whatever it was saved as', () => {
+    const row = (track) => pastRow(dailyCode('2026-12-21', track), game({ a: result('Ana', 9000) }, { name: 'Daily · Mon, Dec 21' }), 'me').name
+    expect(['daily', 'hare'].map(row)).toEqual(['The Daily · Mon, Dec 21', 'Hare · Mon, Dec 21'])
   })
   test('nobody finished, or nobody opened that daily: left out', () => {
     expect(pastRow('AAAAA', game({ me: { name: 'Me', total: 0 } }), 'me')).toBeNull()

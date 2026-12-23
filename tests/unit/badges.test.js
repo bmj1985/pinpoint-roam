@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { units } from '../../src/lib/settings'
-import { ALL_BADGES, BADGES, CLOSE_TRACKS, PICKABLE_COUNTRIES, TRACKS, countryKey, gameBadges, nextStreak, streakNow, trackLevel, winBadges } from '../../src/lib/badges'
+import { ALL_BADGES, BADGES, CLOSE_TRACKS, PICKABLE_COUNTRIES, TRACKS, countryKey, gameBadges, nextStreak, streakNow, streakOf, streakPath, trackLevel, winBadges } from '../../src/lib/badges'
 
 describe('the daily streak', () => {
   test('the first daily starts it at 1', () =>
@@ -95,6 +95,16 @@ describe('badges from a finished game', () => {
       expect(gameBadges(game([100]), saved(before - 1)).badges).toEqual([])
       expect(gameBadges(game([100], 'OLD22'), saved(before)).badges).toEqual([]) // the same board opened again
     })
+  })
+  test('Hare and Tortoise add to streaks of their own, with no badge', () => {
+    const six = { count: 6, best: 6, lastDay: '2026-12-20' }
+    const saved = { ...none, streak: six, streaks: { hare: { ...six, count: 8, best: 8 } } }
+    const play = (track) => gameBadges({ rounds: [round(100)], total: 100, daily: '2026-12-21', track }, saved)
+    expect(play('hare')).toMatchObject({ badges: [], streak: { count: 9 } })
+    expect(play('tortoise')).toMatchObject({ badges: [], streak: { count: 1 } })
+    expect(play('daily')).toMatchObject({ badges: ['streak-7'], streak: { count: 7 } })
+    expect(['daily', 'hare', 'tortoise'].map(streakPath)).toEqual(['streak', 'streaks/hare', 'streaks/tortoise'])
+    expect(['daily', 'hare', 'tortoise'].map((t) => streakOf(saved, t)?.count)).toEqual([6, 8, undefined])
   })
   test('a daily adds to the streak, and 7 and 30 days in a row earn badges', () => {
     const six = { count: 6, best: 6, lastDay: '2026-12-20' }

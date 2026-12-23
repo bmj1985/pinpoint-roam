@@ -1,11 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, latestDay, nextDay, previousDay } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, latestDay, nextDay, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
 import { loadRules, NOW, reads, seed, set, update } from '../support/rulesEmulator'
 
 const HOUR = 3_600_000
 const PHOTO = 'https://lh3.googleusercontent.com/a/me=s96-c'
 const place = (i = 0) => ({ panoId: `pano-${i}`, lat: 48.85 + i, lng: 2.29 })
 const places = (n) => Array.from({ length: n }, (_, i) => place(i))
+/** A daily's places, as saved for a day. */
+const ahead = (day, change) => ({ createdBy: 'me', opensAt: dayStarts(day), locations: places(5), ready: true, ...change })
 const settings = (change) => ({ region: 'world', movement: 'move', rounds: 3, timeLimit: 120, speed: false, scoring: 7, ...change })
 const challenge = (change) => ({
   name: 'Friday', createdBy: 'me', creatorName: 'me', createdAt: NOW, closesAt: Date.now() + HOUR, settings: settings(), locations: places(3), ...change,
@@ -109,9 +111,18 @@ describe('the dailies', () => {
     name: dailyName(day), daily: day, createdBy: 'me', createdAt: NOW, closesAt: boardCloses(day),
     settings: { ...DAILY_SETTINGS, scoring: 7 }, locations: places(5), ...change,
   })
-  const ahead = (day, change) => ({ createdBy: 'me', opensAt: dayStarts(day), locations: places(5), ready: true, ...change })
 
   test("today's is taken as the game saves it", async () => expect(await set(`challenges/${dailyCode(today)}`, daily(today))).toBe(true))
+  test.each(TRACK_IDS)("today's %s is taken as the game saves it, with its places saved ahead", async (track) => {
+    const { settings } = TRACKS[track]
+    const code = dailyCode(today, track)
+    expect(await set(`dailyAhead/${code}`, ahead(today, { locations: places(settings.rounds) }))).toBe(true)
+    expect(await set(`challenges/${code}`, daily(today, { name: dailyName(today, track), settings: { ...settings, scoring: 8 }, locations: places(settings.rounds) }))).toBe(true)
+  })
+  test("a track with another's settings or number of places is refused", async () => {
+    expect(await set(`challenges/${dailyCode(today, 'hare')}`, daily(today, { name: dailyName(today, 'hare') }))).toBe(false)
+    expect(await set(`dailyAhead/${dailyCode(today, 'tortoise')}`, ahead(today))).toBe(false)
+  })
   test("yesterday's too, while it's still that day somewhere", async () => {
     const day = previousDay(today)
     expect(await set(`challenges/${dailyCode(day)}`, daily(day))).toBe(boardCloses(day) > Date.now())
@@ -157,6 +168,30 @@ describe('your daily and streak', () => {
     expect(await update(mine, { day: today, startedAt: NOW, total: 0, scoring: 7, timeLimit: 300, speed: false, roundStartedAt: 5 })).toBe(true)
     expect(await update(mine, { 'rounds/0': { lat: 1, lng: 1, score: 10, distanceKm: 5000, note: 'x' }, total: 10 })).toBe(false)
     expect(await update(mine, { 'rounds/0': { lat: 1, lng: 1, score: 10, distanceKm: 5000 }, total: 10, roundStartedAt: null, pausedAfter: null })).toBe(true)
+  })
+  test.each(['hare', 'tortoise'])('%s can be played to the end, with its own settings only', async (track) => {
+    const code = dailyCode(today, track)
+    const { rounds, timeLimit, speed } = TRACKS[track].settings
+    expect(await set(`soloDaily/${code}`, ahead(today, { locations: places(rounds + 1) }))).toBe(false)
+    expect(await set(`soloDaily/${code}`, ahead(today, { locations: places(rounds) }))).toBe(true)
+    const start = { day: today, startedAt: NOW, total: 0, scoring: 8, timeLimit, speed, roundStartedAt: 5 }
+    expect(await update(`soloResults/me/${code}`, { ...start, timeLimit: 300 })).toBe(false)
+    expect(await update(`soloResults/me/${code}`, { ...start, speed: !speed })).toBe(false)
+    expect(await update(`soloResults/me/${code}`, start)).toBe(true)
+    for (let i = 0; i < rounds; i++) {
+      expect(await update(`soloResults/me/${code}`, { finishedAt: NOW })).toBe(false)
+      expect(await update(`soloResults/me/${code}`, { [`rounds/${i}`]: { timedOut: true, score: 0 }, roundStartedAt: null })).toBe(true)
+    }
+    expect(await update(`soloResults/me/${code}`, { [`rounds/${rounds}`]: { timedOut: true, score: 0 } })).toBe(false)
+    expect(await update(`soloResults/me/${code}`, { finishedAt: NOW })).toBe(true)
+  })
+  test('Hare and Tortoise have streaks of their own, which others can see', async () => {
+    const streak = { count: 1, best: 1, lastDay: today }
+    expect(await update('players/me', { 'streaks/hare': streak })).toBe(true)
+    expect(await update('players/me', { 'streaks/tortoise': streak })).toBe(true)
+    expect(await update('players/me', { 'streaks/other': streak })).toBe(false)
+    expect(await update('players/me', { 'streaks/hare': { ...streak, best: 9999 } })).toBe(false)
+    expect(await reads('players/me/streaks/hare', { uid: 'luke' })).toBe(true)
   })
   test("a streak can't be longer than there have been dailies", async () => {
     expect(await update('players/me', { streak: { count: 1, best: 1, lastDay: today } })).toBe(true)

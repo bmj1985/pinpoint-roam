@@ -67,7 +67,7 @@ test('the chart library is only fetched once "How scoring works" is opened', asy
   expect(charts()).toEqual([])
   await page.getByRole('button', { name: 'How scoring works' }).click()
   await expect(page.getByRole('img', { name: /^Chart of points/ }).filter({ visible: true })).toBeVisible()
-  expect(charts().length).toBeGreaterThan(0)
+  await expect.poll(() => charts().length).toBeGreaterThan(0) // a script is listed once its text has been read
 })
 
 test('the other screens are fetched before anyone asks for one', async ({ page }) => {

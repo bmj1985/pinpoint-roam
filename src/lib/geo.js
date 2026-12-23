@@ -67,15 +67,19 @@ export const CONTINENT_SHARE = 0.1
 const BEFORE_TIMED = 7
 /**
  * The kinds of game that use scoring 8, which is being brought in one kind at a time:
- * 'single' player games and 'solo' (Your daily) first, then 'challenge', then the group 'daily'.
+ * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'daily', the group daily.
+ * The other daily tracks, 'hare' and 'tortoise', have had it from their first day.
  * Add a kind here to move it over. Games already made keep the version saved with them.
  */
-const TIMED_KINDS = ['single', 'solo']
+const TIMED_KINDS = ['single', 'solo', 'hare', 'tortoise']
+/** The kinds still to come, which already use it on the test site (see scripts/deploy-test.mjs), to try them there first. */
+const TIMED_NEXT = ['challenge', 'daily']
+const isTimed = (kind) => TIMED_KINDS.includes(kind) || (import.meta.env?.MODE === 'test-site' && TIMED_NEXT.includes(kind))
 /** Smaller regions stay on 7: a miss that's poor within the USA would be forgiven in a short round. */
 const TIMED_REGIONS = ['world', FAMOUS]
 /** The scoring version for a new game. */
 export const newScoring = (kind, region) =>
-  TIMED_KINDS.includes(kind) && TIMED_REGIONS.includes(region) ? TIMED_SCORING : BEFORE_TIMED
+  isTimed(kind) && TIMED_REGIONS.includes(region) ? TIMED_SCORING : BEFORE_TIMED
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>
   scoring === 4 || scoring === 5 || (movement === NO_MOVE && scoring === 3)

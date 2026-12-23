@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
-import { ALL_BADGES, gameBadges, winBadges } from '../lib/badges'
+import { ALL_BADGES, gameBadges, streakOf, streakPath, winBadges } from '../lib/badges'
 import { countryFound } from '../lib/places'
 
 /**
@@ -43,19 +43,19 @@ export const usePlayerStore = defineStore('player', () => {
     } catch {} // a badge is never worth an error on screen
   }
 
-  /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, how close, and the daily streak. */
-  async function recordGame({ code, rounds, total, locations, daily }) {
+  /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, how close, and if it's one of a day's games, that game's streak. */
+  async function recordGame({ code, rounds, total, locations, daily, track }) {
     if (!currentUser.value) return
     const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
     await whenLoaded()
-    const earned = gameBadges({ code, rounds, total, countries, daily }, saved.value)
+    const earned = gameBadges({ code, rounds, total, countries, daily, track }, saved.value)
     const changes = {}
     for (const key of earned.countries) changes[`countries/${key}`] = true
     if (earned.right && saved.value.right?.[code] !== earned.right) changes[`right/${code}`] = earned.right
     for (const [range, n] of Object.entries(earned.close)) if (saved.value.close?.[code]?.[range] !== n) changes[`close/${code}/${range}`] = n
-    const before = saved.value.streak
+    const before = streakOf(saved.value, track)
     if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
-      changes.streak = earned.streak
+      changes[streakPath(track)] = earned.streak
     }
     await save(changes, earned.badges)
   }
@@ -68,10 +68,10 @@ export const usePlayerStore = defineStore('player', () => {
     if (win) await save({ [`wins/${code}`]: board.players }, badges)
   }
 
-  /** Other players' streaks, for the daily leaderboard: { uid: streak }. */
-  async function streaksOf(uids) {
+  /** Players' streaks on a track, for its leaderboard: { uid: streak }. */
+  async function streaksOf(uids, track) {
     const all = await Promise.all(uids.map((uid) =>
-      database.get(database.ref(getDb(), `players/${uid}/streak`)).then((s) => [uid, s.val()], () => [uid, null])))
+      database.get(database.ref(getDb(), `players/${uid}/${streakPath(track)}`)).then((s) => [uid, s.val()], () => [uid, null])))
     return Object.fromEntries(all)
   }
 

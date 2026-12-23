@@ -1,21 +1,41 @@
 import { CODE_CHARS } from './codes'
 
 /**
- * One challenge a day, the same for everyone, with no server: the first
- * person to open it each day finds its places and saves them under the day's
- * code. The database keeps only the first save (see database.rules.json),
+ * Three challenges a day (the tracks below), the same for everyone, with no
+ * server: the first person to open one each day finds its places and saves
+ * them under that day's code for the track. The database keeps only the first save (see database.rules.json),
  * so everyone else plays the same places.
  *
  * A day is a date, and each player's starts and ends at their own midnight.
  * Everyone on the same date shares its places and leaderboard, which closes
  * once that date is over everywhere.
  */
-/** What a new day's daily is saved with. One already saved keeps its own: rounds were 5 minutes until December 2026. */
+/** What a new day's Daily is saved with. One already saved keeps its own: rounds were 5 minutes until December 2026. */
 export const DAILY_SETTINGS = Object.freeze({ region: 'world', movement: 'move', rounds: 5, timeLimit: 180, speed: false })
 /** Daily codes start with this; other codes never do. */
 export const DAILY_MARK = '9'
 /** The first day with a daily. */
 export const FIRST_DAILY = '2026-12-20'
+/**
+ * The day's games, in the order they're shown: The Daily, which is the main one, and two featured games. The group's
+ * and "Your daily" both have them. Each has its own places every day, and its own streak. `letter` comes second in its
+ * codes, and `first` is its first day. The Daily is the one from before there were others. The database
+ * takes only these settings (see database.rules.json).
+ */
+export const THE_DAILY = 'daily'
+export const TRACKS = Object.freeze({
+  [THE_DAILY]: { icon: '🌍', name: 'The Daily', letter: 'A', first: FIRST_DAILY, settings: DAILY_SETTINGS },
+  hare: { icon: '🐇', name: 'Hare', letter: 'B', first: '2026-12-23', settings: Object.freeze({ ...DAILY_SETTINGS, timeLimit: 60, speed: true }) },
+  tortoise: { icon: '🐢', name: 'Tortoise', letter: 'C', first: '2026-12-23', settings: Object.freeze({ ...DAILY_SETTINGS, rounds: 3, timeLimit: 1800 }) },
+})
+export const TRACK_IDS = Object.keys(TRACKS)
+/**
+ * The code a "Your daily" game has in the address and in this browser. No other game can have it: codes leave out I and
+ * L. The daily's own is the one from before there were tracks, so a game started then still opens.
+ */
+export const dailyGame = (track) => (track === THE_DAILY ? 'DAILY' : `DAILY-${track.toUpperCase()}`)
+/** The track of such a game, or undefined for any other. */
+export const trackOfGame = (code) => TRACK_IDS.find((id) => dailyGame(id) === code)
 const FIRST_DAY = Date.UTC(2026, 0, 1)
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -54,25 +74,31 @@ export function dayStarts(day) {
   return Number(chicagoHour.format(summer)) === 0 ? summer : summer + HOUR
 }
 
-/** The day's code: the mark, then the number of days since 2026 in four code characters. */
-export function dailyCode(day) {
+/** A day's code: the mark, the track's letter, then the number of days since 2026 in three code characters (enough for 80 years). */
+export function dailyCode(day, track = THE_DAILY) {
   let n = Math.round((utcOf(day) - FIRST_DAY) / DAY)
   let code = ''
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     code = CODE_CHARS[n % CODE_CHARS.length] + code
     n = Math.floor(n / CODE_CHARS.length)
   }
-  return DAILY_MARK + code
+  return DAILY_MARK + TRACKS[track].letter + code
 }
 
 /** The day a daily's code stands for: goes by the code, whatever was saved under it. */
 export function dayOfCode(code) {
-  const n = [...String(code).slice(1)].reduce((sum, c) => sum * CODE_CHARS.length + CODE_CHARS.indexOf(c), 0)
+  const n = [...String(code).slice(2)].reduce((sum, c) => sum * CODE_CHARS.length + CODE_CHARS.indexOf(c), 0)
   return dayOfUtc(FIRST_DAY + n * DAY)
 }
 
 export const isDailyCode = (code) => String(code ?? '').startsWith(DAILY_MARK)
+/** Which track a daily's code is for. */
+export const trackOfCode = (code) => TRACK_IDS.find((id) => TRACKS[id].letter === String(code)[1]) ?? THE_DAILY
 
 const nameFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
-/** "Daily · Mon, Dec 21". */
-export const dailyName = (day) => `Daily · ${nameFormat.format(utcOf(day))}`
+/** "Mon, Dec 21". */
+export const dayName = (day) => nameFormat.format(utcOf(day))
+/** "The Daily · Mon, Dec 21". */
+export const dailyName = (day, track = THE_DAILY) => `${TRACKS[track].name} · ${dayName(day)}`
+/** The same from a daily's code. Goes by the code, as The Daily was saved as "Daily" at first, and Hare as "Lightning". */
+export const nameOfCode = (code) => dailyName(dayOfCode(code), trackOfCode(code))

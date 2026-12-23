@@ -20,7 +20,10 @@ const player = async (page) => (await database(page)).data.players?.me
 test.describe('finishing the daily', () => {
   test.use({
     data: {
-      challenges: dailyToday({ me: result('Test Player', [near, far, far, far, far]), luke: result('Luke Smith', Array(5).fill(far)) }),
+      challenges: {
+        ...dailyToday({ me: result('Test Player', [near, far, far, far, far]), luke: result('Luke Smith', Array(5).fill(far)) }),
+        [dailyCode(today, 'hare')]: dailyToday({ me: result('Test Player', [near, far, far, far, far]) })[dailyCode(today)],
+      },
       players: { me: { streak: { count: 6, best: 6, lastDay: yesterday } }, luke: { streak: { count: 3, best: 4, lastDay: today } } },
     },
   })
@@ -41,6 +44,15 @@ test.describe('finishing the daily', () => {
     await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
     await expect(toast(page)).toHaveCount(0)
     expect((await player(page)).streak.count).toBe(7)
+  })
+
+  test('a featured game finished the same day leaves the streak as it is, and starts its own', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect.poll(async () => (await player(page)).streak.count).toBe(7)
+    await page.goto(`/c/${dailyCode(today, 'hare')}`)
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
+    await expect.poll(async () => (await player(page)).close).toHaveProperty(dailyCode(today, 'hare')) // saved by now
+    expect(await player(page)).toMatchObject({ streak: { count: 7, best: 7, lastDay: today }, streaks: { hare: { count: 1, best: 1, lastDay: today } } })
   })
 
   test('the daily leaderboard shows streaks of 2 days or more beside names', async ({ page }) => {
@@ -92,11 +104,28 @@ test.describe('right guesses', () => {
   })
 })
 
+test.describe('a featured game', () => {
+  test.use({ data: {
+    challenges: { [dailyCode(today, 'hare')]: dailyToday({ me: result('Test Player', Array(5).fill(far)) })[dailyCode(today)] },
+    players: { me: { streak: { count: 3, best: 5, lastDay: yesterday }, streaks: { hare: { count: 2, best: 4, lastDay: yesterday } } } },
+  } })
+  test("keeps its own streak going, and not The Daily's", async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today, 'hare')}`)
+    await expect.poll(async () => (await player(page)).streaks.hare).toEqual({ count: 3, best: 4, lastDay: today })
+    expect((await player(page)).streak).toEqual({ count: 3, best: 5, lastDay: yesterday })
+    await page.goto('/')
+    await expect(page.getByRole('group', { name: 'Hare' })).toContainText('🔥 3 days')
+    await expect(page.getByRole('group', { name: 'The Daily' })).toContainText('🔥 3 days in a row')
+    await page.goto('/badges')
+    await expect(page.getByText('🐇 Hare 3 days')).toBeVisible()
+  })
+})
+
 test.describe('the Daily card', () => {
   test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday } } } } })
   test('shows your streak while today can keep it going', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('group', { name: "Today's daily" })).toContainText('🔥 3 days in a row')
+    await expect(page.getByRole('group', { name: "Today's dailies" })).toContainText('🔥 3 days in a row')
   })
 })
 

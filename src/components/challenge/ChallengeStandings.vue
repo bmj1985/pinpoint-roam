@@ -17,8 +17,8 @@ import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
 import ShareResultButton from './ShareResultButton.vue'
 import { usePlayerStore } from '../../stores/player'
-import { streakNow } from '../../lib/badges'
-import { dayIn, earliestDay } from '../../lib/daily'
+import { streakNow, streakOf } from '../../lib/badges'
+import { dayIn, earliestDay, trackOfCode } from '../../lib/daily'
 import NextDailyCard from './NextDailyCard.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
@@ -157,17 +157,19 @@ watch(() => [shownRound.value, ch.standings.length], draw)
 // Streaks and badges: your finished game, a win once it has closed, and on a daily everyone's streak.
 const player = usePlayerStore()
 const streaks = ref({})
+/** Which of the day's games this is, if it's one: each has its own streak. */
+const track = computed(() => trackOfCode(ch.code))
 const meDone = computed(() => ch.standings.some((p) => p.id === ch.uid))
 watch(meDone, (done) => {
-  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily })
+  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily, track: track.value })
 }, { immediate: true })
 watch(() => ch.closed && ch.standings.length, (count) => {
   if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place })
 }, { immediate: true })
 // Read again when your own streak changes, so yours shows the day just added.
-watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), player.saved.streak?.count], async ([ids]) => {
+watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), streakOf(player.saved, track.value)?.count], async ([ids]) => {
   if (!ids) return
-  const saved = await player.streaksOf(ids.split(','))
+  const saved = await player.streaksOf(ids.split(','), track.value)
   streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, id === ch.uid ? dayIn() : earliestDay())]))
 }, { immediate: true })
 
@@ -248,7 +250,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
             <span class="flex min-w-0 items-center gap-1">
               <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
               <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
-              <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} dailies in a row`">🔥{{ streaks[p.id] }}</span>
+              <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} days in a row`">🔥{{ streaks[p.id] }}</span>
             </span>
           </td>
           <template v-if="showsFinal">

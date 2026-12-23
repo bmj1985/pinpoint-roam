@@ -1,4 +1,5 @@
 import { answer, expect, expectFits, guess, openNewChallenge, placePin, startGame, tab, test } from '../support/game.js'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dayIn, previousDay } from '../../src/lib/daily.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const COLUMBUS = { lat: 40, lng: -83 }
@@ -124,7 +125,7 @@ for (const width of [320, 390]) {
 
     test('fits the start screen, with the daily near the top', async ({ page }) => {
       await page.goto('/')
-      const daily = button(page, "Play today's daily")
+      const daily = button(page, 'Play: The Daily')
       await expect(daily).toBeVisible()
       await expectFits(page)
       if (width === 390) expect((await daily.boundingBox()).y).toBeLessThan(440)
@@ -132,17 +133,22 @@ for (const width of [320, 390]) {
       await expectFits(page)
     })
 
-    test('the small buttons are big enough to tap', async ({ page }) => {
-      await page.goto('/')
-      await openNewChallenge(page)
-      // A tap this far above or below the middle still lands on the button.
-      const tappable = (locator, reach) => locator.evaluate((el, reach) => {
-        el.scrollIntoView({ block: 'center' })
-        const { left, top, width, height } = el.getBoundingClientRect()
-        return [-reach, reach].every((dy) => el.contains(document.elementFromPoint(left + width / 2, top + height / 2 + dy)))
-      }, reach)
-      for (const name of ['How scoring works', 'Sign out', 'Delete New one']) expect(await tappable(page.getByRole('button', { name, exact: true }), 17), name).toBe(true)
-      expect(await tappable(button(page, '5 min'), 15)).toBe(true)
+    test.describe('small buttons', () => {
+      const day = previousDay(dayIn())
+      test.use({ data: { challenges: { [dailyCode(day)]: { daily: day, closesAt: boardCloses(day), settings: DAILY_SETTINGS, locations: [], results: { luke: { name: 'Luke Smith', finishedAt: 2, total: 1, rounds: [] } } } } } })
+      test('the small buttons are big enough to tap', async ({ page }) => {
+        await page.goto('/')
+        await openNewChallenge(page)
+        // A tap this far above or below the middle still lands on the button.
+        const tappable = (locator, reach) => locator.evaluate((el, reach) => {
+          el.scrollIntoView({ block: 'center' })
+          const { left, top, width, height } = el.getBoundingClientRect()
+          return [-reach, reach].every((dy) => el.contains(document.elementFromPoint(left + width / 2, top + height / 2 + dy)))
+        }, reach)
+        for (const name of ['How scoring works', 'Sign out', 'Delete New one']) expect(await tappable(page.getByRole('button', { name, exact: true }), 17), name).toBe(true)
+        expect(await tappable(button(page, '5 min'), 15)).toBe(true)
+        expect(await tappable(button(page, "Yesterday's results"), 17)).toBe(true)
+      })
     })
   })
 }

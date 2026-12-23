@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
-import { DAILY_SETTINGS, dailyCode, dayIn } from '../../lib/daily'
+import { dailyCode, dayIn } from '../../lib/daily'
 import { capBlocks, checkCap } from '../../lib/capState'
 import { pointToDaily } from '../../lib/dailyPointer'
 import { database, getDb } from '../../lib/firebase'
@@ -9,8 +9,8 @@ import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 
 /**
- * On a finished challenge, shows the player where the daily is: its button
- * goes Home rather than to the daily, so they can find the next one
+ * On a finished challenge, shows the player where The Daily is: its
+ * button goes Home rather than to it, so they can find the next ones
  * themselves. Not once they've started today's, or when the day's map loads are used up.
  */
 const emit = defineEmits(['toggle'])
@@ -35,9 +35,9 @@ watch(shown, () => emit('toggle'), { flush: 'post' })
 
 <template>
   <!-- Whole-pixel heights, so the buttons pinned below it on a phone don't shift by half a pixel as the page scrolls. -->
-  <section v-if="shown" aria-label="Today's daily" class="grid justify-items-center gap-2 rounded-xl bg-brand p-3 text-center text-white">
+  <section v-if="shown" aria-label="The Daily" class="grid justify-items-center gap-2 rounded-xl bg-brand p-3 text-center text-white">
     <p :class="[ui.small, 'leading-4 font-semibold text-balance']">
-      There's a new daily every day on the Home screen: {{ DAILY_SETTINGS.rounds }} rounds, the same places for everyone.
+      There's a new Daily every day on the Home screen, with the same places for everyone.
     </p>
     <button :class="[ui.btn, 'h-[42px] leading-none']" @click="goHome">Go Home to play</button>
   </section>

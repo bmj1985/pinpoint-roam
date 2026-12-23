@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-test
+firebase.test-site.json
 .env
 .env.local
 .env.*.local

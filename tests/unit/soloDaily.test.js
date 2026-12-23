@@ -15,7 +15,7 @@ vi.mock('../../src/lib/playerGames')
 vi.mock('../../src/lib/usage')
 
 const DAILY_NOW = { timeLimit: 180, speed: false, scoring: 8 }
-const scoringOf = (track) => (TRACKS[track].settings.speed ? 10 : 8)
+const scoringOf = (track) => (TRACKS[track].settings.speed ? 12 : 8)
 const settingsOf = (track) => ({ ...TRACKS[track].settings, scoring: scoringOf(track) })
 /** A finished game on a track, with that track's settings unless `more` says otherwise. */
 const playedOn = (track, day, total, more = {}) => {
@@ -94,7 +94,7 @@ describe('games from when players chose the time and scoring', () => {
   test('Hare from when speed took off less is averaged apart', () => {
     const code = (day) => dailyCode(day, 'hare')
     const game = (day, total, scoring) => ({ [code(day)]: { ...played(day, total, { ...FAST, scoring })[dailyCode(day)] } })
-    const { hare } = soloStats({ ...game('2027-01-08', 4000, 8), ...game('2027-01-09', 3000, 10) }, TODAY)
+    const { hare } = soloStats({ ...game('2027-01-08', 4000, 8), ...game('2027-01-09', 3000, 12) }, TODAY)
     expect(hare).toMatchObject({ games: 2, same: 1, average: 3000, rescored: true })
   })
   test('the first with other settings says so', () =>

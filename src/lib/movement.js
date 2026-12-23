@@ -105,17 +105,26 @@ export const COUNTDOWN_SECONDS = 3
 export const startDelay = ({ timeLimit }) => (timeLimit && timeLimit < MINUTE ? COUNTDOWN_SECONDS * 1000 : 0)
 
 /**
- * The share of the points that's gone by the time limit, when speed counts.
- * It's half, but games made with scoring 7 or 8 only lost 30%, and keep that so their scores stay comparable.
+ * The share of the points that's gone by the time limit, when speed counts. Each change got scoring
+ * versions of its own, so games already made keep their scores: 30% in 7 and 8, 75% from 11, and half in the rest.
  */
-export const speedLoss = (scoring) => (scoring === 7 || scoring === 8 ? 0.3 : 0.5)
+export function speedLoss(scoring) {
+  if (scoring >= 11) return 0.75
+  return scoring === 7 || scoring === 8 ? 0.3 : 0.5
+}
+/** From scoring 11 most of that goes early in the round, along e^(−SPEED_CURVE × time used). Before, it went evenly. */
+export const SPEED_CURVE = 3
+export const speedCurves = (scoring) => scoring >= 11
 
 /**
  * The share of its points a guess keeps when speed counts: all of it during the free
- * look, then falling evenly to the floor (`1 − speedLoss`) at the time limit.
+ * look, then falling to the floor (`1 − speedLoss`) at the time limit.
  */
-export const speedShare = (seconds, limit, scoring) =>
-  1 - speedLoss(scoring) * Math.min(1, Math.max(0, (seconds - freeLook(limit)) / limit))
+export function speedShare(seconds, limit, scoring) {
+  const used = Math.min(1, Math.max(0, (seconds - freeLook(limit)) / limit))
+  const gone = speedCurves(scoring) ? (1 - Math.exp(-SPEED_CURVE * used)) / (1 - Math.exp(-SPEED_CURVE)) : used
+  return 1 - speedLoss(scoring) * gone
+}
 
 export const speedMultiplier = (seconds, limit, scoring) => Math.round(speedShare(seconds, limit, scoring) * 100) / 100
 

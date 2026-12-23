@@ -54,10 +54,10 @@ export const useGameStore = defineStore('game', () => {
     const { region, rounds, movement, timeLimit } = settings.value
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
-    // What speed takes off by the buzzer has changed twice (30% in scoring 7 and 8, half from 9), and each change starts a new best.
-    // In scoring 8 and 10 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
+    // What speed takes off by the buzzer has changed (see speedLoss), and each change starts a new best.
+    // In scoring 8, 10 and 12 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
     const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
-    const speed = speedCounts(settings.value) ? (settings.value.scoring >= 9 ? ':speed9' : ':speed7') : ''
+    const speed = speedCounts(settings.value) ? (settings.value.scoring >= 11 ? ':speed11' : settings.value.scoring >= 9 ? ':speed9' : ':speed7') : ''
     return `${region}:${rounds}:${movement}:${rules}${speed}${timed}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)

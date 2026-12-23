@@ -299,7 +299,7 @@ describe('creating', () => {
     expect(ch.view).toBe('created')
     expect(location.pathname).toBe(`/c/${ch.code}`)
     expect(created()).toMatchObject({
-      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 9 }, locations: [PLACE, PLACE, PLACE],
+      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 11 }, locations: [PLACE, PLACE, PLACE],
     })
     expect(created().locations[0]).not.toHaveProperty('description') // it would give the place away
     expect(created().closesAt).toBeCloseTo(Date.now() + 48 * HOUR, -4)

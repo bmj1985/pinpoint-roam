@@ -87,8 +87,8 @@ test('kilometers show everywhere, and are remembered', async ({ page }) => {
 
   await button(page, 'How scoring works').click()
   const guide = page.getByRole('dialog')
-  await expect(guide.getByRole('row', { name: 'Spot on (within about 200 meters) 5,000' })).toBeVisible()
-  await expect(guide.getByRole('row', { name: '1,000 km away 3,033' })).toBeVisible()
+  await expect(guide.getByText('within about 200 meters').filter({ visible: true })).toBeVisible()
+  await expect(guide.getByRole('status').filter({ visible: true })).toHaveText('3,033') // 1,000 km
   await expect(guide.getByText('= 2,000 × √(5 ÷ minutes)').filter({ visible: true })).toBeVisible()
   await expect(guide).not.toContainText(/\bmiles?\b|\bfeet\b/)
   await page.keyboard.press('Escape')

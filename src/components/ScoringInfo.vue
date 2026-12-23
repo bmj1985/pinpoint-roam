@@ -15,12 +15,17 @@ const props = defineProps({ settings: { type: Object, required: true }, choose: 
 const ScoringRules = deferred('ScoringRules')
 const dialog = ref(null)
 const speed = ref(false)
+/** What the sliders are on, shared by both choices. Opening the window puts them back: the game's own time, and the usual distance and guess. */
+const tried = ref(null)
+const away = ref(null)
+const guessed = ref(null)
 const opened = ref(false) // the chart isn't fetched before then
 const shown = computed(() => (props.choose ? [false, true] : [speed.value]))
 
 function open() {
   speed.value = speedCounts(props.settings)
   opened.value = true
+  tried.value = away.value = guessed.value = null
   dialog.value.showModal()
 }
 </script>
@@ -54,6 +59,9 @@ function open() {
         <ScoringRules
           v-for="value in shown"
           :key="value"
+          v-model:tried="tried"
+          v-model:away="away"
+          v-model:guessed="guessed"
           class="col-start-1 row-start-1 min-w-0 overflow-y-auto px-6 pb-6"
           :class="{ invisible: value !== speed, 'lg:pb-5': wide }"
           :settings="settings"

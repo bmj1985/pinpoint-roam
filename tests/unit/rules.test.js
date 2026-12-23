@@ -2,7 +2,7 @@ import { units } from '../../src/lib/settings'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { formatDistance, gameHint, hasSum, judgeGuess } from '../../src/lib/geo'
-import { challengeWindows, clampMinutes, formatHours, describeLimit, formatClock, formLimit, GUIDE_LIMITS, MAX_MINUTES, QUICK_MINUTES, roundsTotal, speedMultiplier, useUsualTimeLimit } from '../../src/lib/movement'
+import { challengeWindows, clampMinutes, formatHours, describeLimit, formatClock, formLimit, MAX_MINUTES, QUICK_MINUTES, roundsTotal, speedMultiplier, useUsualTimeLimit } from '../../src/lib/movement'
 import { formatCountdown } from '../../src/lib/time'
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 import { serveOutlines } from '../support/outlines'
@@ -111,9 +111,6 @@ test('a time limit in words', () => {
   expect(describeLimit(60)).toBe('1 minute')
   expect(describeLimit(5400)).toBe('90 minutes')
 })
-
-test('the scoring guide compares the usual limits', () =>
-  expect(GUIDE_LIMITS).toEqual([60, 120, 180, 300]))
 
 test('speed in long rounds still drops evenly to 70% at the buzzer', () => {
   expect(speedMultiplier(10 + 300, 3600, 7)).toBe(0.98) // 5 minutes into an hour

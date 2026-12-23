@@ -127,6 +127,14 @@ describe('playing it', () => {
     await vi.waitFor(() => expect(mine()).toMatchObject({ total: 25000, finishedAt: expect.any(Number) }))
     expect(findRandomPanorama).not.toHaveBeenCalled()
   })
+  test('a new day\'s searches share their countries, so none comes up twice, and only the places are saved', async () => {
+    store({})
+    expect(await game.startDaily()).toBe(true)
+    const lists = findRandomPanorama.mock.calls.slice(0, 5).map(([, , { taken }]) => taken)
+    expect(lists).toHaveLength(5)
+    expect(new Set(lists).size).toBe(1)
+    expect(game.currentRound.location).toEqual({ panoId: 'new', lat: 9, lng: 9 })
+  })
   describe('with your own time and scoring', () => {
     const FAST = { timeLimit: 120, speed: true }
     const mineIs = (daily, more = {}) => store({ ...places, players: { me: { daily } }, ...more })

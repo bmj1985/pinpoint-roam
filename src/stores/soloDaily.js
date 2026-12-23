@@ -48,7 +48,8 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
 
   async function findPlaces(day) {
     const { rounds, region, movement } = DAILY_SETTINGS
-    const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement)))
+    const taken = new Set() // no country twice
+    const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement, { taken })))
     const locations = found.map(({ panoId, lat, lng }) => ({ panoId, lat, lng }))
     await database.set(at(`soloDaily/${dailyCode(day)}`), { createdBy: currentUser.value.uid, opensAt: dayStarts(day), locations, ready: true })
     return locations

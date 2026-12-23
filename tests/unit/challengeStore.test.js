@@ -76,7 +76,7 @@ describe('finding places ahead for a new challenge', () => {
     ch.prepare(wanted)
     await ch.create({ ...wanted, region: 'europe' })
     expect(saved()).toEqual(['P4', 'P5', 'P6'])
-    expect(findRandomPanorama).toHaveBeenLastCalledWith('europe', 'move')
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('europe', 'move', expect.anything())
   })
   test('each place is used in one challenge only', async () => {
     ch.prepare(wanted)
@@ -91,6 +91,17 @@ describe('finding places ahead for a new challenge', () => {
     expect(ch.error).toBe('')
     expect(saved()).toHaveLength(3)
     expect(new Set(saved()).size).toBe(3)
+  })
+  test('all the searches for a challenge share its countries, those made ahead too, and the next starts afresh', async () => {
+    const lists = () => findRandomPanorama.mock.calls.map(([, , { taken }]) => taken)
+    findRandomPanorama.mockRejectedValueOnce(new Error('offline'))
+    ch.prepare(wanted)
+    await ch.create({ ...wanted, rounds: 5 })
+    const first = lists()
+    expect(first.length).toBeGreaterThan(5)
+    expect(new Set(first).size).toBe(1)
+    await ch.create(wanted)
+    expect(lists().at(-1)).not.toBe(first[0])
   })
   test('famous places come from the list, with no search', async () => {
     ch.prepare({ ...wanted, region: 'famous' })

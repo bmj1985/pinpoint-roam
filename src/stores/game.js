@@ -4,7 +4,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, speedCounts, startDelay } from '../lib/movement'
-import { count, countGame, countRound } from '../lib/usage'
+import { count, countGame, countPick, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
@@ -95,9 +95,13 @@ export const useGameStore = defineStore('game', () => {
     return true
   }
 
+  /** The countries of the game being played, which its next rounds leave out (see findRandomPanorama). */
+  const countriesPlayed = () =>
+    new Set(['playing', 'result'].includes(phase.value) ? rounds.value.map((r) => r.location.country).filter(Boolean) : [])
+
   /** Looks for a place. A famous place is never one this game has already been to. */
   function search({ region, movement }) {
-    if (region !== FAMOUS) return findRandomPanorama(region, movement)
+    if (region !== FAMOUS) return findRandomPanorama(region, movement, { taken: countriesPlayed() })
     const avoid = rounds.value.map((r) => r.location.place).filter(Boolean)
     return findRandomPanorama(region, movement, { avoid })
   }
@@ -113,10 +117,13 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** The place found ahead for these settings, or a new search for one. Each place is used once. */
-  function nextPlace(wanted) {
+  async function nextPlace(wanted) {
     const found = ahead?.kind === kindOf(wanted) ? ahead.promise : null
     ahead = null
-    return found ? found.catch(() => search(wanted)) : search(wanted)
+    const place = await found?.catch(() => null)
+    // One found on the start screen may be in a country that a game carried on since has been to.
+    const again = wanted.region === 'world' && countriesPlayed().has(place?.country)
+    return place && !again ? place : search(wanted)
   }
 
   // Counts up with every search, and when the player leaves, so a search that ends after that is dropped.
@@ -279,6 +286,7 @@ export const useGameStore = defineStore('game', () => {
       })
     }
     countRound(settings.value, round.score)
+    if (!daily.value) countPick(settings.value, round.location) // the daily's places are saved
     recordRound(rounds.value.length, totalScore.value)
     if (!isLastRound.value && !daily.value) lookAhead(settings.value) // already under way, unless it failed
   }

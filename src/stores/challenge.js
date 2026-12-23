@@ -263,37 +263,39 @@ export const useChallengeStore = defineStore('challenge', () => {
         creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
         settings,
-      }, { found: takePrepared(settings) })
+      }, takePrepared(settings))
     })
   }
 
   /**
    * Places found ahead of time for a new challenge, while its settings are
-   * still being chosen: { kind, places }, with a promise for each place.
+   * still being chosen: { kind, places, taken }, with a promise for each
+   * place, and the countries they're in, so none comes up twice.
    * Finding them takes a few seconds, and the lookups are free.
    */
-  let ahead = { kind: '', places: [] }
+  const nothingAhead = (kind = '') => ({ kind, places: [], taken: new Set() })
+  let ahead = nothingAhead()
   const kindOf = (region, movement) => `${region}:${movement}`
 
   /** Starts finding places for a new challenge with these settings, unless enough are found or on their way. */
   function prepare({ rounds, region, movement }) {
     if (region === FAMOUS) return
     const kind = kindOf(region, movement)
-    if (ahead.kind !== kind) ahead = { kind, places: [] }
-    const { places } = ahead
+    if (ahead.kind !== kind) ahead = nothingAhead(kind)
+    const { places, taken } = ahead
     while (places.length < rounds) {
-      const place = findRandomPanorama(region, movement)
+      const place = findRandomPanorama(region, movement, { taken })
       places.push(place)
       // One that fails is forgotten: the search is made again when the place is needed.
       place.catch(() => places.includes(place) && places.splice(places.indexOf(place), 1))
     }
   }
 
-  /** Finds `rounds` places at once, starting with any `found` ahead of time, calling `onEach` as each is found. */
-  const findPlaces = async (rounds, region, movement, { found = [], onEach = () => {} } = {}) => {
+  /** Finds `rounds` places at once, starting with any `found` ahead of time (in the countries `taken`), calling `onEach` as each is found. */
+  const findPlaces = async (rounds, region, movement, { found = [], taken = new Set(), onEach = () => {} } = {}) => {
     // Famous places come from a list: no search, and no landmark twice.
     if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds)
-    const search = () => findRandomPanorama(region, movement)
+    const search = () => findRandomPanorama(region, movement, { taken })
     return Promise.all(
       Array.from({ length: rounds }, async (_, i) => {
         const { panoId, lat, lng } = await (found[i]?.catch(search) ?? search())
@@ -303,21 +305,25 @@ export const useChallengeStore = defineStore('challenge', () => {
     )
   }
 
-  /** The places found ahead for these settings. Each is used once. */
+  /** The places found ahead for these settings, as { found, taken }. Each is used once, and any left over are dropped. */
   function takePrepared({ rounds, region, movement }) {
-    return ahead.kind === kindOf(region, movement) ? ahead.places.splice(0, rounds) : []
+    if (ahead.kind !== kindOf(region, movement)) return {}
+    const { places, taken } = ahead
+    ahead = nothingAhead()
+    return { found: places.slice(0, rounds), taken }
   }
 
   /**
    * Finds the places for a new challenge and saves it under a free code, or
    * under `codes` given (the daily's), and opens it. False if every code was taken.
    */
-  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations, found = [] } = {}) {
+  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations, found, taken } = {}) {
     const { rounds, region, movement } = fields.settings
     let done = 0
     if (!locations) busy.value = `Finding locations… 0 / ${rounds}`
     const picked = locations ?? await findPlaces(rounds, region, movement, {
       found,
+      taken,
       onEach: () => (busy.value = `Finding locations… ${++done} / ${rounds}`),
     })
     busy.value = 'Saving the challenge…'

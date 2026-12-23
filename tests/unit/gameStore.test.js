@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useGameStore } from '../../src/stores/game'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
-import { count, countGame, countRound } from '../../src/lib/usage'
+import { count, countGame, countPick, countRound } from '../../src/lib/usage'
 import { pausedGames } from '../../src/lib/savedGames'
 import { serveOutlines } from '../support/outlines'
 
@@ -42,6 +42,7 @@ test('a whole game, start to finish', async () => {
   expect(findRandomPanorama).toHaveBeenCalledTimes(4) // one a round, and one ready for "Play again"
   expect(countGame).toHaveBeenCalledTimes(1)
   expect(countRound).toHaveBeenCalledTimes(3)
+  expect(countPick).toHaveBeenCalledTimes(3)
   expect(recordRound.mock.calls).toEqual([[1, 5000], [2, 10000], [3, 15000]])
   expect(count).toHaveBeenCalledWith({ finished: 1 })
   expect(recordFinish).toHaveBeenCalledTimes(1)
@@ -139,7 +140,7 @@ describe('places are looked for ahead of time, so nobody waits', () => {
   test('on the start screen, for the settings showing: Start then begins at once', async () => {
     game.prepare({ region: 'usa', movement: 'move' })
     game.prepare({ region: 'usa', movement: 'move' }) // nothing new to look for
-    expect(findRandomPanorama.mock.calls).toEqual([['usa', 'move']])
+    expect(findRandomPanorama.mock.calls).toEqual([['usa', 'move', expect.anything()]])
     slow()
     await game.startGame({ region: 'usa', movement: 'move', rounds: 3 })
     expect(game).toMatchObject({ phase: 'playing', loading: false })
@@ -183,6 +184,38 @@ describe('places are looked for ahead of time, so nobody waits', () => {
     await game.submitGuess(COLUMBUS)
     await game.nextRound()
     expect(game.rounds.map((r) => r.location.panoId)).toEqual(['P1', 'P2', 'P3'])
+  })
+  describe('no country twice in one game', () => {
+    const inCountry = (country) => async () => ({ ...COLUMBUS, country })
+    const taken = () => [...findRandomPanorama.mock.calls.at(-1)[2].taken]
+
+    test('each search leaves out the countries played so far', async () => {
+      findRandomPanorama.mockImplementationOnce(inCountry('Peru')).mockImplementation(inCountry('Japan'))
+      await game.startGame({ rounds: 3 })
+      expect(taken()).toEqual(['Peru'])
+      await game.submitGuess(COLUMBUS)
+      await game.nextRound()
+      expect(taken()).toEqual(['Peru', 'Japan'])
+    })
+    test('"Play again" starts afresh', async () => {
+      findRandomPanorama.mockImplementation(inCountry('Peru'))
+      await game.startGame({ rounds: 1 })
+      await game.submitGuess(COLUMBUS)
+      await game.nextRound()
+      expect(taken()).toEqual([])
+    })
+    test('a place found on the start screen is not used in a game that has been to its country', async () => {
+      findRandomPanorama.mockImplementation(inCountry('Peru'))
+      await game.startGame({ rounds: 3 })
+      const code = game.code
+      const later = open()
+      later.prepare({ region: 'world', movement: 'move' })
+      findRandomPanorama.mockImplementation(inCountry('Japan'))
+      later.resumeGame(code)
+      await later.submitGuess(COLUMBUS)
+      await later.nextRound()
+      expect(later.rounds.map((r) => r.location.country)).toEqual(['Peru', 'Japan'])
+    })
   })
   test('a search ahead that fails is made again when the place is needed', async () => {
     findRandomPanorama.mockRejectedValueOnce(new Error('No luck'))

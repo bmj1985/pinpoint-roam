@@ -154,20 +154,33 @@ export async function createSearch(regionKey, movement) {
  * inside that country. Normal rounds use only Google's own imagery; No move
  * rounds also take people's 360° photos, so they reach more countries. Move
  * around rounds keep off short, cut-off sections: see findStretch.
- * Resolves with { panoId, lat, lng, description }.
+ * Resolves with { panoId, lat, lng, description, country }, `country` being
+ * the place picked (missing if the outlines can't be loaded).
+ *
+ * `taken` is a Set of the countries a game already has. In the World, one in
+ * it is never picked, and the one found is added. Searches that run at the
+ * same time can share it: each holds its country while it looks there.
  *
  * Famous places come from a list instead, with no search: never one in
  * `avoid` (ids of places this game has been to). Those resolve with
  * { panoId, lat, lng, heading, pitch, place }, facing the landmark.
  */
-export async function findRandomPanorama(regionKey = 'world', movement, { avoid } = {}) {
+export async function findRandomPanorama(regionKey = 'world', movement, { avoid, taken = new Set() } = {}) {
   if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid })
   const { area, tryIn } = await createSearch(regionKey, movement)
-  let place = null
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    if (area && attempt % TRIES_PER_PLACE === 0) place = pickPlace(area)
-    const pano = await tryIn(place)
-    if (pano) return pano
+  const distinct = area?.config.distinct
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += TRIES_PER_PLACE) {
+    const place = area ? pickPlace(area, distinct && taken) : null
+    // Only a country this search added is given back if nothing turns up there.
+    const held = distinct && !taken.has(place.name)
+    if (held) taken.add(place.name)
+    let pano = null
+    try {
+      for (let i = 0; i < TRIES_PER_PLACE && !pano; i++) pano = await tryIn(place)
+    } finally {
+      if (held && !pano) taken.delete(place.name)
+    }
+    if (pano) return { ...pano, ...(place && { country: place.name }) }
   }
   throw new Error('Could not find a Street View location. Please try again.')
 }

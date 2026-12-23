@@ -12,6 +12,7 @@ import BarList from './BarList.vue'
 import ColumnChart from './ColumnChart.vue'
 import FeedbackList from './FeedbackList.vue'
 import LimitMeter from './LimitMeter.vue'
+import LocationStats from './LocationStats.vue'
 
 /**
  * Usage stats, at /admin. Anyone can open the page, but the database only
@@ -336,6 +337,10 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <BarList v-for="s in stats.settings" :key="s.title" :title="s.title" :rows="s.rows" :color="SINGLE" />
       </div>
+    </section>
+
+    <section :class="card">
+      <LocationStats :data="data" :span="span" :now="updated" />
     </section>
 
     <section :class="card">

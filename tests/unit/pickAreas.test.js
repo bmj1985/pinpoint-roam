@@ -38,6 +38,18 @@ test.each([[0, 'a'], [0.24, 'a'], [0.25, 'b'], [0.74, 'b'], [0.75, 'c'], [0.999,
     expect(pickPlace({ places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }).name).toBe(name)
   })
 
+describe('picking around the places already taken', () => {
+  const area = { places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }
+  test.each([[0, 'a'], [0.49, 'a'], [0.5, 'c'], [0.999, 'c']])('the rest keep their own odds: without b, %d gives %s', (roll, name) => {
+    random(roll)
+    expect(pickPlace(area, new Set(['b'])).name).toBe(name)
+  })
+  test('with every place taken, any will do', () => {
+    random(0.3)
+    expect(pickPlace(area, new Set(['a', 'b', 'c'])).name).toBe('b')
+  })
+})
+
 test('a random point is inside the place, and skips holes', () => {
   const ring = makePlace('ring', [[...box(0, 0, 10, 10), ...box(4, 4, 6, 6)]])
   random(0, 0.5, 0.5, 0.1, 0.1) // the part, then a point in the hole, then one outside it

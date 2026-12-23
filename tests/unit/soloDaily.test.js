@@ -6,6 +6,7 @@ import { dailyCode, dayIn, dayStarts, nextDay, TRACK_IDS, TRACKS, trackOfGame } 
 import { useGameStore } from '../../src/stores/game'
 import { authReady, currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
+import { countPick, countRound } from '../../src/lib/usage'
 
 vi.mock('firebase/database', () => import('../support/database.js'))
 vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
@@ -157,6 +158,8 @@ describe('playing it', () => {
     expect(game.phase).toBe('summary')
     await vi.waitFor(() => expect(mine()).toMatchObject({ total: 25000, finishedAt: expect.any(Number) }))
     expect(findRandomPanorama).not.toHaveBeenCalled()
+    expect(countRound).toHaveBeenCalled()
+    expect(countPick).not.toHaveBeenCalled() // the admin page goes by the saved places
   })
   test.each([['hare', 'DAILY-HARE'], ['tortoise', 'DAILY-TORTOISE']])('%s has its own settings, places, result and address', async (track, address) => {
     const { rounds, timeLimit, speed } = TRACKS[track].settings
@@ -193,6 +196,15 @@ describe('playing it', () => {
     open()
     await game.startDaily('daily')
     expect(game.settings).toMatchObject({ timeLimit: 300, speed: false, scoring: 7 })
+  })
+  test('a new day\'s searches share their countries, so none comes up twice, and only the places are saved', async () => {
+    store({})
+    expect(await game.startDaily('daily')).toBe(true)
+    // Tomorrow's places for each track are looked for at the same time, with countries of their own.
+    const searches = Map.groupBy(findRandomPanorama.mock.calls, ([, , { taken }]) => taken)
+    for (const calls of searches.values()) expect([3, 5]).toContain(calls.length)
+    expect(findRandomPanorama.mock.calls.length).toBeGreaterThanOrEqual(5)
+    expect(game.currentRound.location).toEqual({ panoId: 'new', lat: 9, lng: 9 })
   })
   test('opening it again the same day shows the result, with no second go', async () => {
     store({ ...places, soloResults: { me: played(today, 10000) } })

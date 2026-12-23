@@ -157,6 +157,35 @@ test.describe('the owner', () => {
       await expect(chart(page).getByRole('img').last()).toHaveAttribute('aria-label', /: 1 players$/)
     })
   })
+  test.describe('where rounds take place', () => {
+    const OHIO = { panoId: 'O', lat: 40, lng: -83 }
+    const game = (closesAt, results) => ({ name: 'Trip', createdAt: Date.now() - 1000, closesAt, locations: [OHIO, { panoId: 'M', lat: 40.4, lng: -3.7 }], settings: { rounds: 2, region: 'world', movement: 'move', timeLimit: 0 }, results })
+    const one = (score) => ({ name: 'Ana Lee', startedAt: Date.now() - 1000, total: score, rounds: [{ score }] })
+    test.use({ data: {
+      stats: { daily: { [day(0)]: { 'pick-world-none-Peru': 4 }, [day(20)]: { 'pick-asia-move-Japan': 1 } } },
+      challenges: {
+        CSD22: game(Date.now() - 500, { ana: one(3000), bo: one(2000) }),
+        PN222: game(Date.now() + 3_600_000, { ana: { ...one(100), rounds: [{ score: 100 }, { score: 100 }] } }),
+      },
+      soloResults: { ana: { SD222: { day: day(3), startedAt: Date.now(), total: 4000, rounds: [{ score: 4000 }] } } },
+      soloDaily: { SD222: { opensAt: Date.now() - 72 * 3_600_000, locations: [OHIO] } },
+    } })
+    test('adds up the countries, without open games, and follows the span', async ({ page }) => {
+      await page.goto('/admin')
+      const places = section(page, 'Where rounds take place')
+      const row = (name) => places.getByRole('table', { name: 'By country' }).getByRole('row', { name })
+      await expect(row('Peru')).toHaveText(/Peru\s*4\s*4\s*–/)
+      await expect(row('Japan')).toBeVisible()
+      await expect(row('United States of America')).toHaveText(/America\s*4\s*6\s*3,500/) // with three plays at 4,000 that every test starts with
+      await expect(places).not.toContainText('Spain')
+      await expect(places.getByRole('row', { name: /^No move/ })).toContainText('1 of ')
+      await page.locator('header').getByRole('button', { name: '7 days' }).click()
+      await expect(row('Peru')).toBeVisible()
+      await expect(row('Japan')).toHaveCount(0)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expectFits(page)
+    })
+  })
   test('can use it on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/admin')

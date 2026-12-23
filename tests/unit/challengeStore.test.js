@@ -118,6 +118,16 @@ describe('playing a challenge', () => {
     expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
     expect(mine().roundStartedAt).toBeUndefined()
   })
+  test('the clock of a round under a minute starts after a countdown', async () => {
+    store({ settings: { ...settings, timeLimit: 10 } })
+    await ch.open('GAME2')
+    const wait = () => mine().roundStartedAt - ch.serverNow()
+    await ch.start()
+    expect(wait()).toBeGreaterThan(2000)
+    await ch.submitGuess(null)
+    await ch.nextRound()
+    expect(wait()).toBeGreaterThan(2000)
+  })
   test('each round saves its start, its guess and any time away, apart from the results others can read', async () => {
     const checks = () => database().checks?.GAME2.me
     await ch.open('GAME2')
@@ -278,7 +288,7 @@ describe('creating', () => {
     expect(ch.view).toBe('created')
     expect(location.pathname).toBe(`/c/${ch.code}`)
     expect(created()).toMatchObject({
-      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 7 }, locations: [PLACE, PLACE, PLACE],
+      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 9 }, locations: [PLACE, PLACE, PLACE],
     })
     expect(created().locations[0]).not.toHaveProperty('description') // it would give the place away
     expect(created().closesAt).toBeCloseTo(Date.now() + 48 * HOUR, -4)

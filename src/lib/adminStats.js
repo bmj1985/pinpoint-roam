@@ -181,7 +181,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
         plays.filter((p) => String(p.settings[setting]) === String(value)).length,
     }))
 
-  /** Every time limit any game used, shortest first: any whole minute can be chosen. */
+  /** Every time limit any game used, shortest first: players can type their own. */
   const usedLimits = () => [...new Set([
     ...counts.flatMap((d) => Object.keys(d).filter((k) => /^limit-\d+$/.test(k)).map((k) => Number(k.slice(6)))),
     ...plays.map((p) => Number(p.settings.timeLimit) || 0),

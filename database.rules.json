@@ -27,7 +27,7 @@
           "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa|famous)$/)" },
           "movement": { ".validate": "newData.isString() && newData.val().matches(/^(move|none)$/)" },
           "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
-          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },
+          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && (newData.val() % 60 === 0 || (newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() < 60))" },
           "speed": { ".validate": "newData.isBoolean() && (newData.val() === false || newData.parent().child('timeLimit').val() > 0)" },
           "played": {
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= newData.parent().child('rounds').val()"
@@ -267,7 +267,7 @@
           "region": { ".validate": "newData.isString() && newData.val().matches(/^(world|usa|europe|asia|africa|famous)$/)" },
           "movement": { ".validate": "newData.isString() && newData.val().matches(/^(move|none)$/)" },
           "rounds": { ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 10" },
-          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && newData.val() % 60 === 0" },
+          "timeLimit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800 && (newData.val() % 60 === 0 || (newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() < 60))" },
           "speed": { ".validate": "newData.isBoolean()" },
           "scoring": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100" },
           "$other": { ".validate": false }

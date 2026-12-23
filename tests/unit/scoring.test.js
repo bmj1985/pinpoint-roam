@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
-import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
+import { roundClock, speedCounts, speedMultiplier, startDelay } from '../../src/lib/movement'
 
 // These pin down the scoring as it is. A change to a rule needs a new scoring
 // version, so that challenges already under way keep theirs.
@@ -29,7 +29,12 @@ describe('speed', () => {
   test.each([
     [60, 0, 1], [60, 10, 1], [60, 40, 0.85], [60, 70, 0.7], [60, 500, 0.7],
     [120, 70, 0.85], [180, 70, 0.9], [300, 160, 0.85], [300, 310, 0.7],
-  ])('from scoring 7, with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit, 7)).toBe(share))
+  ])('in scoring 7, with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => expect(speedMultiplier(at, limit, 7)).toBe(share))
+  test.each([[60, 10, 1], [60, 40, 0.75], [60, 70, 0.5], [300, 310, 0.5], [3600, 1810, 0.75], [10, 5, 0.75], [10, 10, 0.5]])(
+    'from scoring 9, with a %d s limit, a guess at %d s keeps × %d', (limit, at, share) => {
+      for (const scoring of [9, 10]) expect(speedMultiplier(at, limit, scoring)).toBe(share)
+    })
+  test('games made with scoring 8 keep 70% at the buzzer', () => expect(speedMultiplier(70, 60, 8)).toBe(0.7))
   test('the first challenges, with no scoring version, keep the old curve', () => expect(speedMultiplier(70, 60)).toBe(0.5))
 
   test('only counts when chosen, and needs a time limit', () => {
@@ -64,6 +69,9 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   test('longer than an hour, or no limit, counts as an hour', () => {
     for (const minutes of [61, 180, 0]) expect(distanceScale(game(at(minutes)))).toBe(distanceScale(game(at(60))))
   })
+  test('under a minute counts as a minute', () => {
+    for (const seconds of [10, 20, 30, 59]) expect(distanceScale(game({ scoring: 8, timeLimit: seconds }))).toBe(distanceScale(game(at(1))))
+  })
   test('speed is taken off afterwards, as before', () =>
     expect(scoreGuess(500 * MILE, game(at(1, { speed: true })), 40)).toEqual({ score: 3550, distanceScore: 4177, seconds: 40, multiplier: 0.85 }))
   test('older games keep their points, whatever their time limit', () => {
@@ -71,14 +79,21 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   })
   test('for now only single player and Your daily use it, and only over the whole world', () => {
     for (const region of ['world', 'famous']) {
-      expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, region))).toEqual([8, 8, 7, 8, 7, 8])
+      expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region }))).toEqual([8, 8, 7, 8, 7, 8])
     }
-    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', region)).toBe(7)
+    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', { region })).toBe(7)
+  })
+  test('games where speed counts get the version where it weighs more, forgiving misses just the same', () => {
+    const speedy = (kind, region) => newScoring(kind, { region, movement: 'move', timeLimit: 60, speed: true })
+    expect(['single', 'solo', 'challenge', 'hare'].map((kind) => speedy(kind, 'world'))).toEqual([10, 10, 9, 10])
+    expect(speedy('single', 'usa')).toBe(9)
+    expect(distanceScale(game({ scoring: 10, timeLimit: 60 }))).toBe(distanceScale(game({ scoring: 8, timeLimit: 60 })))
+    expect(distanceScale(game({ scoring: 9, timeLimit: 60 }))).toBe(2000)
   })
   test('the test site has it for every kind of game', () => {
     vi.stubEnv('MODE', 'test-site')
-    expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, 'world'))).toEqual(Array(6).fill(8))
-    expect(newScoring('challenge', 'usa')).toBe(7)
+    expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region: 'world' }))).toEqual(Array(6).fill(8))
+    expect(newScoring('challenge', { region: 'usa' })).toBe(7)
     vi.unstubAllEnvs()
   })
 })
@@ -160,6 +175,16 @@ describe('the round clock', () => {
     expect(clock({ timeLimit: 300 }, 0)).toMatchObject({ text: '5:00', freeLook: false, over: false })
     expect(clock({ timeLimit: 300 }, 290)).toMatchObject({ text: '0:10', urgent: true })
     expect(clock({ timeLimit: 300 }, 300)).toMatchObject({ text: '0:00', over: true })
+  })
+  test('a round under a minute counts down to its start, then has no free look and a later warning', () => {
+    const short = { timeLimit: 10, speed: true }
+    expect(startDelay(short)).toBe(3000)
+    expect(clock(short, -2.5)).toMatchObject({ countdown: 3, freeLook: false, text: '0:10', over: false })
+    expect(clock(short, 0)).toMatchObject({ countdown: 0, freeLook: false, text: '0:10', urgent: false })
+    expect(clock(short, 7)).toMatchObject({ text: '0:03', urgent: true })
+    expect(clock(short, 10)).toMatchObject({ text: '0:00', over: true })
+    expect([0, 5, 10].map((at) => speedMultiplier(at, 10, 10))).toEqual([1, 0.75, 0.5])
+    for (const timeLimit of [0, 60, 300]) expect(startDelay({ timeLimit })).toBe(0)
   })
   test('5 minutes, Speed counts: 10 free seconds first', () => {
     const fast = { timeLimit: 300, speed: true }

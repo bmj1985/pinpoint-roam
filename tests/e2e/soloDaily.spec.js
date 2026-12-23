@@ -48,7 +48,7 @@ test('Hare and Tortoise are played by their own rules, each once', async ({ page
   await button(page, 'Play: Hare').click()
   await expect(page.getByText('Round 1 / 5')).toBeVisible()
   expect(path(page)).toBe('/play/DAILY-HARE/1')
-  await expect.poll(() => mine(page, 'hare')).toMatchObject({ timeLimit: 60, speed: true, scoring: 8 })
+  await expect.poll(() => mine(page, 'hare')).toMatchObject({ timeLimit: 60, speed: true, scoring: 10 })
   page.once('dialog', (d) => d.accept())
   await page.getByTitle('Exit game').click()
   await expect(button(page, 'Carry on: Hare')).toBeVisible()

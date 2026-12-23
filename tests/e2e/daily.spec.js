@@ -160,7 +160,7 @@ test.describe('the three tracks', () => {
     await expect(page.getByRole('heading', { name: dailyName(today, track) })).toBeVisible()
     await expect(start(page)).toBeVisible()
     const { data } = await database(page)
-    expect(data.challenges[dailyCode(today, track)]).toMatchObject({ daily: today, name: dailyName(today, track), closesAt: boardCloses(today), settings: { ...settings, scoring: 8 } })
+    expect(data.challenges[dailyCode(today, track)]).toMatchObject({ daily: today, name: dailyName(today, track), closesAt: boardCloses(today), settings: { ...settings, scoring: settings.speed ? 10 : 8 } })
     expect(data.challenges[dailyCode(today, track)].locations).toHaveLength(settings.rounds)
     expect(data.challenges[dailyCode(today)]).toBeUndefined()
   })

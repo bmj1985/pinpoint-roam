@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE, speedCounts } from '../lib/movement'
+import { MOVE, speedCounts, startDelay } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
@@ -28,7 +28,7 @@ export const useGameStore = defineStore('game', () => {
   let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', 'world') })
+  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', { region: 'world' }) })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -54,10 +54,11 @@ export const useGameStore = defineStore('game', () => {
     const { region, rounds, movement, timeLimit } = settings.value
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
-    // Speed weighs less from scoring 7 (70% at the buzzer, not half), so those games start a new best.
-    // From scoring 8 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
+    // What speed takes off by the buzzer has changed twice (30% in scoring 7 and 8, half from 9), and each change starts a new best.
+    // In scoring 8 and 10 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
     const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
-    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed7' : ''}${timed}`
+    const speed = speedCounts(settings.value) ? (settings.value.scoring >= 9 ? ':speed9' : ':speed7') : ''
+    return `${region}:${rounds}:${movement}:${rules}${speed}${timed}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
@@ -139,7 +140,7 @@ export const useGameStore = defineStore('game', () => {
 
   /** Starts a round at a place. */
   function beginRound(location) {
-    rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
+    rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() + startDelay(settings.value) })
     if (location.place) loadFamousPlaces().then((famous) => famous.rememberSeen([location.place])).catch(() => {})
     currentIndex.value = rounds.value.length - 1
     phase.value = 'playing'
@@ -151,7 +152,7 @@ export const useGameStore = defineStore('game', () => {
   async function startGame(options = {}) {
     if (daily.value) leaveDaily()
     const wanted = { ...settings.value, ...options }
-    wanted.scoring = newScoring('single', wanted.region)
+    wanted.scoring = newScoring('single', wanted)
     const location = await locate(wanted)
     if (!location) return
     settings.value = wanted

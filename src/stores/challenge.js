@@ -6,7 +6,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE } from '../lib/movement'
+import { MOVE, startDelay } from '../lib/movement'
 import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, deviceOf, zoneKey } from '../lib/usage'
@@ -255,7 +255,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       const user = await signIn()
       watchServerTime()
-      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring('challenge', region) }
+      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring('challenge', { region, movement, timeLimit, speed }) }
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         ...(listed && { listed: true }), // anyone signed in can find it, not just by its link; its creator can change this (setListed)
@@ -360,7 +360,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
           name: dailyName(day, track), daily: day, createdBy: user.uid,
-          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(track, settings.region) },
+          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(track, settings) },
         }
         if (!ahead) busy.value = 'Finding locations…'
         if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
@@ -399,6 +399,9 @@ export const useChallengeStore = defineStore('challenge', () => {
     justCreated.value = false
   }
 
+  /** When the clock of a round opened now starts. */
+  const startsAt = () => Math.round(serverNow()) + startDelay(settings.value)
+
   /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
   function start() {
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
@@ -406,7 +409,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const user = await signIn()
       const who = { name: user.displayName ?? 'Player', photoURL: googlePhoto(user.photoURL) || null }
       if (myResult.value) {
-        await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { ...who, roundStartedAt: startsAt() })
         saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
         return
       }
@@ -415,7 +418,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         startedAt: serverTimestamp(),
         total: 0,
         device: deviceOf(), // where the game started, for the admin page
-        roundStartedAt: Math.round(serverNow()),
+        roundStartedAt: startsAt(),
       })
       saveCheck(0, { startedAt: serverTimestamp() })
       listChallenge(uid.value, code.value, closesAt.value)
@@ -455,7 +458,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
       else {
         const index = roundIndex.value
-        await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { roundStartedAt: startsAt() })
         saveCheck(index, { startedAt: serverTimestamp() })
       }
     } catch (e) {

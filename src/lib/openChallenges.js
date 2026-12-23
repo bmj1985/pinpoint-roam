@@ -1,4 +1,4 @@
-import { MOVE, MOVEMENTS, speedCounts } from './movement'
+import { MOVE, MOVEMENTS, shortLimit, speedCounts } from './movement'
 import { REGIONS } from './regions'
 import { creatorLine } from './creator'
 import { hasFinished } from './roundRankings'
@@ -28,7 +28,7 @@ export function describeSettings(saved) {
     REGIONS[settings.region]?.label ?? settings.region,
     MOVEMENTS[settings.movement],
     `${settings.rounds} ${settings.rounds === 1 ? 'round' : 'rounds'}`,
-    settings.timeLimit ? `${settings.timeLimit / 60} min per round` : 'no time limit',
+    settings.timeLimit ? `${shortLimit(settings.timeLimit)} per round` : 'no time limit',
     speedCounts(settings) && 'speed counts',
   ].filter(Boolean).join(' · ')
 }

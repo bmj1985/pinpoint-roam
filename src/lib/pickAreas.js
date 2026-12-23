@@ -448,3 +448,20 @@ export function onLandOf(area, place, position) {
     within(area, place, { lat: position.lat + y * dLat, lng: position.lng + x * dLng }),
   )
 }
+
+let everywhere
+
+/**
+ * The country a place is in, by its name in the outlines, or null out at sea.
+ * Near a land border it goes by the exact borders, like the picking does.
+ */
+export async function countryAt(position) {
+  const outs = await loadOutlines('countries')
+  everywhere ??= { config: { file: 'countries' }, places: outs, others: outs }
+  const near = (km) => outs.filter((o) => probesAround(position, km).some((p) => contains(o, p)))
+  const around = near(BORDER_ZONE_KM)
+  if (around.length < 2) return around[0]?.name ?? null
+  await prepareBorders(everywhere, around[0], position)
+  const country = around.find((o) => within(everywhere, o, position)) ?? around.find((o) => contains(o, position))
+  return (country ?? near(COAST_KM)[0] ?? around[0]).name
+}

@@ -4,7 +4,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, speedCounts, startDelay } from '../lib/movement'
-import { count, countGame, countRound } from '../lib/usage'
+import { count, countGame, countPick, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
@@ -286,6 +286,7 @@ export const useGameStore = defineStore('game', () => {
       })
     }
     countRound(settings.value, round.score)
+    if (!daily.value) countPick(settings.value, round.location) // the daily's places are saved
     recordRound(rounds.value.length, totalScore.value)
     if (!isLastRound.value && !daily.value) lookAhead(settings.value) // already under way, unless it failed
   }

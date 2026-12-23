@@ -3,7 +3,7 @@ import { PHONE_QUERY } from './screens'
 
 /**
  * Anonymous daily totals for the admin page: plain counters such as "games
- * started today". Nothing about who played, or where, is ever sent. Counting
+ * started today". Nothing about who played, or where they were, is ever sent. Counting
  * never gets in the way of playing: if it fails, the game carries on.
  */
 
@@ -76,3 +76,15 @@ export const countGame = (settings) => {
 /** Counts a finished single player round and its points. */
 export const countRound = (settings, score) =>
   count({ [`rounds-${playStyle(settings)}`]: 1, [`points-${playStyle(settings)}`]: score })
+
+/** The counter for a country single player went to, e.g. "pick-world-move-CotedIvoire": database keys can't contain ".", so only letters are kept. */
+export const pickKey = ({ region, movement }, country) =>
+  `pick-${region}-${movement}-${country.normalize('NFD').replace(/[^A-Za-z]/g, '')}`
+
+/** Counts the country of a single player round, as those games' places aren't saved. */
+export async function countPick(settings, location) {
+  if (!isLiveSite()) return
+  const country = await import('./pickAreas').then(({ countryAt }) => countryAt(location)).catch(() => null)
+  // On its own, so that a counter the database doesn't take yet can't lose others.
+  if (country) count({ [pickKey(settings, country)]: 1 })
+}

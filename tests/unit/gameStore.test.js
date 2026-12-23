@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useGameStore } from '../../src/stores/game'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
-import { count, countGame, countRound } from '../../src/lib/usage'
+import { count, countGame, countPick, countRound } from '../../src/lib/usage'
 import { pausedGames } from '../../src/lib/savedGames'
 import { serveOutlines } from '../support/outlines'
 
@@ -42,6 +42,7 @@ test('a whole game, start to finish', async () => {
   expect(findRandomPanorama).toHaveBeenCalledTimes(4) // one a round, and one ready for "Play again"
   expect(countGame).toHaveBeenCalledTimes(1)
   expect(countRound).toHaveBeenCalledTimes(3)
+  expect(countPick).toHaveBeenCalledTimes(3)
   expect(recordRound.mock.calls).toEqual([[1, 5000], [2, 10000], [3, 15000]])
   expect(count).toHaveBeenCalledWith({ finished: 1 })
   expect(recordFinish).toHaveBeenCalledTimes(1)

@@ -6,6 +6,7 @@ import { dailyCode, dayIn, dayStarts, nextDay, TRACK_IDS, TRACKS, trackOfGame } 
 import { useGameStore } from '../../src/stores/game'
 import { authReady, currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
+import { countPick, countRound } from '../../src/lib/usage'
 
 vi.mock('firebase/database', () => import('../support/database.js'))
 vi.mock('../../src/lib/firebase', () => import('../support/firebase.js'))
@@ -157,6 +158,8 @@ describe('playing it', () => {
     expect(game.phase).toBe('summary')
     await vi.waitFor(() => expect(mine()).toMatchObject({ total: 25000, finishedAt: expect.any(Number) }))
     expect(findRandomPanorama).not.toHaveBeenCalled()
+    expect(countRound).toHaveBeenCalled()
+    expect(countPick).not.toHaveBeenCalled() // the admin page goes by the saved places
   })
   test.each([['hare', 'DAILY-HARE'], ['tortoise', 'DAILY-TORTOISE']])('%s has its own settings, places, result and address', async (track, address) => {
     const { rounds, timeLimit, speed } = TRACKS[track].settings

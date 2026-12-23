@@ -121,6 +121,19 @@ Setup:
 3. Publish the site: `npm run build && npx firebase-tools deploy --only hosting`. It is served at https://lukeisn00b.web.app (with zeros; the earlier addresses are switched off).
 4. Add the hosted addresses (`https://lukeisn00b.web.app/*` and `https://lukeisn00b.firebaseapp.com/*`) to the Google Maps key's website restrictions, or Street View won't load there.
 
+## Test site
+
+A second copy of the game for trying out a branch before it goes live, on a Firebase project of its own, so its players, scores and database rules never touch the real ones. Its start card says "Test version" and has a Send feedback button; reports show on that site's `/admin`.
+
+`npm run deploy:test` publishes the checked-out branch and its `database.rules.json` there (`scripts/deploy-test.mjs`). It stops if any setting, or the finished build, is the live project's, and it builds into `dist-test`, never `dist`. Add `-- --dry-run` to build and check only.
+
+Setup, once:
+
+1. Create a Firebase project with a web app, a default Realtime Database in us-central1, and Google sign-in turned on.
+2. Put the web app's five `VITE_FIREBASE_*` settings in `.env.test-site.local`, which git ignores. Use `PROJECT.firebaseapp.com` for `VITE_FIREBASE_AUTH_DOMAIN`, and share that address with testers: sign-in already allows it. The Maps key comes from `.env.local` unless this file has its own.
+3. Add `https://PROJECT.firebaseapp.com/*` to the Maps key's website restrictions. With a shared key, visits to the test site count towards the live game's daily limit.
+4. Sign in there once, then add your account ID (shown on `/admin`) under `admins` in the test database.
+
 ## Famous places
 
 "Famous places" is a Region choice for single player and challenges, in Move around or No move. Every round is a well-known landmark, seen from Google's own Street View and facing it, and the round result names it. No country is greyed out on the guess map. A game never repeats a landmark, and each browser steers clear of the ones it has shown lately.

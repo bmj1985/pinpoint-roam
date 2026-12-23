@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE, speedCounts } from '../lib/movement'
+import { MOVE, speedCounts, startDelay } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
@@ -139,7 +139,7 @@ export const useGameStore = defineStore('game', () => {
 
   /** Starts a round at a place. */
   function beginRound(location) {
-    rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() })
+    rounds.value.push({ location, guess: null, distanceKm: null, score: null, startedAt: Date.now() + startDelay(settings.value) })
     if (location.place) loadFamousPlaces().then((famous) => famous.rememberSeen([location.place])).catch(() => {})
     currentIndex.value = rounds.value.length - 1
     phase.value = 'playing'

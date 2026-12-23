@@ -21,10 +21,10 @@ import { capBlocks } from "../lib/capState";
 
 const game = useGameStore();
 const { timeLimit: lastLimit, ...lastSettings } = game.settings;
-const form = reactive({ ...lastSettings, noLimit: !lastLimit, minutes: lastLimit ? lastLimit / 60 : 5 });
+const form = reactive({ ...lastSettings, noLimit: !lastLimit, seconds: lastLimit || 300 });
 /** The form as game settings, with the time limit in seconds. */
 const settings = computed(() => {
-  const { noLimit, minutes, ...rest } = form;
+  const { noLimit, seconds, ...rest } = form;
   return { ...rest, rounds: Number(form.rounds), timeLimit: formLimit(form) };
 });
 useUsualTimeLimit(form);
@@ -121,7 +121,7 @@ function play() {
               <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
             </select>
           </label>
-          <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="lg:col-span-2" />
+          <TimeLimitField v-model:no-limit="form.noLimit" v-model:seconds="form.seconds" :rounds="form.rounds" class="lg:col-span-2" />
           <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
           <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring('single', settings.region) }) }}</p>
 

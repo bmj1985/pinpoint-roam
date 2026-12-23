@@ -4,6 +4,7 @@ import { useChallengeStore } from '../../stores/challenge'
 import StreetView from '../StreetView.vue'
 import GuessMap from '../GuessMap.vue'
 import PointsLeft from '../PointsLeft.vue'
+import RoundCountdown from '../RoundCountdown.vue'
 import { NO_MOVE, roundClock, speedCounts } from '../../lib/movement'
 import { watchAway } from '../../lib/away'
 import { ui } from '../../lib/ui'
@@ -45,6 +46,7 @@ function exitGame() {
 
 <template>
   <div :class="ui.play">
+    <RoundCountdown v-if="clock?.countdown" :left="clock.countdown" :time-limit="ch.settings.timeLimit" />
     <StreetView v-if="location" ref="streetView" :location="location" :movement="ch.settings.movement" />
     <header :class="ui.hud">
       <span>Round {{ ch.roundIndex + 1 }} / {{ ch.settings.rounds }}</span>

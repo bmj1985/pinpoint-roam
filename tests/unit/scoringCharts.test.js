@@ -39,3 +39,12 @@ describe('points by when you guess', () => {
     expect(lines).toMatchObject([{ name: 'Spot on', own: true }])
   })
 })
+
+test('short rounds are named in seconds, and speed counts from their start', () => {
+  const short = game({ timeLimit: 10, speed: true })
+  expect(own(distanceChart(short, UNITS.miles, 500))).toEqual(['10 sec'])
+  const { lines, x, about } = speedChart(short, UNITS.miles, 0, 5)
+  expect(x.max).toBe(10)
+  expect([lines[0].data[0], lines[0].data.at(-1)]).toEqual([[0, 5000], [10, 3500]])
+  expect(about).toContain('5,000 points at the start')
+})

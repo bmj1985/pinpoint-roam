@@ -41,11 +41,11 @@ describe('database rules', () => {
   /** The saved game rule for a time limit, run on a value the way the database would. */
   const acceptsLimit = (val) => new Function('newData', `return ${rules.singlePlayer.$uid.$game.timeLimit['.validate']}`)(
     { val: () => val, isNumber: () => typeof val === 'number' })
-  test.each([0, 60, 120, 300, 5400, 10800])('accept a %d second time limit', (seconds) => {
+  test.each([0, 10, 20, 30, 45, 59, 60, 120, 300, 5400, 10800])('accept a %d second time limit', (seconds) => {
     expect(`limit-${seconds}`).toMatch(counter)
     expect(acceptsLimit(seconds)).toBe(true)
   })
-  test.each([-60, 30, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
+  test.each([-60, 1, 9, 10.5, 61, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
   /** A rule run on a value the way the database would. */
   const accepts = (rule, val) => new Function('newData', `return ${rule}`)({ val: () => val, isString: () => typeof val === 'string' })
   test('a challenge play saves the device type and nothing else there', () => {

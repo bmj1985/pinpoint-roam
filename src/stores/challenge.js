@@ -6,7 +6,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE } from '../lib/movement'
+import { MOVE, startDelay } from '../lib/movement'
 import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, deviceOf, zoneKey } from '../lib/usage'
@@ -399,6 +399,9 @@ export const useChallengeStore = defineStore('challenge', () => {
     justCreated.value = false
   }
 
+  /** When the clock of a round opened now starts. */
+  const startsAt = () => Math.round(serverNow()) + startDelay(settings.value)
+
   /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
   function start() {
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
@@ -406,7 +409,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const user = await signIn()
       const who = { name: user.displayName ?? 'Player', photoURL: googlePhoto(user.photoURL) || null }
       if (myResult.value) {
-        await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { ...who, roundStartedAt: startsAt() })
         saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
         return
       }
@@ -415,7 +418,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         startedAt: serverTimestamp(),
         total: 0,
         device: deviceOf(), // where the game started, for the admin page
-        roundStartedAt: Math.round(serverNow()),
+        roundStartedAt: startsAt(),
       })
       saveCheck(0, { startedAt: serverTimestamp() })
       listChallenge(uid.value, code.value, closesAt.value)
@@ -455,7 +458,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
       else {
         const index = roundIndex.value
-        await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { roundStartedAt: startsAt() })
         saveCheck(index, { startedAt: serverTimestamp() })
       }
     } catch (e) {

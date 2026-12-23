@@ -37,7 +37,7 @@ const form = reactive({
   movement: MOVE,
   rounds: 5,
   noLimit: false,
-  minutes: 5,
+  seconds: 300,
   speed: false,
   window: 24,
   customDays: 2,
@@ -247,7 +247,7 @@ function create() {
       </label>
       <TimeLimitField
         v-model:no-limit="form.noLimit"
-        v-model:minutes="form.minutes"
+        v-model:seconds="form.seconds"
         :rounds="form.rounds"
         class="sm:col-span-2"
       />

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
-import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
+import { roundClock, speedCounts, speedMultiplier, startDelay } from '../../src/lib/movement'
 
 // These pin down the scoring as it is. A change to a rule needs a new scoring
 // version, so that challenges already under way keep theirs.
@@ -63,6 +63,9 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   })
   test('longer than an hour, or no limit, counts as an hour', () => {
     for (const minutes of [61, 180, 0]) expect(distanceScale(game(at(minutes)))).toBe(distanceScale(game(at(60))))
+  })
+  test('under a minute counts as a minute', () => {
+    for (const seconds of [10, 20, 30, 59]) expect(distanceScale(game({ scoring: 8, timeLimit: seconds }))).toBe(distanceScale(game(at(1))))
   })
   test('speed is taken off afterwards, as before', () =>
     expect(scoreGuess(500 * MILE, game(at(1, { speed: true })), 40)).toEqual({ score: 3550, distanceScore: 4177, seconds: 40, multiplier: 0.85 }))
@@ -160,6 +163,16 @@ describe('the round clock', () => {
     expect(clock({ timeLimit: 300 }, 0)).toMatchObject({ text: '5:00', freeLook: false, over: false })
     expect(clock({ timeLimit: 300 }, 290)).toMatchObject({ text: '0:10', urgent: true })
     expect(clock({ timeLimit: 300 }, 300)).toMatchObject({ text: '0:00', over: true })
+  })
+  test('a round under a minute counts down to its start, then has no free look and a later warning', () => {
+    const short = { timeLimit: 10, speed: true }
+    expect(startDelay(short)).toBe(3000)
+    expect(clock(short, -2.5)).toMatchObject({ countdown: 3, freeLook: false, text: '0:10', over: false })
+    expect(clock(short, 0)).toMatchObject({ countdown: 0, freeLook: false, text: '0:10', urgent: false })
+    expect(clock(short, 7)).toMatchObject({ text: '0:03', urgent: true })
+    expect(clock(short, 10)).toMatchObject({ text: '0:00', over: true })
+    expect([0, 5, 10].map((at) => speedMultiplier(at, 10, 7))).toEqual([1, 0.85, 0.7])
+    for (const timeLimit of [0, 60, 300]) expect(startDelay({ timeLimit })).toBe(0)
   })
   test('5 minutes, Speed counts: 10 free seconds first', () => {
     const fast = { timeLimit: 300, speed: true }

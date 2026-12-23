@@ -23,6 +23,7 @@ describe('a new challenge', () => {
   test.each([
     ['as the game saves it', {}],
     ['listed for everyone', { listed: true }],
+    ['with 10 second rounds', { settings: settings({ timeLimit: 10 }) }],
     ['with 10 rounds, no limit', { settings: settings({ rounds: 10, timeLimit: 0 }), locations: places(10) }],
     ['famous places', { settings: settings({ region: 'famous' }), locations: places(3).map((p) => ({ ...p, heading: 45, pitch: -5.5, place: 'eiffel-tower' })) }],
     ['No move, where speed counts', { settings: settings({ movement: 'none', speed: true }) }],
@@ -39,6 +40,7 @@ describe('a new challenge', () => {
     ['a made-up region', { settings: settings({ region: 'moon' }) }],
     ['4 rounds', { settings: settings({ rounds: 4 }), locations: places(4) }],
     ['an odd time limit', { settings: settings({ timeLimit: 61 }) }],
+    ['a time limit under 10 seconds', { settings: settings({ timeLimit: 9 }) }],
     ['another setting', { settings: settings({ extra: 1 }) }],
     ['someone else as its creator', { createdBy: 'luke' }],
     ['another time of creation', { createdAt: 5 }],

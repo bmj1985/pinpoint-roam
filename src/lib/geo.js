@@ -1,7 +1,7 @@
 import { units } from './settings'
 import { FAMOUS } from './famous'
 import { comparePlaces } from './places'
-import { FREE_LOOK_SECONDS, NO_MOVE, speedCounts, speedMultiplier } from './movement'
+import { freeLook, NO_MOVE, speedCounts, speedMultiplier } from './movement'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -25,13 +25,17 @@ export const DISTANCE_SCALE_KM = 2000
  * From scoring 8 that distance goes by the round's time limit, so a short round
  * forgives more and a long one less: DISTANCE_SCALE_KM × √(USUAL_SECONDS ÷ limit).
  * Rounds of USUAL_SECONDS score as they always have. Limits past
- * LONGEST_SECONDS, and no limit, count as that long.
+ * LONGEST_SECONDS, and no limit, count as that long. Limits under
+ * SHORTEST_SECONDS count as that, or a pin anywhere would earn a lot: 10
+ * seconds would give a random one about 2,200 points, not 800.
  */
 export const USUAL_SECONDS = 300
 export const LONGEST_SECONDS = 3600
+export const SHORTEST_SECONDS = 60
 export const TIMED_SCORING = 8
 export const scalesWithTime = ({ scoring } = {}) => scoring >= TIMED_SCORING
-export const countedSeconds = ({ timeLimit } = {}) => Math.min(Number(timeLimit) || LONGEST_SECONDS, LONGEST_SECONDS)
+export const countedSeconds = ({ timeLimit } = {}) =>
+  Math.min(Math.max(Number(timeLimit) || LONGEST_SECONDS, SHORTEST_SECONDS), LONGEST_SECONDS)
 export const distanceScale = (settings) =>
   scalesWithTime(settings) ? DISTANCE_SCALE_KM * Math.sqrt(USUAL_SECONDS / countedSeconds(settings)) : DISTANCE_SCALE_KM
 
@@ -103,7 +107,9 @@ export const gameHint = (settings) =>
     settings.region === FAMOUS && 'Every round is a famous landmark.',
     settings.movement === NO_MOVE && 'Look all around from one spot.',
     speedCounts(settings) &&
-      `After a ${FREE_LOOK_SECONDS}-second free look, the faster you guess, the more you score.`,
+      (freeLook(settings.timeLimit)
+        ? `After a ${freeLook(settings.timeLimit)}-second free look, the faster you guess, the more you score.`
+        : 'The faster you guess, the more you score.'),
     placeHint(settings),
     hasLatitudeBonus(settings) && `A pin within ${LATITUDE.range}° of the right latitude earns some or all of that back.`,
   ].filter(Boolean).join(' ')
@@ -142,7 +148,7 @@ export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rig
   }
   const speed = {}
   if (speedCounts(settings)) {
-    speed.seconds = Math.min(FREE_LOOK_SECONDS + settings.timeLimit, Math.max(0, Math.round(seconds)))
+    speed.seconds = Math.min(freeLook(settings.timeLimit) + settings.timeLimit, Math.max(0, Math.round(seconds)))
     speed.multiplier = speedMultiplier(speed.seconds, settings.timeLimit, settings.scoring)
   }
   const before = distanceScore + (bonuses.continentBonus ?? 0) + (bonuses.countryBonus ?? 0)

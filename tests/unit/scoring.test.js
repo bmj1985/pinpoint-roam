@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
 import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
 
@@ -74,6 +74,12 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
       expect(['single', 'solo', 'challenge', 'lightning', 'hare', 'tortoise'].map((kind) => newScoring(kind, region))).toEqual([8, 8, 7, 8, 7, 8])
     }
     for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', region)).toBe(7)
+  })
+  test('the test site has it for every kind of game', () => {
+    vi.stubEnv('MODE', 'test-site')
+    expect(['single', 'solo', 'challenge', 'lightning', 'hare', 'tortoise'].map((kind) => newScoring(kind, 'world'))).toEqual(Array(6).fill(8))
+    expect(newScoring('challenge', 'usa')).toBe(7)
+    vi.unstubAllEnvs()
   })
 })
 

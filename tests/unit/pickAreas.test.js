@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
 import { encodeCells } from '../../src/lib/coverage'
+import { NO_MOVE_EXTRAS } from '../../src/lib/noMoveCountries'
+import { STREET_VIEW_COUNTRIES } from '../../src/lib/streetViewCountries'
 
 const box = (s, w, n, e) => [[[w, s], [e, s], [e, n], [w, n]]]
 const random = (...values) => values.forEach((v) => vi.spyOn(Math, 'random').mockReturnValueOnce(v))
@@ -293,5 +295,21 @@ describe('the coverage map in a real region', () => {
       expect(second.places.find((p) => p.name === 'France').cells).toEqual([[48, 2, 49, 3]])
       expect(await loadPickArea('europe', 'move')).toBe(second) // and then kept
     })
+  })
+})
+
+describe('the countries of Move around and No move', () => {
+  test('are listed once: No move adds only ones Move around leaves out', () => {
+    for (const [region, extras] of Object.entries(NO_MOVE_EXTRAS)) {
+      const move = pickAreaConfig(region === 'elsewhere' ? 'world' : region, 'move').names
+      expect(extras.filter((name) => move.has(name) || STREET_VIEW_COUNTRIES.has(name))).toEqual([])
+    }
+  })
+  test("Move around's all have squares with photos to pick from, but for Macao, where any point will do", async () => {
+    for (const region of ['world', 'europe', 'asia', 'africa']) {
+      const { places } = await loadPickArea(region, 'move')
+      expect(places.length).toBe(pickAreaConfig(region, 'move').names.size)
+      expect(places.filter((p) => !p.cells?.length && p.name !== 'Macao').map((p) => p.name)).toEqual([])
+    }
   })
 })

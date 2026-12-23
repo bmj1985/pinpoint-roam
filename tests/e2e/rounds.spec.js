@@ -132,6 +132,6 @@ test('during a game, "How scoring works" explains just that game', async ({ page
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Speed counts' })).toHaveCount(0)
   await expect(dialog.getByText('= Distance', { exact: true })).toBeVisible()
-  await expect(dialog.getByText('300 miles away')).toBeVisible()
+  await expect(dialog.getByText('500 miles away')).toBeVisible()
   await expect(dialog.getByText(/Penalties|Wrong country|Latitude/)).toHaveCount(0)
 })

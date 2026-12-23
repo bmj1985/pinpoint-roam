@@ -7,7 +7,7 @@ import {
   normaliseCode,
 } from "../../stores/challenge";
 import { REGIONS } from "../../lib/regions";
-import { gameHint, SCORING_VERSION } from "../../lib/geo";
+import { gameHint, newScoring } from "../../lib/geo";
 import {
   challengeWindows,
   formatHours,
@@ -267,7 +267,7 @@ function create() {
         every round.
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:col-span-4']">
-        {{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}
+        {{ gameHint({ ...settings, scoring: newScoring('challenge', settings.region) }) }}
         {{
           form.listed
             ? "Anyone signed in can find and join it on the Challenge tab."

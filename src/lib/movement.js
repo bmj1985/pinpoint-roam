@@ -26,9 +26,6 @@ export const MAX_MINUTES = 180
 /** The quick picks that fill the minutes box with one tap. */
 export const QUICK_MINUTES = [1, 2, 5, 10, 30, 60]
 
-/** The limits the scoring guide compares side by side (seconds). */
-export const GUIDE_LIMITS = [60, 120, 180, 300]
-
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /**

@@ -1,8 +1,10 @@
 import { DAILY_SETTINGS, dailyName, nextDay, previousDay } from './daily'
-import { formatDistance } from './geo'
+import { distanceScale, formatDistance, newScoring } from './geo'
 import { hasFinished } from './roundRankings'
 import { MAX_MINUTES } from './movement'
 import { roundMark } from './shareResult'
+
+const OLD_SCORING = 7
 
 /** "Your daily", the single player one: how you're doing against yourself, and nobody else. */
 
@@ -24,9 +26,12 @@ export function soloSettings(saved) {
   const { timeLimit, speed } = saved ?? {}
   const fits = Number.isInteger(timeLimit) && timeLimit >= 0 && timeLimit % 60 === 0 && timeLimit <= MAX_MINUTES * 60
   const limit = fits ? timeLimit : USUAL.timeLimit
-  return { ...USUAL, timeLimit: limit, speed: fits && limit > 0 && speed === true }
+  const scoring = saved?.startedAt ? saved.scoring ?? OLD_SCORING : newScoring('solo', USUAL.region)
+  return { ...USUAL, timeLimit: limit, speed: fits && limit > 0 && speed === true, scoring }
 }
-export const sameSetup = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
+const sameChoice = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
+/** Whether two games' points can be compared: the same choices, and as much forgiven for the same miss. */
+export const sameSetup = (a, b) => sameChoice(a, b) && distanceScale(a) === distanceScale(b)
 /** What a player can choose, e.g. "5 min per round · accuracy only". */
 export const describeSetup = ({ timeLimit, speed }) =>
   `${timeLimit ? `${timeLimit / 60} min per round` : 'no time limit'} · ${speed ? 'speed counts' : 'accuracy only'}`
@@ -57,6 +62,8 @@ export function soloStats(results, today, chosen) {
     settings,
     games: games.length,
     same: same.length,
+    /** Some past games had these choices, but other points for the same miss. */
+    rescored: games.some((g) => sameChoice(g.settings, settings) && !sameSetup(g.settings, settings)),
     average: averageOf(same),
     best: bestOf(same),
     // Still going if the last was yesterday: today isn't over.
@@ -69,9 +76,9 @@ export function soloStats(results, today, chosen) {
 }
 
 /** A line on how today's went against your own past games. A lower score is only a score to beat. */
-export function verdict({ today, before, games }) {
+export function verdict({ today, before, games, rescored }) {
   if (!today) return ''
-  if (!before.games) return `Your first one${games > 1 ? ' with these settings' : ''}. Tomorrow you'll have a score to beat.`
+  if (!before.games) return `Your first one${games > 1 ? ` with ${rescored ? 'the new scoring' : 'these settings'}` : ''}. Tomorrow you'll have a score to beat.`
   const over = Math.round(today.total - before.average)
   const line = today.total > before.best
     ? `New personal best! ${number(today.total - before.best)} more than your last one.`

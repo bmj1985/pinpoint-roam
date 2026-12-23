@@ -24,7 +24,7 @@ const weekday = (day) => dailyName(day).replace('Daily · ', '')
         <dd class="font-bold">{{ value }}</dd>
       </div>
     </dl>
-    <p v-if="stats.same < stats.games" :class="[ui.muted, 'text-[0.75rem]']">Average and best are for {{ describeSetup(stats.settings) }}.</p>
+    <p v-if="stats.same < stats.games" :class="[ui.muted, 'text-[0.75rem]']">Average and best are for {{ describeSetup(stats.settings) }}{{ stats.rescored ? ', since its scoring changed' : '' }}.</p>
     <ol aria-label="Last 7 days" class="grid grid-cols-7 gap-1">
       <li v-for="d in stats.week" :key="d.day" class="text-[0.7rem]" :title="weekday(d.day)" :aria-label="`${weekday(d.day)}: ${d.total == null ? 'not played' : number(d.total)}`">
         <span class="flex h-10 items-end rounded bg-[#e5e0cf]/50">

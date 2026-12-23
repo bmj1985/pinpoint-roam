@@ -27,6 +27,12 @@ test('ordinary play is not flagged', () => {
   expect(worthALook(null, null)).toEqual([])
 })
 
+test('nor are points that go by the time limit', () => {
+  const settings = { ...accuracy, timeLimit: 60, scoring: 8 }
+  expect(look(game([honest(20, settings)], { settings }))).toEqual([])
+  expect(texts(game([honest(20, settings)]))).toEqual([expect.stringMatching(/Round 1: the score is/)]) // too many for scoring 7
+})
+
 describe('scores that do not add up', () => {
   test.each([
     ['a raised round score', () => game([{ ...honest(20), score: 5000 }]), /Round 1: the score is 5,000, but the pin is worth/],

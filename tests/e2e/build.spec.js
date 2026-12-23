@@ -56,6 +56,20 @@ test('the other screens and the landmarks come in downloads of their own', async
   expect(screens).toContain('Delete my data')
 })
 
+test('the chart library is only fetched once "How scoring works" is opened', async ({ page }) => {
+  const scripts = []
+  page.on('response', async (r) => r.url().endsWith('.js') && scripts.push({ url: r.url(), text: await r.text() }))
+  const charts = () => scripts.filter((s) => s.url.includes('ScoringChart') || s.text.includes('zrender'))
+  const screens = page.waitForResponse(/\/assets\/screens-/)
+  await page.goto('/single')
+  await screens
+  await page.waitForLoadState('networkidle')
+  expect(charts()).toEqual([])
+  await page.getByRole('button', { name: 'How scoring works' }).click()
+  await expect(page.getByRole('img', { name: /^Chart of points/ }).filter({ visible: true })).toBeVisible()
+  expect(charts().length).toBeGreaterThan(0)
+})
+
 test('the other screens are fetched before anyone asks for one', async ({ page }) => {
   const fetched = page.waitForRequest(/\/assets\/screens-/)
   await page.goto('/')

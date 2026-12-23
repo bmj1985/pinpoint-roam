@@ -5,7 +5,7 @@ import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
 import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
-import { gameHint, SCORING_VERSION } from "../lib/geo";
+import { gameHint, newScoring } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
@@ -119,7 +119,7 @@ function play() {
           </label>
           <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="lg:col-span-2" />
           <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
-          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: SCORING_VERSION }) }}</p>
+          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring('single', settings.region) }) }}</p>
 
           <button :class="[ui.btnPrimary, 'lg:col-span-2']" :disabled="game.loading || capBlocks()" @click="play">
             Start game

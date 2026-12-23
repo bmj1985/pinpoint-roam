@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { haversineKm, latitudePoints, maxRoundScore, scoreForDistance, scoreGuess, SCORING_VERSION, usesPlaces } from '../../src/lib/geo'
+import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
 import { roundClock, speedCounts, speedMultiplier } from '../../src/lib/movement'
 
 // These pin down the scoring as it is. A change to a rule needs a new scoring
@@ -44,12 +44,36 @@ describe('speed', () => {
 })
 
 describe('speed weighs less (7)', () => {
-  test('new games use scoring 7', () => expect(SCORING_VERSION).toBe(7))
   test('a round is distance × speed, at worst 70% of it', () => {
     expect(scoreGuess(500, game({ timeLimit: 60, speed: true, scoring: 7 }), 40, wrongBoth)).toEqual({
       score: 3310, distanceScore: 3894, seconds: 40, multiplier: 0.85,
     })
     expect(score(500, { timeLimit: 60, speed: true, scoring: 7 }, 70, right)).toBe(2726)
+  })
+})
+
+describe('the time limit sets how much a miss is forgiven (8)', () => {
+  const MILE = 1.609344
+  const at = (minutes, more) => ({ scoring: 8, timeLimit: minutes * 60, ...more })
+  test.each([
+    [1, 500, 4177], [1, 1000, 3489], [3, 1000, 2681], [5, 500, 3344], [30, 500, 1866], [30, 1000, 697], [30, 0, 5000],
+  ])('with %d minutes, %d miles away scores %d', (minutes, miles, points) => expect(score(miles * MILE, at(minutes))).toBe(points))
+  test('5 minute rounds score as they did before', () => {
+    for (const km of [0, 1, 100, 500, 2000, 5000]) expect(score(km, at(5))).toBe(score(km, { scoring: 7, timeLimit: 300 }))
+  })
+  test('longer than an hour, or no limit, counts as an hour', () => {
+    for (const minutes of [61, 180, 0]) expect(distanceScale(game(at(minutes)))).toBe(distanceScale(game(at(60))))
+  })
+  test('speed is taken off afterwards, as before', () =>
+    expect(scoreGuess(500 * MILE, game(at(1, { speed: true })), 40)).toEqual({ score: 3550, distanceScore: 4177, seconds: 40, multiplier: 0.85 }))
+  test('older games keep their points, whatever their time limit', () => {
+    for (const scoring of [undefined, 2, 6, 7]) expect(distanceScale(game({ scoring, timeLimit: 60 }))).toBe(2000)
+  })
+  test('for now only single player and Your daily use it, and only over the whole world', () => {
+    for (const region of ['world', 'famous']) {
+      expect(['single', 'solo', 'challenge', 'daily'].map((kind) => newScoring(kind, region))).toEqual([8, 8, 7, 7])
+    }
+    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', region)).toBe(7)
   })
 })
 

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { hasLatitudeBonus, judgeGuess, maxRoundScore, SCORING_VERSION, usesPlaces } from '../lib/geo'
+import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, speedCounts } from '../lib/movement'
 import { count, countGame, countRound } from '../lib/usage'
@@ -28,7 +28,7 @@ export const useGameStore = defineStore('game', () => {
   let places = [] // the daily's five
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: SCORING_VERSION })
+  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', 'world') })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -51,11 +51,13 @@ export const useGameStore = defineStore('game', () => {
   const isLastRound = computed(() => currentIndex.value >= settings.value.rounds - 1)
   // Games with different rules keep their own best, so it's always a fair comparison.
   const bestKey = computed(() => {
-    const { region, rounds, movement } = settings.value
+    const { region, rounds, movement, timeLimit } = settings.value
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
     // Speed weighs less from scoring 7 (70% at the buzzer, not half), so those games start a new best.
-    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed7' : ''}`
+    // From scoring 8 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
+    const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
+    return `${region}:${rounds}:${movement}:${rules}${speedCounts(settings.value) ? ':speed7' : ''}${timed}`
   })
   const bestScore = computed(() => bestScores.value[bestKey.value] ?? 0)
 
@@ -148,7 +150,8 @@ export const useGameStore = defineStore('game', () => {
   /** Starts a new game. Until its first place is found, whatever was on screen (the menu, or a finished game) stays. */
   async function startGame(options = {}) {
     if (daily.value) leaveDaily()
-    const wanted = { ...settings.value, ...options, scoring: SCORING_VERSION }
+    const wanted = { ...settings.value, ...options }
+    wanted.scoring = newScoring('single', wanted.region)
     const location = await locate(wanted)
     if (!location) return
     settings.value = wanted
@@ -214,7 +217,7 @@ export const useGameStore = defineStore('game', () => {
       endAtMidnight()
       places = locations
       code.value = DAILY_GAME
-      settings.value = { ...wanted, scoring: result?.scoring ?? SCORING_VERSION }
+      settings.value = wanted
       rounds.value = Object.values(result?.rounds ?? {}).map(({ lat, lng, timedOut, ...r }, i) => ({
         ...r, location: places[i], guess: timedOut ? null : { lat, lng }, distanceKm: r.distanceKm ?? null, startedAt: 0,
       }))

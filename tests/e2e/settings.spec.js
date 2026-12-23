@@ -89,7 +89,7 @@ test('kilometers show everywhere, and are remembered', async ({ page }) => {
   const guide = page.getByRole('dialog')
   await expect(guide.getByRole('row', { name: 'Spot on (within about 200 meters) 5,000' })).toBeVisible()
   await expect(guide.getByRole('row', { name: '1,000 km away 3,033' })).toBeVisible()
-  await expect(guide.getByText('−km ÷ 2,000').filter({ visible: true })).toBeVisible()
+  await expect(guide.getByText('= 2,000 × √(5 ÷ minutes)').filter({ visible: true })).toBeVisible()
   await expect(guide).not.toContainText(/\bmiles?\b|\bfeet\b/)
   await page.keyboard.press('Escape')
 

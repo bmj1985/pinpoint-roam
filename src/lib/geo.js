@@ -21,6 +21,20 @@ export const MAX_ROUND_SCORE = 5000
 /** How quickly points fall with distance: this far away keeps 1/e of them, about 37%. */
 export const DISTANCE_SCALE_KM = 2000
 
+/**
+ * From scoring 8 that distance goes by the round's time limit, so a short round
+ * forgives more and a long one less: DISTANCE_SCALE_KM × √(USUAL_SECONDS ÷ limit).
+ * Rounds of USUAL_SECONDS score as they always have. Limits past
+ * LONGEST_SECONDS, and no limit, count as that long.
+ */
+export const USUAL_SECONDS = 300
+export const LONGEST_SECONDS = 3600
+export const TIMED_SCORING = 8
+export const scalesWithTime = ({ scoring } = {}) => scoring >= TIMED_SCORING
+export const countedSeconds = ({ timeLimit } = {}) => Math.min(Number(timeLimit) || LONGEST_SECONDS, LONGEST_SECONDS)
+export const distanceScale = (settings) =>
+  scalesWithTime(settings) ? DISTANCE_SCALE_KM * Math.sqrt(USUAL_SECONDS / countedSeconds(settings)) : DISTANCE_SCALE_KM
+
 /** Taken off a round after speed in challenges made with scoring 3 to 5; a round never drops below 0. */
 export const COUNTRY_PENALTY = 200
 export const CONTINENT_PENALTY = 300
@@ -47,9 +61,21 @@ export const CONTINENT_SHARE = 0.1
  * every game, and speed as a setting. 5 adds the latitude bonus to No move
  * World games. 6 drops the penalties and the latitude bonus again, so only
  * distance and speed count. 7 makes speed weigh less: a guess at the buzzer
- * keeps 70% instead of half. The first challenges have none of these.
+ * keeps 70% instead of half. 8 makes the time limit set how much a miss is
+ * forgiven (distanceScale). The first challenges have none of these.
  */
-export const SCORING_VERSION = 7
+const BEFORE_TIMED = 7
+/**
+ * The kinds of game that use scoring 8, which is being brought in one kind at a time:
+ * 'single' player games and 'solo' (Your daily) first, then 'challenge', then the group 'daily'.
+ * Add a kind here to move it over. Games already made keep the version saved with them.
+ */
+const TIMED_KINDS = ['single', 'solo']
+/** Smaller regions stay on 7: a miss that's poor within the USA would be forgiven in a short round. */
+const TIMED_REGIONS = ['world', FAMOUS]
+/** The scoring version for a new game. */
+export const newScoring = (kind, region) =>
+  TIMED_KINDS.includes(kind) && TIMED_REGIONS.includes(region) ? TIMED_SCORING : BEFORE_TIMED
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>
   scoring === 4 || scoring === 5 || (movement === NO_MOVE && scoring === 3)
@@ -84,10 +110,11 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
  * earns roughly a third, and anything near the antipode earns close to zero.
- * Anything within about 200 m rounds to the full 5000.
+ * Anything within about 200 m rounds to the full 5000. From scoring 8 the
+ * game's time limit stretches or shrinks those distances.
  */
-export function scoreForDistance(km) {
-  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / DISTANCE_SCALE_KM))
+export function scoreForDistance(km, settings) {
+  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / distanceScale(settings)))
 }
 
 /**
@@ -101,7 +128,7 @@ export function scoreForDistance(km) {
  * one decimal.
  */
 export function scoreGuess(km, settings = {}, seconds = 0, { rightContinent, rightCountry, latitudeOff } = {}) {
-  const distanceScore = scoreForDistance(km)
+  const distanceScore = scoreForDistance(km, settings)
   if (!usesPlaces(settings) && !speedCounts(settings)) return { score: distanceScore }
   const bonuses = {}
   if (hasBonuses(settings)) {

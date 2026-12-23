@@ -103,7 +103,7 @@ function outcome({ winners, finished, myPlace }) {
             <details :class="ui.small">
               <summary class="cursor-pointer">How the rating works</summary>
               <p :class="[ui.muted, 'mt-1']">
-                It's your average points per round, out of 5,000. With only a few games it's pulled toward everyone's
+                It's your average points per round, out of 5,000, counted as if every round lasted 5 minutes. With only a few games it's pulled toward everyone's
                 average, so a lucky run counts for less than many good games. You need {{ FEWEST_GAMES }} finished games to be ranked,
                 and your first {{ PRACTICE_GAMES }} are practice: they don't count toward your average.
               </p>

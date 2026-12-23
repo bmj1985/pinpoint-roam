@@ -1,6 +1,6 @@
 import { creatorLine } from './creator'
 import { boardCloses, dailyCode, FIRST_DAILY, nextDay } from './daily'
-import { MAX_ROUND_SCORE, maxRoundScore } from './geo'
+import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
 import { finalRanking, hasFinished } from './roundRankings'
@@ -60,9 +60,19 @@ export const PRACTICE_GAMES = 10
 export const STARTING_GAMES = 10
 
 /**
+ * A game's points as if its rounds had the usual time limit, so games of any
+ * length compare. Only from scoring 8 does that change anything.
+ */
+function comparablePoints({ total, rounds }, settings) {
+  if (distanceScale(settings) === DISTANCE_SCALE_KM) return total
+  const usual = { ...settings, scoring: 7 }
+  return rounds.reduce((sum, r) => sum + (r.score && r.distanceKm != null ? scoreGuess(r.distanceKm, usual, r.seconds).score : r.score ?? 0), 0)
+}
+
+/**
  * The all-time standings over some closed challenges: { ranked, waiting }.
  * A game's average per round is its share of the most it could earn, out of
- * 5,000, so older rules and shorter games compare fairly. A player's first
+ * 5,000, so older rules, shorter games and other time limits compare fairly. A player's first
  * PRACTICE_GAMES don't count toward it. The rating is their average with STARTING_GAMES games at the group's average added in.
  * `waiting` has the players with too few games to be ranked, whose average is
  * null until a game counts.
@@ -73,8 +83,8 @@ export function allTime(challenges) {
   let counted = 0 // games past each player's practice
   for (const c of [...challenges].filter(Boolean).sort((a, b) => a.closesAt - b.closesAt)) {
     const finished = board(c)
-    for (const { id, name, photoURL, total, place } of finished) {
-      const average = (total / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
+    for (const { id, name, photoURL, place, ...played } of finished) {
+      const average = (comparablePoints(played, c.settings) / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
       const p = players.get(id) ?? { id, points: 0, games: 0, wins: 0 }
       const counts = p.games >= PRACTICE_GAMES
       players.set(id, {

@@ -36,9 +36,9 @@ describe('your numbers', () => {
 
 describe('your own time and scoring', () => {
   const TODAY = '2027-01-10'
-  const FAST = { timeLimit: 60, speed: true }
+  const FAST = { timeLimit: 60, speed: true, scoring: 8 }
   test('start out as the group daily has them, and only fitting values count', () => {
-    const usual = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false }
+    const usual = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false, scoring: 8 }
     for (const saved of [undefined, null, {}, { timeLimit: 'x' }, { timeLimit: 90 }, { timeLimit: -60 }, { timeLimit: 10860 }]) expect(soloSettings(saved)).toEqual(usual)
     expect(soloSettings(FAST)).toEqual({ ...usual, ...FAST })
     expect(soloSettings({ timeLimit: 0, speed: true })).toEqual({ ...usual, timeLimit: 0, speed: false }) // speed needs a limit
@@ -57,6 +57,15 @@ describe('your own time and scoring', () => {
     expect(verdict(stats)).toBe('New personal best! 1,000 more than your last one.')
     const started = { [dailyCode(TODAY)]: { day: TODAY, startedAt: 1, total: 0, ...FAST } }
     expect(soloStats({ ...mixed, ...started }, TODAY)).toMatchObject({ settings: FAST, today: null, average: 4000 })
+  })
+  test('games from before the scoring went by the time limit are averaged apart, unless their points are the same', () => {
+    const OLD = { ...FAST, scoring: 7 }
+    const old = { ...played('2027-01-08', 4000, OLD), ...played('2027-01-09', 6000, FAST) }
+    expect(soloStats(old, TODAY, FAST)).toMatchObject({ games: 2, same: 1, average: 6000, rescored: true })
+    expect(soloStats(mixed, TODAY, FAST).rescored).toBe(false)
+    expect(verdict(soloStats({ ...played('2027-01-08', 4000, OLD), ...played(TODAY, 6000, FAST) }, TODAY))).toMatch(/^Your first one with the new scoring\./)
+    const five = { ...played('2027-01-08', 4000, { scoring: 7 }), ...played('2027-01-09', 6000, { timeLimit: 300, speed: false, scoring: 8 }) }
+    expect(soloStats(five, TODAY)).toMatchObject({ same: 2, average: 5000, rescored: false })
   })
   test('the first with new settings says so', () =>
     expect(verdict(soloStats({ ...mixed, ...played(TODAY, 5000, { timeLimit: 600, speed: false }) }, TODAY))).toBe("Your first one with these settings. Tomorrow you'll have a score to beat."))
@@ -125,7 +134,7 @@ describe('playing it', () => {
       mineIs(FAST)
       await game.startDaily()
       expect(game.settings).toMatchObject({ ...FAST, rounds: 5, region: 'world', movement: 'move' })
-      expect(mine()).toMatchObject({ day: today, ...FAST })
+      expect(mine()).toMatchObject({ day: today, ...FAST, scoring: 8 })
       expect(game.currentRound.location).toEqual(PLACES[0]) // the same places as everyone
     })
     test('without any, the usual ones are saved', async () => {
@@ -140,7 +149,7 @@ describe('playing it', () => {
       mineIs(FAST, { soloResults: { me: { [code]: started } } }) // from before there was a choice
       open()
       await game.startDaily()
-      expect(game.settings).toMatchObject({ timeLimit: 300, speed: false })
+      expect(game.settings).toMatchObject({ timeLimit: 300, speed: false, scoring: 7 })
     })
   })
   test('opening it again the same day shows the result, with no second go', async () => {

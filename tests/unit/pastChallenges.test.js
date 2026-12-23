@@ -77,6 +77,16 @@ describe('all-time', () => {
     const c = { ...game({ a: { name: 'A', finishedAt: 1, total: 15600, rounds: Array(3).fill({ score: 5200, distanceKm: 0 }) } }), settings: old }
     expect(allTime(Array(20).fill(c)).ranked[0].average).toBe(5000)
   })
+  test('games with other time limits compare fairly: each counts as if its rounds were 5 minutes', () => {
+    const at = (s, score) => ({ ...game({ a: { name: 'A', finishedAt: 1, total: score * 5, rounds: Array(5).fill({ score, distanceKm: 804.672 }) } }), settings: { ...settings, ...s } })
+    const average = (c) => allTime(Array(20).fill(c)).ranked[0].average
+    expect(average(at({ scoring: 8, timeLimit: 60 }, 4177))).toBeCloseTo(3344)
+    expect(average(at({ scoring: 8, timeLimit: 1800 }, 1866))).toBeCloseTo(3344)
+    expect(average(at({ scoring: 7, timeLimit: 60 }, 3344))).toBeCloseTo(3344)
+    const missed = at({ scoring: 8, timeLimit: 60 }, 0)
+    missed.results.a.rounds = Array(5).fill({ score: 0, timedOut: true })
+    expect(average(missed)).toBe(0)
+  })
   test('wins need someone else to have finished, first games included, and unfinished games count for nothing', () => {
     const { ranked } = allTime([
       game({ a: result('A', 9000), b: result('B', 8000) }, { closesAt: 1 }), game({ a: result('A', 9000), b: { name: 'B', total: 100, rounds: [{ score: 100 }] } }),

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { formLimit } from '../../lib/movement'
-import { describeSetup, sameSetup } from '../../lib/soloDaily'
+import { describeSetup, sameSetup, soloSettings } from '../../lib/soloDaily'
 import { useSoloDailyStore } from '../../stores/soloDaily'
 import ScoringField from '../ScoringField.vue'
 import TimeLimitField from '../TimeLimitField.vue'
@@ -14,7 +14,7 @@ const form = reactive({ noLimit: false, minutes: 5, speed: false })
 /** The form as settings. Speed can't count without a limit. */
 const wanted = computed(() => {
   const timeLimit = formLimit(form)
-  return { timeLimit, speed: timeLimit > 0 && form.speed }
+  return soloSettings({ timeLimit, speed: timeLimit > 0 && form.speed })
 })
 const changed = computed(() => !sameSetup(wanted.value, solo.chosen))
 const saving = ref(false)

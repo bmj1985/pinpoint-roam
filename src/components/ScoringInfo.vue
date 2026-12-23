@@ -15,10 +15,12 @@ const props = defineProps({ settings: { type: Object, required: true }, choose: 
 const ScoringRules = deferred('ScoringRules')
 const dialog = ref(null)
 const speed = ref(false)
+const opened = ref(false) // the chart isn't fetched before then
 const shown = computed(() => (props.choose ? [false, true] : [speed.value]))
 
 function open() {
   speed.value = speedCounts(props.settings)
+  opened.value = true
   dialog.value.showModal()
 }
 </script>
@@ -59,6 +61,7 @@ function open() {
           :choose="choose"
           :family="family"
           :wide="wide"
+          :opened="opened"
         />
       </div>
     </div>

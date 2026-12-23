@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { authReady, currentUser, database, getDb } from '../lib/firebase'
 import { DAILY_SETTINGS, dailyCode, dayIn, dayStarts, nextDay } from '../lib/daily'
-import { SCORING_VERSION } from '../lib/geo'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { soloSettings, soloStats } from '../lib/soloDaily'
 import { usePlayerStore } from './player'
@@ -95,8 +94,8 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
   const choose = ({ timeLimit, speed }) => database.set(at(`players/${currentUser.value.uid}/daily`), { timeLimit, speed })
 
   /** Saves that a day's game has started, with its settings and first round. Fails if the database refuses. */
-  const start = (day, roundStartedAt, { timeLimit, speed }) =>
-    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring: SCORING_VERSION, timeLimit, speed, roundStartedAt })
+  const start = (day, roundStartedAt, { timeLimit, speed, scoring }) =>
+    database.update(at(myPath(day)), { day, startedAt: database.serverTimestamp(), total: 0, scoring, timeLimit, speed, roundStartedAt })
   const save = (day, values) => database.update(at(myPath(day)), values)
   const finish = (day) => save(day, { finishedAt: database.serverTimestamp() })
 

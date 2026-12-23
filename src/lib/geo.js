@@ -67,10 +67,11 @@ export const CONTINENT_SHARE = 0.1
 const BEFORE_TIMED = 7
 /**
  * The kinds of game that use scoring 8, which is being brought in one kind at a time:
- * 'single' player games and 'solo' (Your daily) first, then 'challenge', then the group 'daily'.
+ * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'hare', the group daily.
+ * The other daily tracks, 'lightning' and 'tortoise', have had it from their first day.
  * Add a kind here to move it over. Games already made keep the version saved with them.
  */
-const TIMED_KINDS = ['single', 'solo']
+const TIMED_KINDS = ['single', 'solo', 'lightning', 'tortoise']
 /** Smaller regions stay on 7: a miss that's poor within the USA would be forgiven in a short round. */
 const TIMED_REGIONS = ['world', FAMOUS]
 /** The scoring version for a new game. */

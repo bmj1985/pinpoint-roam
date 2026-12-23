@@ -1,4 +1,4 @@
-import { DAILY_SETTINGS, dailyName, nextDay, previousDay } from './daily'
+import { DAILY_SETTINGS, dayName, nextDay, previousDay } from './daily'
 import { distanceScale, formatDistance, newScoring } from './geo'
 import { hasFinished } from './roundRankings'
 import { MAX_MINUTES } from './movement'
@@ -89,4 +89,4 @@ export function verdict({ today, before, games, rescored }) {
 
 /** What "Share my result" sends: your score, your settings if they're your own, and a square a round, with nothing about the places. */
 export const soloText = ({ day, total, rounds, settings }, link) =>
-  [`luke is n00b: my daily, ${dailyName(day).replace('Daily · ', '')}`, `${number(total)} points${!settings || sameSetup(settings, USUAL) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')
+  [`luke is n00b: my daily, ${dayName(day)}`, `${number(total)} points${!settings || sameSetup(settings, USUAL) ? '' : ` · ${describeSetup(settings)}`}`, rounds.map(roundMark).join(''), `Play yours: ${link}`].join('\n')

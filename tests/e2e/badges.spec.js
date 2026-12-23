@@ -20,7 +20,10 @@ const player = async (page) => (await database(page)).data.players?.me
 test.describe('finishing the daily', () => {
   test.use({
     data: {
-      challenges: dailyToday({ me: result('Test Player', [near, far, far, far, far]), luke: result('Luke Smith', Array(5).fill(far)) }),
+      challenges: {
+        ...dailyToday({ me: result('Test Player', [near, far, far, far, far]), luke: result('Luke Smith', Array(5).fill(far)) }),
+        [dailyCode(today, 'lightning')]: dailyToday({ me: result('Test Player', [near, far, far, far, far]) })[dailyCode(today)],
+      },
       players: { me: { streak: { count: 6, best: 6, lastDay: yesterday } }, luke: { streak: { count: 3, best: 4, lastDay: today } } },
     },
   })
@@ -41,6 +44,15 @@ test.describe('finishing the daily', () => {
     await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
     await expect(toast(page)).toHaveCount(0)
     expect((await player(page)).streak.count).toBe(7)
+  })
+
+  test('another track finished the same day leaves the streak as it is', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect.poll(async () => (await player(page)).streak.count).toBe(7)
+    await page.goto(`/c/${dailyCode(today, 'lightning')}`)
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible()
+    await expect.poll(async () => (await player(page)).close).toHaveProperty(dailyCode(today, 'lightning')) // saved by now
+    expect((await player(page)).streak).toEqual({ count: 7, best: 7, lastDay: today })
   })
 
   test('the daily leaderboard shows streaks of 2 days or more beside names', async ({ page }) => {
@@ -92,11 +104,22 @@ test.describe('right guesses', () => {
   })
 })
 
+test.describe('a track other than Hare', () => {
+  test.use({ data: {
+    challenges: { [dailyCode(today, 'lightning')]: dailyToday({ me: result('Test Player', Array(5).fill(far)) })[dailyCode(today)] },
+    players: { me: { streak: { count: 3, best: 5, lastDay: yesterday } } },
+  } })
+  test('keeps the streak going too', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today, 'lightning')}`)
+    await expect.poll(async () => (await player(page)).streak).toEqual({ count: 4, best: 5, lastDay: today })
+  })
+})
+
 test.describe('the Daily card', () => {
   test.use({ data: { players: { me: { streak: { count: 3, best: 5, lastDay: yesterday } } } } })
   test('shows your streak while today can keep it going', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('group', { name: "Today's daily" })).toContainText('🔥 3 days in a row')
+    await expect(page.getByRole('group', { name: "Today's dailies" })).toContainText('🔥 3 days in a row')
   })
 })
 

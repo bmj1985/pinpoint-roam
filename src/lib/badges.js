@@ -12,8 +12,8 @@ export const BADGES = [
   { id: 'first-win', icon: '🥇', name: 'First win', about: 'Come first in a challenge with someone else in it' },
   { id: 'spot-on', icon: '🎯', name: 'Spot on', get about() { return `Guess within ${spotOnDistance()}` } },
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
-  { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish the daily 7 days in a row' },
-  { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish the daily 30 days in a row' },
+  { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish a daily 7 days in a row' },
+  { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish a daily 30 days in a row' },
 ]
 /** Every country the game can drop you in, Move around or No move. */
 export const PICKABLE_COUNTRIES = new Set([...STREET_VIEW_COUNTRIES, ...Object.values(NO_MOVE_EXTRAS).flat()])
@@ -79,7 +79,7 @@ export function trackLevel({ count, tiers }, saved) {
   return { count: count(saved), tier: tiers[reached], next: tiers[reached + 1] }
 }
 
-/** The streak after finishing the daily for `day`: one more if the last was the day before, else 1. */
+/** The streak after finishing a daily, on any track, for `day`: one more if the last was the day before, else 1. */
 export function nextStreak(streak, day) {
   if (streak?.lastDay >= day) return { count: streak.count, best: streak.best, lastDay: streak.lastDay }
   const count = streak?.lastDay === previousDay(day) ? streak.count + 1 : 1

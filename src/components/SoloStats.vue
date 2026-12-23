@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onUnmounted } from 'vue'
-import { DAILY_SETTINGS, dailyName } from '../lib/daily'
+import { DAILY_SETTINGS, dayName } from '../lib/daily'
 import { maxRoundScore } from '../lib/geo'
 import { describeSetup, verdict } from '../lib/soloDaily'
 import { useSoloDailyStore } from '../stores/soloDaily'
@@ -12,7 +12,6 @@ onUnmounted(solo.show())
 const stats = computed(() => solo.stats)
 const number = (n) => Math.round(n).toLocaleString()
 const MOST = DAILY_SETTINGS.rounds * maxRoundScore(DAILY_SETTINGS)
-const weekday = (day) => dailyName(day).replace('Daily · ', '')
 </script>
 
 <template>
@@ -26,11 +25,11 @@ const weekday = (day) => dailyName(day).replace('Daily · ', '')
     </dl>
     <p v-if="stats.same < stats.games" :class="[ui.muted, 'text-[0.75rem]']">Average and best are for {{ describeSetup(stats.settings) }}{{ stats.rescored ? ', since its scoring changed' : '' }}.</p>
     <ol aria-label="Last 7 days" class="grid grid-cols-7 gap-1">
-      <li v-for="d in stats.week" :key="d.day" class="text-[0.7rem]" :title="weekday(d.day)" :aria-label="`${weekday(d.day)}: ${d.total == null ? 'not played' : number(d.total)}`">
+      <li v-for="d in stats.week" :key="d.day" class="text-[0.7rem]" :title="dayName(d.day)" :aria-label="`${dayName(d.day)}: ${d.total == null ? 'not played' : number(d.total)}`">
         <span class="flex h-10 items-end rounded bg-[#e5e0cf]/50">
           <span v-if="d.total != null" class="w-full rounded" :class="d.day === solo.today ? 'bg-brand' : 'bg-brand/45'" :style="{ height: `${Math.max(4, (d.total / MOST) * 100)}%` }"></span>
         </span>
-        <span aria-hidden="true" :class="ui.muted">{{ weekday(d.day).slice(0, 1) }}</span>
+        <span aria-hidden="true" :class="ui.muted">{{ dayName(d.day).slice(0, 1) }}</span>
       </li>
     </ol>
   </div>

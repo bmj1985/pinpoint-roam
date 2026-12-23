@@ -1,4 +1,4 @@
-import { dailyCode, FIRST_DAILY, latestDay, nextDay } from './daily'
+import { dailyCode, FIRST_DAILY, latestDay, nextDay, TRACK_IDS, TRACKS } from './daily'
 import { currentUser, database, deleteAccount, getDb } from './firebase'
 import { FIRST_VIEWS } from './pageViews'
 
@@ -10,7 +10,9 @@ import { FIRST_VIEWS } from './pageViews'
  */
 export function pathsOf(uid, codes, today = latestDay(), created = []) {
   const all = new Set(codes)
-  for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) all.add(dailyCode(day))
+  for (let day = FIRST_DAILY; day <= today; day = nextDay(day)) {
+    for (const track of TRACK_IDS) if (day >= TRACKS[track].first) all.add(dailyCode(day, track))
+  }
   const viewDays = []
   for (let day = FIRST_VIEWS; day <= today; day = nextDay(day)) viewDays.push(day)
   return [

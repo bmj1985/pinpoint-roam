@@ -21,7 +21,8 @@ const past = usePastStore()
 onMounted(past.open)
 
 const TABS = { past: 'Past', 'all-time': 'All-time' }
-const GROUPS = { daily: 'Daily', mine: 'My challenges' }
+const FILTERS = { all: 'All', daily: 'Daily', mine: 'My challenges' }
+const GROUPS = { hare: 'Hare', mine: 'My challenges' }
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const count = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 const points = (n) => Math.round(n).toLocaleString()
@@ -53,14 +54,14 @@ function outcome({ winners, finished, myPlace }) {
         </div>
 
         <template v-if="past.tab === 'past'">
-          <PickOne v-model="past.filter" :choices="{ all: 'All', ...GROUPS }" />
+          <PickOne v-model="past.filter" :choices="FILTERS" />
           <ul v-if="past.rows.length" class="divide-y divide-[#e5e0cf]">
             <li v-for="c in past.rows" :key="c.code">
               <button class="flex w-full items-center justify-between gap-3 py-2 text-left" :disabled="!!ch.busy" @click="ch.open(c.code)">
                 <span class="min-w-0" :class="ui.small">
                   <span class="block text-[1rem] font-bold wrap-anywhere">{{ c.name || c.about }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></span>
                   <span class="block">{{ outcome(c) }}</span>
-                  <!-- Every daily has the same settings, and its day in its name. -->
+                  <!-- A daily's track and day are in its name. -->
                   <span v-if="!c.daily" :class="[ui.muted, 'block']"><template v-if="c.name">{{ c.about }} · </template>closed {{ date.format(c.closesAt) }}</span>
                 </span>
                 <span aria-hidden="true" :class="[ui.muted, 'text-[1.3rem]']">›</span>
@@ -83,7 +84,7 @@ function outcome({ winners, finished, myPlace }) {
         <template v-else>
           <PickOne v-model="past.group" :choices="GROUPS" />
           <p :class="[ui.muted, ui.small, 'text-center']">
-            {{ past.group === 'daily' ? 'Everyone who has finished a daily.' : 'Only challenges you played in.' }}
+            {{ past.group === 'hare' ? 'Everyone who has finished a Hare, the 3-minute daily.' : 'Only challenges you played in.' }}
           </p>
           <template v-if="!past.loading && !past.failed">
             <p v-if="!past.standings.ranked.length" class="text-center">Nobody has finished {{ FEWEST_GAMES }} games yet.</p>

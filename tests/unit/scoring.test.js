@@ -71,7 +71,7 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   })
   test('for now only single player and Your daily use it, and only over the whole world', () => {
     for (const region of ['world', 'famous']) {
-      expect(['single', 'solo', 'challenge', 'daily'].map((kind) => newScoring(kind, region))).toEqual([8, 8, 7, 7])
+      expect(['single', 'solo', 'challenge', 'lightning', 'hare', 'tortoise'].map((kind) => newScoring(kind, region))).toEqual([8, 8, 7, 8, 7, 8])
     }
     for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', region)).toBe(7)
   })

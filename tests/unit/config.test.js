@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayOfCode, dayStarts, FIRST_DAILY, nextDay } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayOfCode, dayStarts, FIRST_DAILY, nextDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
 import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 import { PAGES } from '../../src/lib/pageNames'
@@ -87,6 +87,20 @@ describe('database rules', () => {
       createdBy: 'me', daily: '2026-12-21', name: dailyName('2026-12-21'), closesAt: boardCloses('2026-12-21'), locations: places5, settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
     test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    describe.each(TRACK_IDS)('on the %s track', (track) => {
+      const on = (settings, name = dailyName('2026-12-21', track)) => daily({ name, settings: { ...settings, scoring: 8 }, locations: Array(settings.rounds).fill({}) })
+      const code = dailyCode('2026-12-21', track)
+      test('takes its own settings and name', () => expect(accepts(code, on(TRACKS[track].settings))).toBe(true))
+      test("refuses the other tracks' settings and names", () => {
+        for (const other of TRACK_IDS.filter((id) => id !== track)) {
+          expect(accepts(code, on(TRACKS[other].settings))).toBeFalsy()
+          expect(accepts(code, on(TRACKS[track].settings, dailyName('2026-12-21', other)))).toBeFalsy()
+        }
+      })
+    })
+    test('takes the name Daily from a copy of the game opened before there were tracks', () =>
+      expect(accepts(dailyCode('2026-12-21'), daily({ name: 'Daily · Mon, Dec 21' }))).toBe(true))
+    test('refuses a track there is none of', () => expect(accepts(dailyCode('2026-12-21').replace('9A', '9D'), daily())).toBeFalsy())
     test('takes 5 minutes a round too, from a copy of the game opened before it went down to 3', () =>
       expect(accepts(dailyCode('2026-12-21'), daily({ settings: { ...DAILY_SETTINGS, timeLimit: 300 } }))).toBe(true))
     test('open from the first place its day starts until the last where it ends', () => {

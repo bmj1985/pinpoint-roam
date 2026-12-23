@@ -50,7 +50,7 @@ test('the switch shows dailies or your challenges', async ({ page }) => {
   await expect(rows(page)).toHaveCount(2)
   await pick(page, 'My challenges')
   await expect(page.getByText('Family night')).toBeVisible()
-  await expect(page.getByText(/^Daily ·/)).toHaveCount(0)
+  await expect(page.getByText(/^(Hare|Lightning|Tortoise) ·/)).toHaveCount(0)
 })
 
 test('one opens its final leaderboard, and Back returns to the same list', async ({ page }) => {

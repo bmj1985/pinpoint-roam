@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, latestDay, nextDay, previousDay } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, latestDay, nextDay, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
 import { loadRules, NOW, reads, seed, set, update } from '../support/rulesEmulator'
 
 const HOUR = 3_600_000
@@ -112,6 +112,16 @@ describe('the dailies', () => {
   const ahead = (day, change) => ({ createdBy: 'me', opensAt: dayStarts(day), locations: places(5), ready: true, ...change })
 
   test("today's is taken as the game saves it", async () => expect(await set(`challenges/${dailyCode(today)}`, daily(today))).toBe(true))
+  test.each(TRACK_IDS)("today's %s is taken as the game saves it, with its places saved ahead", async (track) => {
+    const { settings } = TRACKS[track]
+    const code = dailyCode(today, track)
+    expect(await set(`dailyAhead/${code}`, ahead(today, { locations: places(settings.rounds) }))).toBe(true)
+    expect(await set(`challenges/${code}`, daily(today, { name: dailyName(today, track), settings: { ...settings, scoring: 8 }, locations: places(settings.rounds) }))).toBe(true)
+  })
+  test("a track with another's settings or number of places is refused", async () => {
+    expect(await set(`challenges/${dailyCode(today, 'lightning')}`, daily(today, { name: dailyName(today, 'lightning') }))).toBe(false)
+    expect(await set(`dailyAhead/${dailyCode(today, 'tortoise')}`, ahead(today))).toBe(false)
+  })
   test("yesterday's too, while it's still that day somewhere", async () => {
     const day = previousDay(today)
     expect(await set(`challenges/${dailyCode(day)}`, daily(day))).toBe(boardCloses(day) > Date.now())

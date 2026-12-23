@@ -15,7 +15,7 @@ import { byTotal, hasFinished } from '../lib/roundRankings'
 import { creatorLine } from '../lib/creator'
 import { googlePhoto } from '../lib/photo'
 import { listChallenge, listForEveryone } from '../lib/myChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
+import { boardCloses, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, HARE, isDailyCode, nameOfCode, nextDay, nextMidnight, TRACK_IDS, TRACKS } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -72,7 +72,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     ...(challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' }),
   }))
   /** What its creator called it, or '' if they didn't. */
-  const name = computed(() => challenge.value?.name ?? '')
+  const name = computed(() => (challenge.value && isDaily.value ? nameOfCode(code.value) : challenge.value?.name ?? ''))
   /** Whether its creator listed it for everyone, rather than link-only. */
   const listed = computed(() => Boolean(challenge.value?.listed))
   /** "Created by Luke B.", or '' if there's nobody to name. */
@@ -342,24 +342,25 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /**
-   * Opens today's daily challenge, making it first if nobody has today. If
+   * Opens today's daily on a track, making it first if nobody has today. If
    * someone else saves it while this device is still finding places, theirs wins.
    */
-  function openDaily() {
+  function openDaily(track = HARE) {
+    const { settings } = TRACKS[track]
     if (code.value) unload()
     const turn = ++opening
     return withBusy('Opening the daily…', async () => {
       const user = await signIn()
       watchServerTime()
       const day = dayIn(serverNow())
-      const c = dailyCode(day)
+      const c = dailyCode(day, track)
       try {
         if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn)
         // Saved yesterday by whoever opened that day's daily, and readable by now.
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
-          name: dailyName(day), daily: day, createdBy: user.uid,
-          closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: newScoring('daily', DAILY_SETTINGS.region) },
+          name: dailyName(day, track), daily: day, createdBy: user.uid,
+          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(track, settings.region) },
         }
         if (!ahead) busy.value = 'Finding locations…'
         if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
@@ -370,23 +371,26 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /**
-   * Finds tomorrow's daily places in the background and saves them, hidden
+   * Finds the places of tomorrow's dailies, on every track, in the background and saves them, hidden
    * until tomorrow starts somewhere (see database.rules.json), so nobody
    * waits for them. Once a day: if they're ready, nothing happens.
    */
-  let preparing = ''
+  const preparing = new Set()
   async function prepareTomorrow(uid) {
     const day = nextDay(dayIn(serverNow()))
-    const c = dailyCode(day)
-    if (preparing === c) return
-    preparing = c
+    for (const track of TRACK_IDS) await prepareDaily(uid, day, track) // one after another, to go easy on the lookups
+  }
+  async function prepareDaily(uid, day, track) {
+    const c = dailyCode(day, track)
+    if (preparing.has(c)) return
+    preparing.add(c)
     try {
       if ((await get(dbRef(getDb(), `dailyAhead/${c}/ready`))).val()) return
-      const { rounds, region, movement } = DAILY_SETTINGS
+      const { rounds, region, movement } = TRACKS[track].settings
       const locations = await findPlaces(rounds, region, movement)
       await set(dbRef(getDb(), `dailyAhead/${c}`), { createdBy: uid, opensAt: dayStarts(day), locations, ready: true })
     } catch {
-      preparing = '' // someone else got there first, or no connection: tried again next time
+      preparing.delete(c) // someone else got there first, or no connection: tried again next time
     }
   }
 

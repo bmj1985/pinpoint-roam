@@ -26,7 +26,7 @@ const games = {
 /** The database: the games above, with today's daily and what's saved about the player. */
 const data = (results, me) => ({ challenges: { ...games, ...daily(today, results) }, ...(me && { players: { me } }) })
 
-const card = (page) => page.getByRole('region', { name: "Today's daily" })
+const card = (page) => page.getByRole('region', { name: "Today's dailies" })
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const goHome = (page) => card(page).getByRole('button', { name: 'Go Home to play' })
 /** No card, once the leaderboard has had time to show one. */
@@ -46,13 +46,13 @@ test.describe("today's daily not started", () => {
     await guess(page)
     await expect(card(page)).toHaveCount(0)
     await button(page, 'See the leaderboard').click()
-    await expect(card(page)).toContainText("There's a new daily every day on the Home screen: 5 rounds, the same places for everyone.")
+    await expect(card(page)).toContainText("There are three new dailies every day on the Home screen, with the same places for everyone.")
     await goHome(page).click()
     await expect(page).toHaveURL('/')
-    const daily = page.getByRole('group', { name: "Today's daily" })
+    const daily = page.getByRole('group', { name: "Today's dailies" })
     await expect(daily).toHaveCSS('outline-style', 'solid')
     await expect(daily).toHaveCSS('animation-name', 'none') // still: motion makes some people sick
-    await expect(daily.getByRole('button', { name: "Play today's daily" })).toBeInViewport({ ratio: 1 })
+    await expect(daily.getByRole('button', { name: 'Play: Hare' })).toBeInViewport({ ratio: 1 })
     // The browser's Back button returns to the challenge just played.
     await page.goBack()
     await expect(page).toHaveURL('/c/NYT22')
@@ -65,7 +65,7 @@ test.describe("today's daily not started", () => {
   })
 
   test('the outline is gone after a look at another tab, or a reload', async ({ page }) => {
-    const daily = page.getByRole('group', { name: "Today's daily" })
+    const daily = page.getByRole('group', { name: "Today's dailies" })
     for (const leave of [
       async () => { await page.getByRole('tab', { name: 'Single player' }).click(); await page.getByRole('tab', { name: 'Challenge' }).click() },
       () => page.reload(),
@@ -96,7 +96,7 @@ test.describe("today's daily not started", () => {
     await expect(page.getByText('Final standings')).toBeVisible()
     await goHome(page).click()
     await expect(page).toHaveURL('/') // though Back would go to Past challenges
-    await expect(page.getByRole('group', { name: "Today's daily" })).toBeVisible()
+    await expect(page.getByRole('group', { name: "Today's dailies" })).toBeVisible()
   })
 
   for (const [size, viewport] of [['a phone', { width: 390, height: 844 }], ['a small phone', { width: 320, height: 568 }], ['a computer', { width: 1280, height: 800 }]]) {
@@ -125,6 +125,15 @@ test.describe("today's daily finished", () => {
   })
 })
 
+test.describe('another daily track started', () => {
+  const lightning = { ...daily(today, { me: started })[dailyCode(today)], name: dailyName(today, 'lightning') }
+  test.use({ data: { challenges: { ...games, [dailyCode(today, 'lightning')]: lightning } } })
+  test('no card', async ({ page }) => {
+    await page.goto('/c/GST22')
+    await expectNoCard(page)
+  })
+})
+
 test.describe("today's daily started, but not finished", () => {
   test.use({ data: data({ me: started }) })
   test('no card', async ({ page }) => {
@@ -148,7 +157,7 @@ test.describe("many past dailies, but not today's", () => {
   })
   test('the card shows, with the same words', async ({ page }) => {
     await page.goto('/c/GST22')
-    await expect(card(page)).toContainText("There's a new daily every day on the Home screen: 5 rounds, the same places for everyone.")
+    await expect(card(page)).toContainText("There are three new dailies every day on the Home screen, with the same places for everyone.")
   })
   test("never on a daily's own board", async ({ page }) => {
     await page.goto(`/c/${dailyCode(days[1])}`)

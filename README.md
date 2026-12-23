@@ -134,6 +134,8 @@ Setup, once:
 3. Add `https://PROJECT.firebaseapp.com/*` to the Maps key's website restrictions. With a shared key, visits to the test site count towards the live game's daily limit.
 4. Sign in there once, then add your account ID (shown on `/admin`) under `admins` in the test database.
 
+To try things with real history, `node scripts/copy-players-to-test.mjs EMAIL …` says what it would copy of those players' own data from the live game, and `--write` copies it. It only reads the live project, leaves out everyone else's names and results, and needs each player to have signed in to the test site once.
+
 ## Famous places
 
 "Famous places" is a Region choice for single player and challenges, in Move around or No move. Every round is a well-known landmark, seen from Google's own Street View and facing it, and the round result names it. No country is greyed out on the guess map. A game never repeats a landmark, and each browser steers clear of the ones it has shown lately.

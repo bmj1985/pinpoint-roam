@@ -199,6 +199,10 @@ describe('your daily and streak', () => {
     expect(await update('players/me', { streak: { count: 1, best: 1, lastDay: today } })).toBe(true)
     expect(await update('players/me', { streak: { count: 9999, best: 9999, lastDay: today } })).toBe(false)
     expect(await update('players/me', { streak: { count: 1, best: 1, lastDay: today, note: 'x' } })).toBe(false)
+    const played = Date.now() - 60 * 60 * 1000 // a badge has the date of its game, never one to come
+    expect(await update('players/me', { 'badges/spot-on': Date.now() + 60 * 60 * 1000 })).toBe(false)
+    expect(await update('players/me', { 'badges/spot-on': played })).toBe(true)
+    expect(await update('players/me', { 'badges/spot-on': played - 1 })).toBe(false)
   })
 })
 

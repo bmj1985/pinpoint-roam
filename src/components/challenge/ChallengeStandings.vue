@@ -159,12 +159,14 @@ const player = usePlayerStore()
 const streaks = ref({})
 /** Which of the day's games this is, if it's one: each has its own streak. */
 const track = computed(() => trackOfCode(ch.code))
+/** When you played it, for the date on badges: when you finished, or when it closed if you never opened the leaderboard before that. */
+const playedAt = computed(() => ch.myResult?.finishedAt ?? (ch.closed ? ch.closesAt : undefined))
 const meDone = computed(() => ch.standings.some((p) => p.id === ch.uid))
 watch(meDone, (done) => {
-  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily, track: track.value })
+  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily, track: track.value, playedAt: playedAt.value })
 }, { immediate: true })
 watch(() => ch.closed && ch.standings.length, (count) => {
-  if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place })
+  if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place, playedAt: playedAt.value })
 }, { immediate: true })
 // Read again when your own streak changes, so yours shows the day just added.
 watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), streakOf(player.saved, track.value)?.count], async ([ids]) => {

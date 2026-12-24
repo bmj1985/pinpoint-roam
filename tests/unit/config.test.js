@@ -176,6 +176,14 @@ describe('database rules', () => {
       expect('made-up').not.toMatch(ids)
       expect(player.badges.$id['.validate']).toContain('!data.exists()')
     })
+    test('a badge is dated by its game: from December 2026 to now, with a minute to spare for clocks', () => {
+      const NOW = Date.parse('2027-01-10T12:00:00Z')
+      const rule = new Function('$id', 'data', 'newData', 'now', `return ${player.badges.$id['.validate']}`)
+      const ok = (at, exists = false) => rule({ matches: (re) => re.test('first-win') }, { exists: () => exists }, { isNumber: () => typeof at === 'number', val: () => at }, NOW)
+      expect(ok(NOW) && ok(NOW + 30_000) && ok(Date.parse('2026-12-11T12:00:00Z'))).toBe(true)
+      for (const at of [NOW + 61_000, Date.parse('2026-11-30T12:00:00Z'), 0, '5', true]) expect(ok(at)).toBe(false)
+      expect(ok(NOW, true)).toBe(false) // never changed once saved
+    })
     test('every country the game picks, as a key', () => {
       const rule = new Function('$c', 'newData', `return ${player.countries.$c['.validate']}`)
       for (const name of PICKABLE_COUNTRIES) expect(rule(countryKey(name), { val: () => true })).toBe(true)

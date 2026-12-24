@@ -29,7 +29,11 @@ export const usePastStore = defineStore('past', () => {
     !hidden.codes[e.code] && (filter.value === 'all' || e.daily === (filter.value === 'daily'))))
   const page = computed(() => picked.value.slice(0, limit.value))
   const more = computed(() => picked.value.length > limit.value)
-  const rows = computed(() => page.value.map(({ code }) => read[code] && pastRow(code, read[code], uid.value)).filter(Boolean))
+  /** Each with its `batch`: 0 for the first ones, 1 for those the first "Show more" added, and so on. */
+  const rows = computed(() => page.value
+    .map(({ code }, i) => ({ batch: Math.floor(i / PAGE), row: read[code] && pastRow(code, read[code], uid.value) }))
+    .filter(({ row }) => row)
+    .map(({ batch, row }) => ({ ...row, batch })))
 
   // The Daily's board has everyone; the other only games the player was in. The other daily tracks count on neither, so playing
   // three dailies a day doesn't get anyone ranked sooner.

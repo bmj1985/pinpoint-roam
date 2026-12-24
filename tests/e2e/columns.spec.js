@@ -1,4 +1,5 @@
 import { expect, expectFits, test } from '../support/game.js'
+import { boardCloses, dailyCode, dailyName, dayName, FIRST_DAILY, nextDay, TRACK_IDS, TRACKS } from '../../src/lib/daily.js'
 
 // The wider cards and columns that save computers scrolling, and phones keeping one column.
 const HOUR = 3_600_000
@@ -22,7 +23,13 @@ const boxes = (locator) => locator.evaluateAll((all) => all.map((e) => e.getBoun
 const columns = async (locator) => new Set((await boxes(locator)).map((b) => Math.round(b.left))).size
 const roomToScroll = (page) => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
 
-test('Past challenges has three columns on a laptop, read across, and one on a phone', async ({ page }) => {
+/** The most room below any box before the next one in its column. */
+const largestGap = async (locator) => {
+  const all = await boxes(locator)
+  return Math.max(...all.map((b) => Math.min(...all.filter((o) => Math.abs(o.left - b.left) < 2 && o.top > b.top).map((o) => o.top - b.bottom).concat(Infinity))).filter(Number.isFinite))
+}
+
+test('Past challenges has three columns without gaps on a laptop, read down, and one on a phone', async ({ page }) => {
   await page.setViewportSize(LAPTOP)
   await page.goto('/past')
   await page.getByRole('button', { name: 'My challenges' }).click()
@@ -30,11 +37,37 @@ test('Past challenges has three columns on a laptop, read across, and one on a p
   await expect(rows).toHaveCount(9)
   expect(await columns(rows)).toBe(3)
   const [first, second] = await boxes(rows)
-  expect([await rows.first().innerText(), second.top]).toEqual([expect.stringContaining('Past game 1'), first.top])
+  expect([await rows.first().innerText(), second.left]).toEqual([expect.stringContaining('Past game 1'), first.left])
+  expect(await largestGap(rows)).toBeLessThan(2)
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.setViewportSize(PHONE)
-  expect(await columns(rows)).toBe(1)
+  await expect.poll(() => columns(rows)).toBe(1)
   await expectFits(page)
+})
+
+test.describe('with dailies and more than one page of challenges', () => {
+  const today = nextDay(nextDay(FIRST_DAILY))
+  const at = boardCloses(nextDay(FIRST_DAILY)) + HOUR
+  const many = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`MNY${'ABC'[i >> 3]}${2 + (i % 8)}`,
+    { ...challenge(i % 3 ? `Game ${i + 1}` : `Game ${i + 1} with a name so long that it takes two lines`, players(0, 3), 0), closesAt: at - (i + 2) * HOUR }]))
+  const dailies = Object.fromEntries([FIRST_DAILY, nextDay(FIRST_DAILY)].map((day) => [dailyCode(day), { ...challenge(dailyName(day), players(0, 3), 0), daily: day, closesAt: boardCloses(day) }]))
+  test.use({ data: { challenges: { ...many, ...dailies }, myChallenges: { me: Object.fromEntries(Object.entries(many).map(([code, c]) => [code, c.closesAt])) } } })
+  test('dailies have their own column, and Show more leaves the rest in place', async ({ page }) => {
+    expect(boardCloses(today)).toBeGreaterThan(at)
+    await page.clock.install({ time: at })
+    await page.clock.resume()
+    await page.setViewportSize(LAPTOP)
+    await page.goto('/past')
+    const [left, right] = ['Dailies', 'Your challenges'].map((name) => page.getByRole('region', { name }).getByRole('listitem'))
+    await expect(page.getByRole('listitem')).toHaveCount(20)
+    expect([await columns(left), await columns(right)]).toEqual([1, 2])
+    expect(await largestGap(right)).toBeLessThan(2)
+    const before = await boxes(right)
+    await page.getByRole('button', { name: 'Show more' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(26)
+    const after = await boxes(right)
+    expect(after.slice(0, before.length).map((b) => b.left)).toEqual(before.map((b) => b.left))
+  })
 })
 
 test('a long All-time board has two columns on a laptop, and one on a phone', async ({ page }) => {
@@ -105,6 +138,29 @@ test('the new challenge form shows whole on a laptop', async ({ page }) => {
   const form = page.getByRole('group', { name: 'New challenge settings' })
   await expect(form).toBeInViewport({ ratio: 0.99 })
   expect((await form.boundingBox()).height).toBeLessThan(350)
+})
+
+test.describe('with every kind of daily', () => {
+  const days = [TRACKS.hare.first, nextDay(TRACKS.hare.first)]
+  const all = Object.fromEntries(days.flatMap((day) => TRACK_IDS.map((track) => [dailyCode(day, track), { ...challenge(dailyName(day, track), players(0, 3), 0), daily: day, closesAt: boardCloses(day) }])))
+  test.use({ data: { challenges: all, myChallenges: { me: {} } } })
+  test('the Daily filter has a column for each on a laptop, and one list by date on a phone', async ({ page }) => {
+    await page.clock.install({ time: boardCloses(days[1]) + HOUR })
+    await page.clock.resume()
+    await page.setViewportSize(LAPTOP)
+    await page.goto('/past')
+    await page.getByRole('button', { name: 'Daily', exact: true }).click()
+    for (const track of TRACK_IDS) {
+      const rows = page.getByRole('region', { name: TRACKS[track].name }).getByRole('listitem')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText(dayName(days[1]))
+    }
+    expect(await columns(page.getByRole('listitem'))).toBe(3)
+    await page.setViewportSize(PHONE)
+    await expect(page.getByRole('region')).toHaveCount(0)
+    await expect(page.getByRole('listitem').nth(1)).toContainText('Hare · ')
+    await expectFits(page)
+  })
 })
 
 test.describe('the owner', () => {

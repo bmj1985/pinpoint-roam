@@ -30,9 +30,6 @@ export const ui = {
   cardWide: 'max-w-[600px]',
   /** Added to either on computers: room for two columns, and less space around things in a low window, so the whole start card shows without scrolling. */
   cardColumns: 'lg:max-w-[960px] xl:max-w-[1240px] low:gap-3 low:py-5',
-  /** A list that takes as many columns as there's room for, read across. Each row draws a line above it, and the first one's is cut off. */
-  listColumns: 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-8 [clip-path:inset(0_-0.5rem_-0.5rem)]',
-  listItem: '-mt-px border-t border-[#e5e0cf]',
   columns: 'grid min-w-0 gap-[0.9rem] lg:grid-cols-2 lg:gap-x-6',
   /** For small text buttons: a fingertip's height to tap, with the look and the layout unchanged. */
   tapLink: "relative after:absolute after:content-[''] after:-inset-x-1 after:inset-y-[-0.8rem]",

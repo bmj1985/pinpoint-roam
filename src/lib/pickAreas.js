@@ -64,7 +64,7 @@ export const PICK_AREAS = {
     // France counts only for Réunion and Mayotte, the parts inside this box.
     clip: [-36, -26, 38, 60],
     names: new Set([
-      'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
+      'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda',
       'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe', 'France',
     ]),
     // Mostly outside the region, so the guess map keeps France itself grey.

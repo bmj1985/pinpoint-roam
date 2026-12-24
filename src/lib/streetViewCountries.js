@@ -7,6 +7,8 @@
  * Madagascar and Guernsey are left out too (December 2026): a 2,000-round
  * test never landed in either. Google has almost nothing in Madagascar, and
  * Guernsey's Street View is all community-made drives, not Google's own.
+ * So is Tanzania: Google covers so little of it that a 25,000-round test lost
+ * a fifth of its turns, and the rest kept landing in the same few areas.
  */
 export const STREET_VIEW_COUNTRIES = new Set([
   // Americas
@@ -24,7 +26,7 @@ export const STREET_VIEW_COUNTRIES = new Set([
   'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Indonesia', 'Philippines',
   'Japan', 'South Korea', 'Taiwan',
   // Africa
-  'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
+  'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda',
   'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe',
   // Oceania
   'Australia', 'New Zealand',

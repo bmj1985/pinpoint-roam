@@ -1,10 +1,6 @@
 import { loadGoogleMaps } from '../src/lib/googleMaps'
-import { createSearch } from '../src/lib/randomPanorama'
+import { createSearch, MAX_ATTEMPTS, TRIES_PER_PLACE } from '../src/lib/randomPanorama'
 import { loadPickArea, pickPlace } from '../src/lib/pickAreas'
-
-// Same constants as findRandomPanorama.
-const MAX_ATTEMPTS = 48
-const TRIES_PER_PLACE = 16
 
 window.calls = 0
 window.ready = (async () => {
@@ -32,8 +28,8 @@ window.round = async (movement) => {
 }
 window.places = async (movement) => (await loadPickArea('world', movement)).places.map((p) => p.name)
 
-/** One pick of a named place, like a round would try it: up to 16 lookups. */
-window.tryPlace = async (name, movement, tries = 16) => {
+/** One pick of a named place, like a round would try it: up to 64 tries. */
+window.tryPlace = async (name, movement, tries = TRIES_PER_PLACE) => {
   searches[movement] ??= createSearch('world', movement)
   const { area, tryIn } = await searches[movement]
   const place = area.places.find((p) => p.name === name)

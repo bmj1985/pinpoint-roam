@@ -5,11 +5,12 @@ import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 import { FAMOUS, loadFamousPlaces } from './famous'
 
-const MAX_ATTEMPTS = 48
+export const MAX_ATTEMPTS = 128
 // Points tried in one country (or US state) before picking another. Many, so
 // a country with patchy coverage still comes up as often as the rest: switching
-// after a few misses would quietly skip it.
-const TRIES_PER_PLACE = 16
+// after a few misses would quietly skip it. At 16, Laos lost a quarter of its
+// turns in a 25,000-round test; at 64 it should lose fewer than 1 in 200.
+export const TRIES_PER_PLACE = 64
 // Random points drawn in a place, looking for one inside its exact borders:
 // only 3% of points in Monaco's rough outline are in Monaco.
 const POINT_TRIES = 200

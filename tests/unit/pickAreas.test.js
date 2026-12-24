@@ -193,13 +193,16 @@ describe('the real regions', () => {
       expect(names('none').has(name)).toBe(true)
     }
   })
-  test.each([['world', 'Madagascar'], ['africa', 'Madagascar'], ['world', 'Guernsey'], ['europe', 'Guernsey']])(
-    '%s Move around rounds leave out %s (no Google-made Street View to speak of), No move keeps it', (region, name) => {
+  test.each([
+    ['world', 'Madagascar'], ['africa', 'Madagascar'], ['world', 'Guernsey'], ['europe', 'Guernsey'],
+    ['world', 'Tanzania'], ['africa', 'Tanzania'],
+  ])(
+    '%s Move around rounds leave out %s (hardly any Google-made Street View), No move keeps it', (region, name) => {
       expect(pickAreaConfig(region, 'move').names.has(name)).toBe(false)
       expect(pickAreaConfig(region, 'none').names.has(name)).toBe(true)
     },
   )
-  test.each([['world', 'Macao'], ['asia', 'Macao']])(
+  test.each([['world', 'Macao'], ['asia', 'Macao'], ['world', 'Laos'], ['asia', 'Laos']])(
     '%s Move around rounds keep %s', (region, name) => expect(pickAreaConfig(region, 'move').names.has(name)).toBe(true),
   )
   test.each(['europe', 'asia', 'africa'])('every country %s picks from is in the World too', (region) => {

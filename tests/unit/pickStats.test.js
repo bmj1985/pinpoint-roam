@@ -102,7 +102,7 @@ describe('the summary', () => {
   })
   test('knows how many countries World has', async () => {
     const { move, none } = await worldSizes()
-    expect(move).toBe(116)
+    expect(move).toBe(115)
     expect(none).toBeGreaterThan(move)
   })
   test('gives names in full', () => expect(fullCountryName('Bosnia and Herz.')).toBe('Bosnia and Herzegovina'))

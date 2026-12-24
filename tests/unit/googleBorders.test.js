@@ -58,6 +58,16 @@ describe("shading with Google's borders", () => {
     // In-play countries get a fill too faint to see, so their clicks reach the layer as well.
     expect(map.layer.style({ feature: { placeId: 'vn' } })).toMatchObject({ fillOpacity: 0.01, strokeOpacity: 0 })
   })
+  test('leaves a grey country clear, clicks included, in a game that already has a place there', async () => {
+    const map = fakeMap(true)
+    const spots = [{ lat: 35, lng: 105 }]
+    const shading = await shadeUnplayableCountries(map, { region: 'world', movement: 'move', placeIds: TABLE, spots })
+    expect(map.layer.style({ feature: { placeId: 'cn' } })).toMatchObject({ fillOpacity: 0.01 })
+    expect(map.layer.style({ feature: { placeId: 'pk' } })).toMatchObject({ fillOpacity: 0.45 })
+    const latLng = { lat: () => 30, lng: () => 103 }
+    expect(await greyAtClick(shading, { features: [{ placeId: 'cn' }], latLng })).toBeNull()
+    expect(await greyAtMapClick(shading, { lat: 30, lng: 103 })).toBeNull()
+  })
   test('falls back to our own outlines when it does not', async () => {
     serveOutlines()
     const map = fakeMap(false)

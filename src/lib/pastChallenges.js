@@ -1,5 +1,5 @@
 import { creatorLine } from './creator'
-import { boardCloses, dailyCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, TRACK_IDS, TRACKS } from './daily'
+import { boardCloses, dailyCode, dayName, dayOfCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, trackOfCode, TRACK_IDS, TRACKS } from './daily'
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
@@ -41,6 +41,8 @@ export function pastRow(code, c, uid) {
     about: describeSettings(c.settings),
     closesAt: c.closesAt,
     daily: Boolean(c.daily),
+    // Which of the day's games it was, and when.
+    ...(isDailyCode(code) && { track: trackOfCode(code), day: dayName(dayOfCode(code)) }),
     finished: players.length,
     winners: players.filter((p) => p.place === 1).map(({ id, name }) => ({ id, name })),
     myPlace: players.find((p) => p.id === uid)?.place ?? null,

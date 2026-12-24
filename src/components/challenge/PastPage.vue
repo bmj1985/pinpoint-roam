@@ -1,40 +1,46 @@
 <script setup>
 import { computed, onMounted } from 'vue'
+import { TRACK_IDS, TRACKS } from '../../lib/daily'
 import { currentUser } from '../../lib/firebase'
 import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
-import { shortName } from '../../lib/playerNames'
 import { leave, leaveLabel } from '../../lib/route'
-import { inColumns, ordinal } from '../../lib/roundRankings'
+import { inColumns } from '../../lib/roundRankings'
 import { switchTab } from '../../lib/keys'
 import { ui } from '../../lib/ui'
-import { useChallengeStore } from '../../stores/challenge'
+import { roomy } from '../../lib/wide'
 import { usePastStore } from '../../stores/past'
 import AccountBar from '../account/AccountBar.vue'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import HiddenNote from './HiddenNote.vue'
 import PickOne from './PickOne.vue'
-import RemoveChallenge from './RemoveChallenge.vue'
+import PastList from './PastList.vue'
 
 /** Closed challenges, each opening its final leaderboard, and the all-time standings. On computers both are in columns. */
-const ch = useChallengeStore()
 const past = usePastStore()
 onMounted(past.open)
 
 const TABS = { past: 'Past', 'all-time': 'All-time' }
 const FILTERS = { all: 'All', daily: 'Daily', mine: 'My challenges' }
 const GROUPS = { daily: 'The Daily', mine: 'My challenges' }
-const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const count = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
+/**
+ * On computers, what's shown is apart by kind if there's more than one: dailies from challenges, as a daily takes less
+ * room, and with only dailies picked, each of the day's games. Phones have one list, newest first.
+ */
+const groups = computed(() => {
+  const kinds = past.filter === 'daily'
+    ? TRACK_IDS.map((id) => ({ title: `${TRACKS[id].icon} ${TRACKS[id].name}`, rows: past.rows.filter((c) => c.track === id).map((c) => ({ ...c, name: c.day })) }))
+    : [{ title: 'Dailies', rows: past.rows.filter((c) => c.daily) }, { title: 'Your challenges', rows: past.rows.filter((c) => !c.daily) }]
+  const some = kinds.filter((g) => g.rows.length)
+  return roomy.value && some.length > 1 ? some : [{ title: undefined, rows: past.rows }]
+})
+/** Challenges get twice the room of the dailies beside them. */
+const groupColumns = computed(() => {
+  if (groups.value.length < 2) return ''
+  return past.filter === 'daily' ? 'grid grid-cols-3 gap-x-8' : 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-8'
+})
 const boards = computed(() => inColumns([...past.standings.ranked, ...past.standings.waiting]))
 const points = (n) => Math.round(n).toLocaleString()
-
-/** "Luke S. won · you came 2nd of 5", or what there is to say with one player. */
-function outcome({ winners, finished, myPlace }) {
-  const names = winners.map((w) => (w.id === past.uid ? 'You' : shortName(w.name))).join(' and ')
-  if (finished === 1) return `Only ${names === 'You' ? 'you' : names} finished`
-  const won = `${names} ${winners.length > 1 ? 'tied' : 'won'}`
-  return myPlace > 1 ? `${won} · you came ${ordinal(myPlace)} of ${finished}` : `${won} · ${finished} finished`
-}
 </script>
 
 <template>
@@ -56,25 +62,12 @@ function outcome({ winners, finished, myPlace }) {
 
         <template v-if="past.tab === 'past'">
           <PickOne v-model="past.filter" :choices="FILTERS" />
-          <ul v-if="past.rows.length" :class="ui.listColumns">
-            <li v-for="c in past.rows" :key="c.code" :class="ui.listItem">
-              <button class="flex w-full items-center justify-between gap-3 py-2 text-left" :disabled="!!ch.busy" @click="ch.open(c.code)">
-                <span class="min-w-0" :class="ui.small">
-                  <span class="block text-[1rem] font-bold wrap-anywhere">{{ c.name || c.about }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></span>
-                  <span class="block">{{ outcome(c) }}</span>
-                  <!-- A daily's track and day are in its name. -->
-                  <span v-if="!c.daily" :class="[ui.muted, 'block']"><template v-if="c.name">{{ c.about }} · </template>closed {{ date.format(c.closesAt) }}</span>
-                </span>
-                <span aria-hidden="true" :class="[ui.muted, 'text-[1.3rem]']">›</span>
-              </button>
-              <RemoveChallenge
-                v-if="c.removal"
-                :code="c.code" :name="c.name || c.about" :removal="c.removal" :played="c.played"
-                :class="[ui.muted, ui.small, '-mt-2 block pb-1']"
-                @deleted="past.forget"
-              />
-            </li>
-          </ul>
+          <div v-if="past.rows.length" :class="groupColumns">
+            <section v-for="g in groups" :key="g.title" :aria-label="g.title">
+              <h2 v-if="g.title" class="border-b border-[#e5e0cf] pb-1 font-bold text-brand">{{ g.title }}</h2>
+              <PastList :rows="g.rows" />
+            </section>
+          </div>
           <p v-else-if="!past.loading && !past.failed" :class="[ui.muted, 'text-center']">
             {{ past.filter === 'daily' ? 'No past dailies yet.' : 'Nothing here yet. Challenges you create or join show up here once they close.' }}
           </p>

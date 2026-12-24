@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.resume()
 })
 
-test('closed dailies and your own challenges, newest first, without other groups\' games', async ({ page }) => {
+test('closed dailies and your own challenges, apart and newest first, without other groups\' games', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Past challenges' }).click()
   await expect(page).toHaveURL('/past')
@@ -38,8 +38,10 @@ test('closed dailies and your own challenges, newest first, without other groups
   await expect(rows(page)).toHaveCount(3)
   const texts = await rows(page).allInnerTexts()
   expect(texts[0]).toMatch(/Luke S\. won.*2 finished/s)
-  expect(texts[1]).toMatch(/Family night.*Luke S\. won.*you came 2nd of 2/s)
-  expect(texts[2]).toMatch(/You won.*2 finished/s)
+  expect(texts[1]).toMatch(/You won.*2 finished/s)
+  expect(texts[2]).toMatch(/Family night.*Luke S\. won.*you came 2nd of 2/s)
+  await expect(page.getByRole('region', { name: 'Dailies' }).getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Your challenges' }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('Another group')).toHaveCount(0)
   await expect(page.getByText(dailyName(FIRST_DAILY))).toHaveCount(0)
 })
@@ -111,6 +113,10 @@ test.describe('on a small phone', () => {
   test('everything fits', async ({ page }) => {
     await page.goto('/past')
     await expect(page.getByText('Family night')).toBeVisible()
+    // One list, newest first.
+    await expect(rows(page)).toHaveCount(3)
+    await expect(rows(page).nth(1)).toContainText('Family night')
+    await expect(page.getByRole('region')).toHaveCount(0)
     await expectFits(page)
     await page.getByRole('tab', { name: 'All-time' }).click()
     await expect(page.getByRole('row', { name: /Luke S\./ })).toBeVisible()

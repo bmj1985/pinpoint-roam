@@ -55,6 +55,8 @@ const rows = computed(() =>
 const parts = computed(() => (wide.value && !compact.value ? inColumns(rows.value) : [rows.value]))
 const twoColumns = computed(() => parts.value.length > 1)
 const showsFinal = computed(() => shownRound.value === FINAL)
+/** In two columns, if any score in a round has its sum on a second line, every row is as tall, so the columns line up. */
+const twoLines = computed(() => twoColumns.value && !showsFinal.value && rows.value.some((p) => hasSum(p.round)))
 /** 🏆 for the winners: the best total on Final, the best score in a round. */
 const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
@@ -249,9 +251,9 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
           <tr
             v-for="p in part"
             :key="p.id"
-            :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner }"
+            :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner, 'h-10': twoLines }"
           >
-            <td :class="[ui.td, 'w-7 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+            <td :class="[ui.td, 'w-7 pr-1.5 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
             <!-- Takes the room the numbers leave: a long name shortens, beside its dot. -->
             <td :class="[ui.td, 'w-full max-w-0']">
               <span class="flex min-w-0 items-center gap-1">
@@ -273,7 +275,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
               <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
                 {{ p.score == null ? '—' : p.score.toLocaleString() }}
                 <!-- On a small phone the final place goes under the score, to leave names room. -->
-                <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block', twoColumns && hasSum(p.round) && 'block']">({{ ordinal(p.finalPlace) }})</span>
+                <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block', twoLines && 'block']">({{ ordinal(p.finalPlace) }})</span>
               </td>
             </template>
           </tr>

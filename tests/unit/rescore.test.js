@@ -5,9 +5,10 @@ import * as daily from '../../src/lib/daily'
 import * as geo from '../../src/lib/geo'
 import * as movement from '../../src/lib/movement'
 import * as past from '../../src/lib/pastChallenges'
+import * as ranks from '../../src/lib/roundRankings'
 import * as solo from '../../src/lib/soloDaily'
 
-const lib = { ...badges, ...daily, ...geo, ...movement, ...past, ...solo }
+const lib = { ...badges, ...daily, ...geo, ...movement, ...past, ...ranks, ...solo }
 const run = (data) => rescore(data, lib, 5000)
 const HOUR = { region: 'world', movement: 'move', rounds: 1, timeLimit: 3600, speed: false, scoring: 8 }
 const result = (score, distanceKm, more = {}) => ({ name: 'x', finishedAt: 100, total: score, rounds: [{ lat: 1, lng: 2, distanceKm, score, ...more }] })
@@ -50,6 +51,13 @@ describe('scoring past games again', () => {
     const { changes, report } = run({ challenges: { A: challenge({ me: result(4663, 40), you: result(10, undefined) }) } })
     expect(changes).toEqual({})
     expect(report.skipped).toEqual(['A'])
+  })
+  test('a game someone is in the middle of waits for a later run', () => {
+    const { finishedAt: _, ...open } = result(4781, 40.2336)
+    const data = (startedAt) => ({ challenges: { A: challenge({ me: { ...open, startedAt } }, { rounds: 3 }) } })
+    const late = 100 * 3_600_000
+    expect(rescore(data(late - 60_000), lib, late)).toMatchObject({ changes: {}, report: { playing: ['A'] } })
+    expect(rescore(data(late - 20 * 3_600_000), lib, late).changes['challenges/A/settings/scoring']).toBe(15)
   })
   test('"Your daily" games too, with the choices they were played with', () => {
     const code = daily.dailyCode('2026-12-21')

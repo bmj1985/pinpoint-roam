@@ -2,6 +2,8 @@
  * Scores every saved guess again with the rules a new game with the same settings gets today: in challenges, the
  * dailies and "Your daily". Totals follow, and saved wins move with a closed challenge's winner. A badge the new scores
  * earn is added, and none is taken away. Running it twice does no harm.
+ * A game someone may be in the middle of is left for a later run, because the open page would keep its old rules and
+ * a round played meanwhile would be lost. For the same reason read, work out and write within a minute or so.
  * Other single player games are saved without their guesses, so they can't be scored again.
  *
  *   npx firebase-tools database:get / --project PROJECT > data.json        (private player data: keep it out of the repository, and as the backup)
@@ -11,6 +13,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+/** A game not finished this long after it started, or after its last round started, is no longer being played. */
+const PLAYING_MS = 12 * 3_600_000
 /** What scoring adds to a round. Everything else, like the pin, stays. */
 const PARTS = ['score', 'distanceScore', 'seconds', 'multiplier', 'countryBonus', 'continentBonus', 'countryPenalty', 'continentPenalty', 'latitudeBonus', 'latitudeOff']
 const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
@@ -18,9 +22,10 @@ const entries = (rounds) => Object.entries(rounds ?? {}).filter(([, round]) => r
 
 /** `lib` has the game's own rules, from src/lib. Returns { changes: { path: value }, report }. */
 export function rescore({ challenges, soloResults, players }, lib, now = Date.now()) {
-  const { newScoring, scoreGuess, speedCounts, board, soloSettings, trackOfCode, gameBadges, winBadges } = lib
+  const { newScoring, scoreGuess, speedCounts, board, soloSettings, trackOfCode, gameBadges, winBadges, hasFinished } = lib
+  const playing = (r, rounds) => !hasFinished(r, rounds) && Math.max(r.startedAt ?? 0, r.roundStartedAt ?? 0) > now - PLAYING_MS
   const changes = {}
-  const report = { games: 0, results: 0, rounds: 0, skipped: [], totals: [], winners: [], places: 0, badges: [], lostSpotOn: [] }
+  const report = { games: 0, results: 0, rounds: 0, skipped: [], playing: [], totals: [], winners: [], places: 0, badges: [], lostSpotOn: [] }
 
   /** A result with its rounds scored again, or null if one lacks what that takes. */
   function again(result, settings) {
@@ -56,6 +61,10 @@ export function rescore({ challenges, soloResults, players }, lib, now = Date.no
     if (!c.settings) continue
     const settings = { region: 'world', ...c.settings }
     settings.scoring = newScoring(settings)
+    if (settings.scoring !== c.settings.scoring && Object.values(c.results ?? {}).some((r) => playing(r, settings.rounds))) {
+      report.playing.push(code)
+      continue
+    }
     const results = Object.fromEntries(Object.entries(c.results ?? {}).map(([uid, r]) => [uid, again(r, settings)]))
     // One player's old points beside others' new ones would be unfair, so a challenge is scored again whole or not at all.
     if (Object.values(results).includes(null)) {
@@ -73,6 +82,10 @@ export function rescore({ challenges, soloResults, players }, lib, now = Date.no
     for (const [code, result] of Object.entries(games)) {
       const settings = soloSettings(trackOfCode(code), result)
       settings.scoring = newScoring(settings)
+      if (settings.scoring !== result.scoring && playing(result, settings.rounds)) {
+        report.playing.push(code)
+        continue
+      }
       const after = again(result, settings)
       if (!after) {
         report.skipped.push(code)
@@ -133,7 +146,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true, ws: false }, appType: 'custom' })
   try {
     const lib = {}
-    for (const file of ['geo', 'movement', 'pastChallenges', 'soloDaily', 'daily', 'badges']) Object.assign(lib, await vite.ssrLoadModule(`/src/lib/${file}.js`))
+    for (const file of ['geo', 'movement', 'pastChallenges', 'soloDaily', 'daily', 'badges', 'roundRankings']) Object.assign(lib, await vite.ssrLoadModule(`/src/lib/${file}.js`))
     const { changes, report } = rescore(JSON.parse(readFileSync(process.argv[2], 'utf8')), lib)
     console.log(JSON.stringify(changes))
     const { totals, ...rest } = report

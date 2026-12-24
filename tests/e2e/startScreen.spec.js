@@ -170,7 +170,7 @@ test.describe('"How scoring works"', () => {
       await page.keyboard.press('Escape')
     }
   })
-  test('a chart and the points go by the time limit on both tabs, but not in a smaller region', async ({ page }) => {
+  test('a chart and the points go by the time limit on both tabs, in every region', async ({ page }) => {
     const chart = page.getByRole('img', { name: /^Chart of points by distance/ }).filter({ visible: true })
     await minutesBox(page).fill('1')
     await open(page)
@@ -183,7 +183,7 @@ test.describe('"How scoring works"', () => {
     await page.keyboard.press('Escape')
     await field(page, 'Region').selectOption('United States')
     await open(page)
-    await expect(chart).toHaveAccessibleName(/500 miles away, 3,344 points\./)
+    await expect(chart).toHaveAccessibleName(/500 miles away, 1 min: 4,177 points/)
     await page.keyboard.press('Escape')
     await tab(page, 'Challenge').click()
     await open(page)

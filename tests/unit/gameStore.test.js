@@ -322,15 +322,15 @@ describe('the best score on this device', () => {
       expect(game.bestScore).toBe(0)
     }
   })
-  test('is kept apart for each time limit, which changes the points, except 5 minutes and regions scored as before', async () => {
+  test('is kept apart for each time limit, which changes the points, except 5 minutes, in every region', async () => {
     await play({ region: 'world', timeLimit: 300 })
     await play({ region: 'usa', timeLimit: 300 })
     const best = async (options) => { await game.startGame({ rounds: 1, ...options }); return game.bestScore }
     expect(await best({ region: 'world', timeLimit: 60 })).toBe(0)
     expect(game.settings.scoring).toBe(8)
     expect(await best({ region: 'world', timeLimit: 300 })).toBe(5000)
-    expect(await best({ region: 'usa', timeLimit: 60 })).toBe(5000)
-    expect(game.settings.scoring).toBe(7)
+    expect(await best({ region: 'usa', timeLimit: 300 })).toBe(5000)
+    expect(await best({ region: 'usa', timeLimit: 60 })).toBe(0)
   })
   test('speed games from before scoring 7 lost more to time, so their best is kept apart', async () => {
     localStorage.setItem('pinpoint-roam:best', JSON.stringify({ 'world:1:move:4:speed': 4000 }))

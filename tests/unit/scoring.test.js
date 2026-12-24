@@ -87,14 +87,13 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   test('older games keep their points, whatever their time limit', () => {
     for (const scoring of [undefined, 2, 6, 7]) expect(distanceScale(game({ scoring, timeLimit: 60 }))).toBe(2000)
   })
-  test('new games use it only over the whole world', () => {
-    for (const region of ['world', 'famous']) expect(newScoring({ region, timeLimit: 300 })).toBe(8)
-    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring({ region })).toBe(7)
+  test('new games use it in every region', () => {
+    for (const region of ['world', 'famous', 'usa', 'europe', 'asia', 'africa']) expect(newScoring({ region, timeLimit: 300 })).toBe(8)
   })
   test('games where speed counts get the version where it weighs more, forgiving misses just the same', () => {
     const speedy = (region) => newScoring({ region, movement: 'move', timeLimit: 60, speed: true })
     expect(speedy('world')).toBe(14)
-    expect(speedy('usa')).toBe(13)
+    expect(speedy('usa')).toBe(14)
     expect(distanceScale(game({ scoring: 14, timeLimit: 60 }))).toBe(distanceScale(game({ scoring: 8, timeLimit: 60 })))
     expect(distanceScale(game({ scoring: 13, timeLimit: 60 }))).toBe(2000)
   })
@@ -114,10 +113,10 @@ describe('close misses cost more in long rounds (15 and 16)', () => {
     expect([at(60), at(10), at(5)].map((s) => spotOnDistance(game(s)))).toEqual(['150 feet', '150 feet', '650 feet'])
   })
   test('no limit counts as an hour', () => expect(score(40, at(0))).toBe(score(40, at(60))))
-  test('new World and Famous games over 5 minutes use it, with or without speed', () => {
+  test('new games over 5 minutes use it, with or without speed', () => {
     const of = (more) => newScoring({ region: 'world', movement: 'move', timeLimit: 360, ...more })
     expect([of(), of({ timeLimit: 0 }), of({ region: 'famous' }), of({ speed: true })]).toEqual([15, 15, 15, 16])
-    expect([of({ timeLimit: 300 }), of({ timeLimit: 300, speed: true }), of({ region: 'usa' })]).toEqual([8, 14, 7])
+    expect([of({ timeLimit: 300 }), of({ timeLimit: 300, speed: true }), of({ region: 'usa' })]).toEqual([8, 14, 15])
     expect(speedMultiplier(200, 1800, 16)).toBe(speedMultiplier(200, 1800, 14))
   })
 })

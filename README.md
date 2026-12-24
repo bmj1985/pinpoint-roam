@@ -137,6 +137,8 @@ Setup, once:
 
 To try things with real history, `node scripts/copy-live-to-test.mjs` says what copying the live database there would change, and `--write` does it, after a backup of the test database. It only reads the live project. Whoever has signed in to the test site gets their history under their account there, so run it again for anyone who signs in later. Everyone else gets a made-up name with their real scores and guesses, except those whose email is given (`node scripts/copy-live-to-test.mjs EMAIL …`). Today's dailies are left out, so they can still be played there.
 
+After a change of scoring, `node scripts/rescore.mjs` works out what every saved guess is worth with today's rules, and the wins and badges that follow (see the file for how to run it on a project's database).
+
 ## Famous places
 
 "Famous places" is a Region choice for single player and challenges, in Move around or No move. Every round is a well-known landmark, seen from Google's own Street View and facing it, and the round result names it. No country is greyed out on the guess map. A game never repeats a landmark, and each browser steers clear of the ones it has shown lately.

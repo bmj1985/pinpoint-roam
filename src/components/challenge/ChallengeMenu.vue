@@ -267,7 +267,7 @@ function create() {
         every round.
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:col-span-4']">
-        {{ gameHint({ ...settings, scoring: newScoring('challenge', settings) }) }}
+        {{ gameHint({ ...settings, scoring: newScoring(settings) }) }}
         {{
           form.listed
             ? "Anyone signed in can find and join it on the Challenge tab."

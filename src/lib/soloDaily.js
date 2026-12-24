@@ -22,7 +22,7 @@ const closestOf = (games) =>
  */
 export function soloSettings(track, result) {
   const { settings } = TRACKS[track]
-  if (!result) return { ...settings, scoring: newScoring('solo', settings) }
+  if (!result) return { ...settings, scoring: newScoring(settings) }
   const { timeLimit, speed, scoring } = { ...BEFORE, ...result }
   return { ...settings, timeLimit, speed, scoring }
 }

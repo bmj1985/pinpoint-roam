@@ -158,11 +158,11 @@ test.describe('"How scoring works"', () => {
       await slider(page, 'Round time').press('Home') // a shorter round ends sooner
       await expect(slider(page, 'Round time')).toHaveCount(1)
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '0:20') // the free look, then 10 seconds
-      await expect(points(page)).toHaveText(name === 'Challenge' ? '334' : '418')
+      await expect(points(page)).toHaveText('418')
       await page.keyboard.press('Escape')
     }
   })
-  test('a chart and the points go by the time limit in a single player game, but not yet in a challenge', async ({ page }) => {
+  test('a chart and the points go by the time limit on both tabs, but not in a smaller region', async ({ page }) => {
     const chart = page.getByRole('img', { name: /^Chart of points by distance/ }).filter({ visible: true })
     await minutesBox(page).fill('1')
     await open(page)
@@ -179,9 +179,9 @@ test.describe('"How scoring works"', () => {
     await page.keyboard.press('Escape')
     await tab(page, 'Challenge').click()
     await open(page)
-    await expect(chart).toHaveAccessibleName(/500 miles away, 3,344 points\./)
-    await expect(dialog(page).getByText("Time doesn't affect your points.")).toBeVisible()
-    await expect(slider(page, 'Round time')).toHaveCount(0)
+    await expect(chart).toHaveAccessibleName(/1 min: 4,177 points, 5 min: 3,344 points, 30 min: 1,866 points/)
+    await expect(dialog(page).getByText("How fast you guess doesn't affect your points, but the time limit does.")).toBeVisible()
+    await expect(slider(page, 'Round time')).toHaveCount(1)
     await expect(slider(page, 'Distance off')).toHaveCount(1)
   })
   test("without the chart, when it can't be fetched, the points are still there", async ({ page }) => {

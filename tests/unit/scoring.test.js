@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
 import { roundClock, speedCounts, speedMultiplier, startDelay } from '../../src/lib/movement'
 
@@ -87,24 +87,16 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
   test('older games keep their points, whatever their time limit', () => {
     for (const scoring of [undefined, 2, 6, 7]) expect(distanceScale(game({ scoring, timeLimit: 60 }))).toBe(2000)
   })
-  test('for now only single player and Your daily use it, and only over the whole world', () => {
-    for (const region of ['world', 'famous']) {
-      expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region }))).toEqual([8, 8, 7, 8, 7, 8])
-    }
-    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring('single', { region })).toBe(7)
+  test('new games use it only over the whole world', () => {
+    for (const region of ['world', 'famous']) expect(newScoring({ region })).toBe(8)
+    for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring({ region })).toBe(7)
   })
   test('games where speed counts get the version where it weighs more, forgiving misses just the same', () => {
-    const speedy = (kind, region) => newScoring(kind, { region, movement: 'move', timeLimit: 60, speed: true })
-    expect(['single', 'solo', 'challenge', 'hare'].map((kind) => speedy(kind, 'world'))).toEqual([14, 14, 13, 14])
-    expect(speedy('single', 'usa')).toBe(13)
+    const speedy = (region) => newScoring({ region, movement: 'move', timeLimit: 60, speed: true })
+    expect(speedy('world')).toBe(14)
+    expect(speedy('usa')).toBe(13)
     expect(distanceScale(game({ scoring: 14, timeLimit: 60 }))).toBe(distanceScale(game({ scoring: 8, timeLimit: 60 })))
     expect(distanceScale(game({ scoring: 13, timeLimit: 60 }))).toBe(2000)
-  })
-  test('the test site has it for every kind of game', () => {
-    vi.stubEnv('MODE', 'test-site')
-    expect(['single', 'solo', 'challenge', 'hare', 'daily', 'tortoise'].map((kind) => newScoring(kind, { region: 'world' }))).toEqual(Array(6).fill(8))
-    expect(newScoring('challenge', { region: 'usa' })).toBe(7)
-    vi.unstubAllEnvs()
   })
 })
 

@@ -71,20 +71,13 @@ export const CONTINENT_SHARE = 0.1
  * only the test site ever made ones with 9 to 12. The first challenges have none of these.
  */
 /**
- * The kinds of game whose time limit sets how much a miss is forgiven (scoring 8 or 14), which is being brought in one kind at a time:
- * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'daily', the group daily.
- * The other daily tracks, 'hare' and 'tortoise', have had it from their first day.
- * Add a kind here to move it over. Games already made keep the version saved with them.
+ * Where a new game's time limit sets how much a miss is forgiven (scoring 8 or 14). Smaller regions don't have it: a miss
+ * that's poor within the USA would be forgiven in a short round. Games already made keep the version saved with them.
  */
-const TIMED_KINDS = ['single', 'solo', 'hare', 'tortoise']
-/** The kinds still to come, which already use it on the test site (see scripts/deploy-test.mjs), to try them there first. */
-const TIMED_NEXT = ['challenge', 'daily']
-const isTimed = (kind) => TIMED_KINDS.includes(kind) || (import.meta.env?.MODE === 'test-site' && TIMED_NEXT.includes(kind))
-/** Smaller regions don't: a miss that's poor within the USA would be forgiven in a short round. */
 const TIMED_REGIONS = ['world', FAMOUS]
 /** The scoring version for a new game. */
-export function newScoring(kind, settings) {
-  const timed = isTimed(kind) && TIMED_REGIONS.includes(settings.region)
+export function newScoring(settings) {
+  const timed = TIMED_REGIONS.includes(settings.region)
   if (speedCounts(settings)) return timed ? 14 : 13
   return timed ? 8 : 7
 }

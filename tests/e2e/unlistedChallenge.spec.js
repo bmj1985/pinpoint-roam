@@ -22,6 +22,9 @@ test("a new challenge that can't be saved to your list says so, and Try again ad
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(note).toContainText(code)
   await expectFits(page)
+  // Home tries again by itself. Until that has given up, it could save the challenge before the click.
+  await page.clock.runFor(20_000)
+  await expect(note).toContainText(code)
   await refuse(page, false)
   await note.getByRole('button', { name: 'Try again' }).click()
   await expect(note).toHaveCount(0)

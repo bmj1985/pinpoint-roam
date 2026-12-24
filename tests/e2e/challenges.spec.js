@@ -163,7 +163,7 @@ test('creating a named challenge gives it its own address and link', async ({ pa
   const code = path(page).split('/')[2]
   await expect(page.locator('input[readonly]')).toHaveValue(new RegExp(`/c/${code}$`))
   const saved = (await database(page)).data.challenges[code]
-  expect(saved).toMatchObject({ name: 'Friday Night', createdBy: 'me', settings: { scoring: 7 } })
+  expect(saved).toMatchObject({ name: 'Friday Night', createdBy: 'me', settings: { scoring: 8 } })
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await onChallengeTab(page)
   await expect(page.getByRole('button', { name: 'Play: Friday Night' })).toBeVisible()

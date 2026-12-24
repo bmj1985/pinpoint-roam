@@ -28,7 +28,7 @@ export const useGameStore = defineStore('game', () => {
   let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring('single', { region: 'world' }) })
+  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring({ region: 'world' }) })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -160,7 +160,7 @@ export const useGameStore = defineStore('game', () => {
   async function startGame(options = {}) {
     if (daily.value) leaveDaily()
     const wanted = { ...settings.value, ...options }
-    wanted.scoring = newScoring('single', wanted)
+    wanted.scoring = newScoring(wanted)
     const location = await locate(wanted)
     if (!location) return
     settings.value = wanted

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
+import { DISTANCE_SCALE_KM, distancePower, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, MOVEMENTS, speedCounts, startDelay } from '../lib/movement'
 import { latestVersion, takeDraft } from '../lib/newVersion'
@@ -64,8 +64,9 @@ export const useGameStore = defineStore('game', () => {
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
     // What speed takes off by the buzzer has changed (see speedLoss), and each change starts a new best.
-    // In scoring 8, 10, 12 and 14 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
-    const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
+    // From scoring 8 the time limit can change the points, so each limit has its own best. The usual one changes nothing.
+    // Scoring 15 changed long rounds again.
+    const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time${distancePower(settings.value) === 1 ? 8 : 15}:${timeLimit}`
     const changed = [13, 11, 9].find((version) => settings.value.scoring >= version) ?? 7
     const speed = speedCounts(settings.value) ? `:speed${changed}` : ''
     return `${region}:${rounds}:${movement}:${rules}${speed}${timed}`

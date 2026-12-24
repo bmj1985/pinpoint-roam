@@ -91,6 +91,7 @@ describe('all-time', () => {
     const average = (c) => allTime(Array(20).fill(c)).ranked[0].average
     expect(average(at({ scoring: 8, timeLimit: 60 }, 4177))).toBeCloseTo(3344)
     expect(average(at({ scoring: 8, timeLimit: 1800 }, 1866))).toBeCloseTo(3344)
+    expect(average(at({ scoring: 15, timeLimit: 3600 }, 1536))).toBeCloseTo(3344)
     expect(average(at({ scoring: 7, timeLimit: 60 }, 3344))).toBeCloseTo(3344)
     expect(average(at({ scoring: 10, timeLimit: 60, speed: true }, 2089, 70))).toBeCloseTo(1672)
     expect(average(at({ scoring: 12, timeLimit: 60, speed: true }, 1044, 70))).toBeCloseTo(836)

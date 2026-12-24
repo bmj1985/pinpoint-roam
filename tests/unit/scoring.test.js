@@ -88,7 +88,7 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
     for (const scoring of [undefined, 2, 6, 7]) expect(distanceScale(game({ scoring, timeLimit: 60 }))).toBe(2000)
   })
   test('new games use it only over the whole world', () => {
-    for (const region of ['world', 'famous']) expect(newScoring({ region })).toBe(8)
+    for (const region of ['world', 'famous']) expect(newScoring({ region, timeLimit: 300 })).toBe(8)
     for (const region of ['usa', 'europe', 'asia', 'africa']) expect(newScoring({ region })).toBe(7)
   })
   test('games where speed counts get the version where it weighs more, forgiving misses just the same', () => {
@@ -97,6 +97,28 @@ describe('the time limit sets how much a miss is forgiven (8)', () => {
     expect(speedy('usa')).toBe(13)
     expect(distanceScale(game({ scoring: 14, timeLimit: 60 }))).toBe(distanceScale(game({ scoring: 8, timeLimit: 60 })))
     expect(distanceScale(game({ scoring: 13, timeLimit: 60 }))).toBe(2000)
+  })
+})
+
+describe('close misses cost more in long rounds (15 and 16)', () => {
+  const MILE = 1.609344
+  const at = (minutes, scoring = 15) => ({ scoring, timeLimit: minutes * 60 })
+  test.each([
+    [60, 1, 4743], [60, 25, 3840], [60, 100, 2949], [60, 500, 1536], [30, 25, 4005], [20, 1, 4803], [10, 25, 4612],
+  ])('with %d minutes, %d miles away scores %d', (minutes, miles, points) => expect(score(miles * MILE, at(minutes))).toBe(points))
+  test('rounds up to 5 minutes score as before', () => {
+    for (const minutes of [1, 3, 5]) for (const km of [0, 0.3, 5, 500, 5000]) expect(score(km, at(minutes))).toBe(score(km, at(minutes, 8)))
+  })
+  test('any pin within 150 feet gets it all, and says so', () => {
+    expect([score(0.0457, at(60)), score(0.0458, at(60))]).toEqual([5000, 4956])
+    expect([at(60), at(10), at(5)].map((s) => spotOnDistance(game(s)))).toEqual(['150 feet', '150 feet', '650 feet'])
+  })
+  test('no limit counts as an hour', () => expect(score(40, at(0))).toBe(score(40, at(60))))
+  test('new World and Famous games over 5 minutes use it, with or without speed', () => {
+    const of = (more) => newScoring({ region: 'world', movement: 'move', timeLimit: 360, ...more })
+    expect([of(), of({ timeLimit: 0 }), of({ region: 'famous' }), of({ speed: true })]).toEqual([15, 15, 15, 16])
+    expect([of({ timeLimit: 300 }), of({ timeLimit: 300, speed: true }), of({ region: 'usa' })]).toEqual([8, 14, 7])
+    expect(speedMultiplier(200, 1800, 16)).toBe(speedMultiplier(200, 1800, 14))
   })
 })
 

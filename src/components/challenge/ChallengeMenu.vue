@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from "vue";
 import {
   useChallengeStore,
   CODE_LENGTH,
@@ -26,6 +26,7 @@ import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
 import UnlistedNote from "./UnlistedNote.vue";
+import { keepDraft, takeDraft } from "../../lib/newVersion";
 import { PAST, push } from "../../lib/route";
 
 const ch = useChallengeStore();
@@ -42,6 +43,10 @@ const form = reactive({
   window: 24,
   customDays: 2,
 });
+// What was filled in before the page reloaded for a new version, unless that has dropped the choice.
+const draft = takeDraft("challenge");
+if (draft && draft.form.region in REGIONS && draft.form.movement in MOVEMENTS)
+  Object.assign(form, draft.form, ch.pendingCode && { code: ch.pendingCode });
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from(
   { length: MAX_WINDOW_HOURS / 24 - 1 },
@@ -75,7 +80,8 @@ const codeReady = computed(
 );
 
 /** The new challenge form is closed until asked for; its choices stay in `form` either way. */
-const creating = ref(false);
+const creating = ref(Boolean(draft?.creating));
+onUnmounted(keepDraft("challenge", () => ({ form: { ...form }, creating: creating.value })));
 const newForm = ref(null);
 async function toggleForm() {
   creating.value = !creating.value;
@@ -194,7 +200,7 @@ function create() {
       :class="[ui.box, 'scroll-mt-16 items-start sm:grid-cols-2 lg:col-span-full lg:grid-cols-4']"
       aria-label="New challenge settings"
     >
-      <label :class="[ui.label, 'sm:col-span-2 lg:col-span-4']">
+      <label :class="[ui.label, 'sm:col-span-2']">
         <span
           >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span
         >
@@ -249,11 +255,11 @@ function create() {
         v-model:no-limit="form.noLimit"
         v-model:seconds="form.seconds"
         :rounds="form.rounds"
-        class="sm:col-span-2"
+        class="sm:col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-2"
       />
       <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
       <label
-        class="flex items-center gap-1.5 font-semibold sm:col-span-2 lg:col-span-4"
+        class="flex items-center gap-1.5 font-semibold sm:col-span-2 lg:col-span-1 lg:col-start-1"
       >
         <input
           v-model="form.listed"
@@ -262,11 +268,11 @@ function create() {
         />
         List it for everyone
       </label>
-      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
+      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center']">
         Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
         every round.
       </p>
-      <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:col-span-4']">
+      <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center', minimumOpen > 60 ? 'lg:col-span-4' : 'lg:col-span-3']">
         {{ gameHint({ ...settings, scoring: newScoring(settings) }) }}
         {{
           form.listed

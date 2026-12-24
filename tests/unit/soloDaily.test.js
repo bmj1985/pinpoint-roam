@@ -15,12 +15,12 @@ vi.mock('../../src/lib/playerGames')
 vi.mock('../../src/lib/usage')
 
 const DAILY_NOW = { timeLimit: 180, speed: false, scoring: 8 }
-const scoringOf = (track) => (TRACKS[track].settings.speed ? 14 : 8)
+const scoringOf = (track) => ({ daily: 8, hare: 14, tortoise: 15 })[track]
 const settingsOf = (track) => ({ ...TRACKS[track].settings, scoring: scoringOf(track) })
 /** A finished game on a track, with that track's settings unless `more` says otherwise. */
 const playedOn = (track, day, total, more = {}) => {
-  const { rounds, timeLimit, speed } = settingsOf(track)
-  return { [dailyCode(day, track)]: { day, total, startedAt: 1, finishedAt: 2, timeLimit, speed, scoring: 8, rounds: Array(rounds).fill({ score: total / rounds, distanceKm: 100 }), ...more } }
+  const { rounds, timeLimit, speed, scoring } = settingsOf(track)
+  return { [dailyCode(day, track)]: { day, total, startedAt: 1, finishedAt: 2, timeLimit, speed, scoring, rounds: Array(rounds).fill({ score: total / rounds, distanceKm: 100 }), ...more } }
 }
 const played = (day, total, more) => playedOn('daily', day, total, more)
 /** A result from before players had a choice, which has no settings saved. */

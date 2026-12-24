@@ -1,5 +1,5 @@
 import { dailyName, dayName, nextDay, previousDay, THE_DAILY, TRACK_IDS, trackOfCode, TRACKS } from './daily'
-import { distanceScale, formatDistance, newScoring } from './geo'
+import { distancePower, distanceScale, formatDistance, newScoring } from './geo'
 import { speedCounts, speedLoss } from './movement'
 import { hasFinished } from './roundRankings'
 import { roundMark } from './shareResult'
@@ -29,7 +29,7 @@ export function soloSettings(track, result) {
 const sameChoice = (a, b) => a.timeLimit === b.timeLimit && a.speed === b.speed
 /** Whether two of a track's games' points can be compared: the same choices, and the same points for the same guess. */
 export const sameSetup = (a, b) =>
-  sameChoice(a, b) && distanceScale(a) === distanceScale(b) && (!speedCounts(a) || speedLoss(a.scoring) === speedLoss(b.scoring))
+  sameChoice(a, b) && distanceScale(a) === distanceScale(b) && distancePower(a) === distancePower(b) && (!speedCounts(a) || speedLoss(a.scoring) === speedLoss(b.scoring))
 /** Settings that can differ between a track's games, e.g. "3 min per round · accuracy only". */
 export const describeSetup = ({ timeLimit, speed }) =>
   `${timeLimit ? `${timeLimit / 60} min per round` : 'no time limit'} · ${speed ? 'speed counts' : 'accuracy only'}`

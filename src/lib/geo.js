@@ -22,7 +22,7 @@ export const MAX_ROUND_SCORE = 5000
 export const DISTANCE_SCALE_KM = 2000
 
 /**
- * In scoring 8, 10, 12 and 14 that distance goes by the round's time limit, so a short round
+ * In scoring 8, 10, 12 and 14 to 16 that distance goes by the round's time limit, so a short round
  * forgives more and a long one less: DISTANCE_SCALE_KM × √(USUAL_SECONDS ÷ limit).
  * Rounds of USUAL_SECONDS score as they always have. Limits past
  * LONGEST_SECONDS, and no limit, count as that long. Limits under
@@ -32,11 +32,23 @@ export const DISTANCE_SCALE_KM = 2000
 export const USUAL_SECONDS = 300
 export const LONGEST_SECONDS = 3600
 export const SHORTEST_SECONDS = 60
-export const scalesWithTime = ({ scoring } = {}) => [8, 10, 12, 14].includes(scoring)
+export const scalesWithTime = ({ scoring } = {}) => [8, 10, 12, 14, 15, 16].includes(scoring)
 export const countedSeconds = ({ timeLimit } = {}) =>
   Math.min(Math.max(Number(timeLimit) || LONGEST_SECONDS, SHORTEST_SECONDS), LONGEST_SECONDS)
 export const distanceScale = (settings) =>
   scalesWithTime(settings) ? DISTANCE_SCALE_KM * Math.sqrt(USUAL_SECONDS / countedSeconds(settings)) : DISTANCE_SCALE_KM
+
+/**
+ * In scoring 15 and 16 rounds longer than USUAL_SECONDS also take more off close misses and less off far ones, so good
+ * players' scores spread out: distance ÷ scale is raised to this power, √(USUAL_SECONDS ÷ limit), which
+ * reaches its lowest at 20 minutes. Otherwise it's 1, which changes nothing.
+ */
+export const LOWEST_POWER = 0.5
+export const bendsWithTime = ({ scoring } = {}) => scoring === 15 || scoring === 16
+export const distancePower = (settings) =>
+  bendsWithTime(settings) ? Math.min(1, Math.max(LOWEST_POWER, Math.sqrt(USUAL_SECONDS / countedSeconds(settings)))) : 1
+/** With that curve only a pin within inches would round to 5,000, so any this close gets it. */
+const FULL_POINTS_KM = 0.04572 // 150 feet
 
 /** Taken off a round after speed in challenges made with scoring 3 to 5; a round never drops below 0. */
 export const COUNTRY_PENALTY = 200
@@ -67,19 +79,21 @@ export const CONTINENT_SHARE = 0.1
  * keeps 70% instead of half. 8 makes the time limit set how much a miss is
  * forgiven (distanceScale). 9 and 10 are 7 and 8 with speed weighing more again: a guess at the
  * buzzer keeps half. 11 and 12 are 7 and 8 with speed falling along a steep curve, to a quarter.
- * 13 and 14 are 7 and 8 with a gentler curve, to a tenth. Only games where speed counts use 9 to 14, and
+ * 13 and 14 are 7 and 8 with a gentler curve, to a tenth. 15 and 16 are 8 and 14 with close misses costing
+ * more in long rounds (distancePower). Only games where speed counts use 9 to 14 and 16, and
  * only the test site ever made ones with 9 to 12. The first challenges have none of these.
  */
 /**
- * Where a new game's time limit sets how much a miss is forgiven (scoring 8 or 14). Smaller regions don't have it: a miss
+ * Where a new game's time limit sets how much a miss is forgiven (scoring 8 or 14, or 15 or 16 in long rounds). Smaller regions don't have it: a miss
  * that's poor within the USA would be forgiven in a short round. Games already made keep the version saved with them.
  */
 const TIMED_REGIONS = ['world', FAMOUS]
 /** The scoring version for a new game. */
 export function newScoring(settings) {
   const timed = TIMED_REGIONS.includes(settings.region)
-  if (speedCounts(settings)) return timed ? 14 : 13
-  return timed ? 8 : 7
+  const long = timed && countedSeconds(settings) > USUAL_SECONDS
+  if (speedCounts(settings)) return long ? 16 : timed ? 14 : 13
+  return long ? 15 : timed ? 8 : 7
 }
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>
@@ -115,11 +129,12 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
  * earns roughly a third, and anything near the antipode earns close to zero.
- * Anything within about 200 m rounds to the full 5000. In scoring 8, 10, 12 and 14 the
- * game's time limit stretches or shrinks those distances.
+ * Anything within about 200 m rounds to the full 5000. From scoring 8 the
+ * game's time limit can stretch or shrink those distances, and bend the curve (distanceScale, distancePower).
  */
 export function scoreForDistance(km, settings) {
-  return Math.round(MAX_ROUND_SCORE * Math.exp(-km / distanceScale(settings)))
+  if (bendsWithTime(settings) && km <= FULL_POINTS_KM) return MAX_ROUND_SCORE
+  return Math.round(MAX_ROUND_SCORE * Math.exp(-((km / distanceScale(settings)) ** distancePower(settings))))
 }
 
 /**
@@ -191,5 +206,11 @@ export function formatDistance(km) {
   return feet <= 1000 ? `${feet.toLocaleString()} ft` : `${rounded(miles)} mi`
 }
 
-/** How close counts as spot on (about 200 m), in words. */
-export const spotOnDistance = () => (units.value === 'km' ? '200 meters' : '650 feet')
+/** How close a pin has to be for its distance points to round to all 5,000, in words. It goes by the round's time limit, like the points. */
+export function spotOnDistance(settings) {
+  const rounds = (-Math.log(1 - 0.5 / MAX_ROUND_SCORE)) ** (1 / distancePower(settings)) * distanceScale(settings)
+  const meters = (bendsWithTime(settings) ? Math.max(FULL_POINTS_KM, rounds) : rounds) * 1000
+  const far = units.value === 'km' ? meters : (meters / 1000 / KM_PER_MILE) * FEET_PER_MILE
+  const step = far < 100 ? 1 : far < 1000 ? 10 : 100
+  return `${(Math.floor(far / step + 1e-9) * step).toLocaleString()} ${units.value === 'km' ? 'meters' : 'feet'}`
+}

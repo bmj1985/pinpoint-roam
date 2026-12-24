@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { finalRanking, hasFinished, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
+import { finalRanking, hasFinished, inColumns, ordinal, roundRanking, totalKm } from '../../src/lib/roundRankings'
 
 // Standings come from the challenge store: finished players, best total first.
 const player = (id, total, rounds) => ({ id, name: id, total, rounds })
@@ -85,3 +85,10 @@ describe('round ranking', () => {
   })
 })
 
+
+test('a board of more than ten goes in two columns, the left one longer if they differ', () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => i + 1)
+  expect(inColumns([])).toEqual([[]])
+  expect(inColumns(rows(10))).toEqual([rows(10)])
+  expect(inColumns(rows(11))).toEqual([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11]])
+})

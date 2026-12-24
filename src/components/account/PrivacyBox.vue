@@ -4,7 +4,7 @@ import { confirmGoogle, currentUser } from '../../lib/firebase'
 import { deleteMyData } from '../../lib/deleteData'
 import { ui } from '../../lib/ui'
 
-/** What the game stores and who can see it, for anyone to read, and Delete my data for signed-in players. With `columns` the list has two on computers. */
+/** What the game stores and who can see it, for anyone to read, and Delete my data for signed-in players. With `columns` the list has two on computers, or three with the width. */
 defineProps({ columns: Boolean })
 const dialog = ref(null)
 const busy = ref(false)
@@ -34,9 +34,9 @@ async function remove() {
 <template>
   <fieldset :class="[ui.box, columns && 'lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start']">
     <legend :class="ui.legend">Privacy</legend>
-    <details>
+    <details :class="columns && 'lg:col-span-full lg:row-start-1'">
       <summary class="cursor-pointer font-semibold">What we store</summary>
-      <ul :class="[ui.small, 'mt-2 grid list-disc gap-1.5 pl-5', columns && 'lg:grid-cols-2 lg:gap-x-8']">
+      <ul :class="[ui.small, 'mt-2 list-disc pl-5 [&>li]:mb-1.5 [&>li]:break-inside-avoid', columns && 'lg:columns-2 lg:gap-x-10 xl:columns-3']">
         <li><b>Google name, Google profile photo and account ID</b> (or the name you chose here): saved with each challenge you play or create. Other signed-in players can see them there.</li>
         <li><b>Scores, guesses and round times in challenges:</b> shown to the others in the challenge. Anyone signed in with its link or code can open it. Daily challenges, and ones their creator lists for everyone, are open to every player.</li>
         <li><b>Single player games:</b> if you're signed in, your name, settings and points are saved, and only whoever runs the game sees them. No other player sees your daily: only you and whoever runs the game see your daily's results, and any time and scoring you chose for it back when it had those settings.</li>
@@ -54,7 +54,7 @@ async function remove() {
         <a class="underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.
       </p>
     </details>
-    <button v-if="currentUser" type="button" class="justify-self-start font-semibold text-urgent underline" @click="ask">Delete my data</button>
+    <button v-if="currentUser" type="button" :class="['justify-self-start font-semibold text-urgent underline', columns && 'lg:relative lg:col-start-2 lg:row-start-1']" @click="ask">Delete my data</button>
     <p v-if="done && !currentUser" role="status" class="font-semibold">Your data has been deleted. Sign back in any time to start again as a new player.</p>
 
     <dialog ref="dialog" :class="ui.dialog" aria-label="Delete my data" @cancel="busy && $event.preventDefault()">

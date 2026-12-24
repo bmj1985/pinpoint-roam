@@ -7,6 +7,7 @@ import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
 import { MOVE, startDelay } from '../lib/movement'
+import { latestVersion } from '../lib/newVersion'
 import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, deviceOf, zoneKey } from '../lib/usage'
@@ -254,6 +255,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       // Never closing before one person could play every round at the full time limit.
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       const user = await signIn()
+      await latestVersion()
       watchServerTime()
       const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring({ region, movement, timeLimit, speed }) }
       await saveNew({
@@ -357,6 +359,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     const turn = ++opening
     return withBusy('Opening the daily…', async () => {
       const user = await signIn()
+      await latestVersion()
       watchServerTime()
       const day = dayIn(serverNow())
       const c = dailyCode(day, track)
@@ -419,6 +422,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
         return
       }
+      await latestVersion()
       await update(myRef(), {
         ...who,
         startedAt: serverTimestamp(),

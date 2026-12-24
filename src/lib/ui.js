@@ -24,7 +24,7 @@ export const ui = {
     'm-auto max-h-[90dvh] w-[min(440px,92vw)] overflow-hidden rounded-[18px] bg-paper text-left text-ink backdrop:bg-black/50',
   /** The windows over the start card are a little narrower than it: dialogHome on tablets, and dialogColumns too when the card has two columns. */
   dialogHome: 'sm:w-[540px]',
-  dialogColumns: 'lg:w-[900px]',
+  dialogColumns: 'lg:w-[900px] xl:w-[1160px]',
   cardNarrow: 'max-w-[420px]',
   /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',

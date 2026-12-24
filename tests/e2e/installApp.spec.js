@@ -119,7 +119,8 @@ test.describe('left open while a new version comes out', () => {
   /** Makes the server's page name a different script, as a deploy does, but still run this one. */
   const deploy = (context) => context.route('**/?new-version-check', async (route) => {
     const page = await route.fetch()
-    await route.fulfill({ response: page, body: (await page.text()).replace(/\/assets\/index-[\w-]+\.js/, '/assets/index-NEWER.js') })
+    const headers = { ...page.headers(), date: new Date().toUTCString(), 'last-modified': new Date(Date.now() - 3_600_000).toUTCString() }
+    await route.fulfill({ response: page, headers, body: (await page.text()).replace(/\/assets\/index-[\w-]+\.js/, '/assets/index-NEWER.js') })
   })
   const loadedAgain = (page) => page.evaluate(() => !window.stillHere)
 
@@ -134,6 +135,22 @@ test.describe('left open while a new version comes out', () => {
     await away(page, 30)
     await expect.poll(() => loadedAgain(page).catch(() => false)).toBe(true) // asked mid-reload, it fails: ask again
     await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  })
+
+  test('starting a game loads the new one first, with the choices kept, and then it starts', async ({ page, context }) => {
+    await deploy(context)
+    await page.getByRole('combobox', { name: 'Rounds' }).selectOption('10')
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(page.getByText('The game just updated to a new version')).toBeVisible()
+    expect(await loadedAgain(page)).toBe(true)
+    await expect(page.getByRole('combobox', { name: 'Rounds' })).toHaveValue('10')
+    // The made-up new version is still this one, so a second press goes ahead: here, as far as the blocked map.
+    await page.evaluate(() => (window.stillHere = true))
+    const check = page.waitForResponse('**/?new-version-check')
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await check
+    await page.waitForTimeout(300)
+    expect(await loadedAgain(page)).toBe(false)
   })
 
   test("it doesn't reload when nothing has changed", async ({ page }) => {

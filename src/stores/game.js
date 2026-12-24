@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findRandomPanorama } from '../lib/randomPanorama'
-import { DISTANCE_SCALE_KM, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
+import { DISTANCE_SCALE_KM, distancePower, distanceScale, hasLatitudeBonus, judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE, speedCounts, startDelay } from '../lib/movement'
+import { MOVE, MOVEMENTS, speedCounts, startDelay } from '../lib/movement'
+import { latestVersion, takeDraft } from '../lib/newVersion'
+import { REGIONS } from '../lib/regions'
 import { count, countGame, countPick, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
@@ -14,6 +16,12 @@ import { soloSettings } from '../lib/soloDaily'
 import { useSoloDailyStore } from './soloDaily'
 
 const BEST_KEY = 'pinpoint-roam:best'
+
+/** The choices made before the page reloaded for a new version, unless that has dropped one of them. */
+function singleDraft() {
+  const { region, movement, rounds, timeLimit, speed } = takeDraft('single') ?? {}
+  return region in REGIONS && movement in MOVEMENTS ? { region, movement, rounds, timeLimit, speed } : {}
+}
 
 export const useGameStore = defineStore('game', () => {
   // 'menu' | 'playing' | 'result' | 'summary'
@@ -28,7 +36,8 @@ export const useGameStore = defineStore('game', () => {
   let places = [] // the daily's, one a round
   let usual = null // the settings from before the daily, for the start screen
   let record = null // its record in the database, for signed-in players
-  const settings = ref({ rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, scoring: newScoring({ region: 'world' }) })
+  const chosen = { rounds: 5, timeLimit: 300, speed: false, region: 'world', movement: MOVE, ...singleDraft() }
+  const settings = ref({ ...chosen, scoring: newScoring(chosen) })
   const rounds = ref([])
   const currentIndex = ref(0)
   const loading = ref(false)
@@ -55,8 +64,9 @@ export const useGameStore = defineStore('game', () => {
     // The scoring version that last changed this kind of game.
     const rules = hasLatitudeBonus(settings.value) ? 5 : 4
     // What speed takes off by the buzzer has changed (see speedLoss), and each change starts a new best.
-    // In scoring 8, 10, 12 and 14 the time limit changes the points, so each limit has its own best. The usual one changes nothing.
-    const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time8:${timeLimit}`
+    // From scoring 8 the time limit can change the points, so each limit has its own best. The usual one changes nothing.
+    // Scoring 15 changed long rounds again.
+    const timed = distanceScale(settings.value) === DISTANCE_SCALE_KM ? '' : `:time${distancePower(settings.value) === 1 ? 8 : 15}:${timeLimit}`
     const changed = [13, 11, 9].find((version) => settings.value.scoring >= version) ?? 7
     const speed = speedCounts(settings.value) ? `:speed${changed}` : ''
     return `${region}:${rounds}:${movement}:${rules}${speed}${timed}`
@@ -158,6 +168,10 @@ export const useGameStore = defineStore('game', () => {
 
   /** Starts a new game. Until its first place is found, whatever was on screen (the menu, or a finished game) stays. */
   async function startGame(options = {}) {
+    const turn = ++looking
+    loading.value = true
+    await latestVersion({ single: { ...settings.value, ...options } })
+    if (turn !== looking) return
     if (daily.value) leaveDaily()
     const wanted = { ...settings.value, ...options }
     wanted.scoring = newScoring(wanted)
@@ -207,6 +221,7 @@ export const useGameStore = defineStore('game', () => {
     loading.value = true
     error.value = ''
     try {
+      if (!resume) await latestVersion()
       await pausing // left a moment ago
       if (turn !== looking) return false
       const result = await solo.resultOf(day, wantedTrack)

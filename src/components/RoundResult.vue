@@ -57,7 +57,7 @@ function exitGame() {
     <div ref="el" :class="ui.resultMap"></div>
     <button v-show="!exploring" :class="ui.exitBtn" title="Exit game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <section v-show="!exploring" ref="card" :class="ui.resultPanel">
-      <ScoringInfo :settings="game.settings" />
+      <ScoringInfo :settings="game.settings" wide />
       <p v-if="landmark" :class="ui.landmark">📍 {{ placeLabel(landmark) }}</p>
       <template v-if="round.guess">
         <p :class="ui.big">{{ formatDistance(round.distanceKm) }} away</p>

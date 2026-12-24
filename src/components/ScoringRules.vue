@@ -1,8 +1,8 @@
 <script setup>
 import { computed, defineAsyncComponent, h } from 'vue'
 import {
-  CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, distanceScale, hasBonuses, hasLatitudeBonus,
-  hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, MAX_ROUND_SCORE,
+  bendsWithTime, CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, distancePower, distanceScale, hasBonuses, hasLatitudeBonus,
+  hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, LOWEST_POWER, MAX_ROUND_SCORE,
   maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, SHORTEST_SECONDS, spotOnDistance, USUAL_SECONDS,
 } from '../lib/geo'
 import { describeLimit, formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, shortLimit, speedCounts, speedCurve, speedLoss } from '../lib/movement'
@@ -37,7 +37,8 @@ const own = computed(() => {
   // Speed needs a limit, so without one the example uses the usual 2 minutes.
   const { speed } = props
   const settings = { ...props.settings, speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
-  return { ...settings, scoring: newScoring(settings) }
+  // The version for long rounds scores short ones the same as theirs, so the sliders and charts can go from one to the other.
+  return { ...settings, scoring: newScoring({ ...settings, timeLimit: LONGEST_SECONDS }) }
 })
 /** The same, with the time limit being tried. Only a speed game can't go without one. */
 const rules = computed(() => (tried.value !== null && (speedCounts(own.value) ? tried.value : scalesWithTime(own.value))
@@ -47,6 +48,9 @@ const penalties = computed(() => hasPenalties(rules.value))
 const latitude = computed(() => hasLatitudeBonus(rules.value))
 /** Whether the time limit sets how much a miss is forgiven. */
 const timed = computed(() => scalesWithTime(rules.value))
+/** Whether close misses cost more in long rounds, and how much (1 is no more). */
+const bends = computed(() => bendsWithTime(rules.value))
+const power = computed(() => distancePower(rules.value))
 const fast = computed(() => speedCounts(rules.value))
 /** How much more speed takes off early in the round, or 0 if it's the same all through. */
 const curve = computed(() => speedCurve(rules.value.scoring))
@@ -78,8 +82,8 @@ const formula = computed(() => {
   const kept = penalties.value ? `max(0, ${sped} − Penalties)` : sped
   return latitude.value ? `${kept} + Latitude` : kept
 })
-/** What 1,000 miles (or km) further away leaves of the distance points, as a percentage. */
-const kept = computed(() => Math.round(Math.exp((-1000 * unit.value.km) / distanceScale(rules.value)) * 100))
+/** What the first 1,000 miles (or km) off leave of the distance points, as a percentage. Without a bend, every other 1,000 leaves as much. */
+const kept = computed(() => Math.round(Math.exp(-(((1000 * unit.value.km) / distanceScale(rules.value)) ** power.value)) * 100))
 const inUnits = (km) => Math.round(km / unit.value.km).toLocaleString()
 /** The time limit in front of a noun, e.g. "10-second". */
 const limitWord = computed(() => describeLimit(limit.value).replace(/ (\w+?)s?$/, '-$1'))
@@ -97,8 +101,8 @@ const example = computed(() =>
       <section>
         <h3 class="font-bold">1. Distance</h3>
         <p :class="ui.small">
-          The closer your pin, the more you score, up to {{ MAX_ROUND_SCORE.toLocaleString() }} points a round for a pin within about {{ spotOnDistance() }}.
-          <template v-if="timed">Shorter rounds forgive a miss more, and longer ones less.</template>
+          The closer your pin, the more you score, up to {{ MAX_ROUND_SCORE.toLocaleString() }} points a round for a pin within about {{ spotOnDistance(rules) }}.
+          <template v-if="timed">Shorter rounds forgive a miss more, and longer ones less{{ bends ? ', close misses most of all' : '' }}.</template>
         </p>
         <div :class="['mt-1 h-40', wide && (fast ? 'lg:h-28' : 'lg:h-56')]"><ScoringChart v-if="opened" class="size-full" v-bind="distanceChart(rules, unit, miss)" /></div>
         <div :class="SLIDERS">
@@ -187,10 +191,14 @@ const example = computed(() =>
           <dt class="font-bold">Score</dt>
           <dd>= {{ formula }}</dd>
           <dt class="font-bold">Distance</dt>
-          <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−{{ unit.name }} ÷ {{ timed ? 'Scale' : inUnits(DISTANCE_SCALE_KM) }}</sup>)</dd>
+          <dd>= round({{ MAX_ROUND_SCORE.toLocaleString() }} × e<sup>−<template v-if="bends">({{ unit.name }} ÷ Scale)<sup>Power</sup></template><template v-else>{{ unit.name }} ÷ {{ timed ? 'Scale' : inUnits(DISTANCE_SCALE_KM) }}</template></sup>)</dd>
           <template v-if="timed">
             <dt class="font-bold">Scale</dt>
             <dd>= {{ inUnits(DISTANCE_SCALE_KM) }} × √({{ USUAL_SECONDS / 60 }} ÷ minutes)</dd>
+          </template>
+          <template v-if="bends">
+            <dt class="font-bold">Power</dt>
+            <dd>= √({{ USUAL_SECONDS / 60 }} ÷ minutes), from {{ LOWEST_POWER }} to 1</dd>
           </template>
           <template v-if="fast">
             <dt class="font-bold">Speed</dt>
@@ -211,8 +219,8 @@ const example = computed(() =>
           </template>
         </dl>
         <p :class="[ui.small, 'mt-1']">
-          <template v-if="timed">Scale is {{ inUnits(distanceScale(rules)) }} for {{ lasting }}. Anything over {{ LONGEST_SECONDS / 60 }} minutes, or no limit, counts as {{ LONGEST_SECONDS / 60 }}, and anything under {{ describeLimit(SHORTEST_SECONDS) }} as {{ SHORTEST_SECONDS / 60 }}.{{ ' ' }}</template>
-          <i>e</i> is about 2.718, so every extra 1,000 {{ unit.name }} leaves about {{ kept }}% of the distance points.
+          <template v-if="timed">Scale is {{ inUnits(distanceScale(rules)) }}<template v-if="bends"> and Power is {{ Number(power.toFixed(2)) }}</template> for {{ lasting }}. Anything over {{ LONGEST_SECONDS / 60 }} minutes, or no limit, counts as {{ LONGEST_SECONDS / 60 }}, and anything under {{ describeLimit(SHORTEST_SECONDS) }} as {{ SHORTEST_SECONDS / 60 }}.{{ ' ' }}</template>
+          <i>e</i> is about 2.718, so {{ power === 1 ? 'every extra' : 'the first' }} 1,000 {{ unit.name }} {{ power === 1 ? 'leaves' : 'leave' }} about {{ kept }}% of the distance points.
           <template v-if="fast">
             Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
           </template>

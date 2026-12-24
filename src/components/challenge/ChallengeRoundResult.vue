@@ -60,7 +60,7 @@ function exitGame() {
     <div ref="el" :class="ui.resultMap"></div>
     <button v-show="!exploring" :class="ui.exitBtn" title="Leave game" @click="exitGame">✕<span class="compact:hidden"> Exit</span></button>
     <section v-show="!exploring" ref="card" :class="ui.resultPanel">
-      <ScoringInfo :settings="ch.settings" family />
+      <ScoringInfo :settings="ch.settings" family wide />
       <p v-if="landmark" :class="ui.landmark">📍 {{ placeLabel(landmark) }}</p>
       <p :class="ui.big">{{ round.timedOut ? 'Time ran out' : `${formatDistance(round.distanceKm)} away` }}</p>
       <RoundPlace :place="place" :region="ch.settings.region" />

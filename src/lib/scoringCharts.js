@@ -21,8 +21,10 @@ export function distanceChart(settings, unit, miss) {
   const points = (away, timeLimit) => scoreForDistance(away * unit.km, { ...settings, timeLimit })
   const others = scalesWithTime(settings) ? COMPARED.filter((s) => s !== countedSeconds(settings)) : []
   const limits = [...others, settings.timeLimit].sort((a, b) => countedSeconds({ timeLimit: a }) - countedSeconds({ timeLimit: b }))
+  // More of them close in, where long rounds' points fall fastest.
+  const distances = steps(0, 1, 60).map((share) => Math.round(unit.far * share ** 2))
   const lines = limits.map((timeLimit) => ({
-    name: limitName(timeLimit), own: timeLimit === settings.timeLimit, data: steps(0, unit.far, 60).map((away) => [away, points(away, timeLimit)]),
+    name: limitName(timeLimit), own: timeLimit === settings.timeLimit, data: distances.map((away) => [away, points(away, timeLimit)]),
   }))
   const at = limits.map((timeLimit) => `${others.length ? `${limitName(timeLimit)}: ` : ''}${number(points(miss, timeLimit))} points`)
   return {

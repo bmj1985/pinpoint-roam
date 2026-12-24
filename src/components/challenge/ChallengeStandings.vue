@@ -13,6 +13,7 @@ import { MOVEMENTS } from '../../lib/movement'
 import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
 import { compact } from '../../lib/compact'
+import { wide } from '../../lib/wide'
 import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
 import ShareResultButton from './ShareResultButton.vue'
@@ -22,7 +23,7 @@ import { dayIn, earliestDay, trackOfCode } from '../../lib/daily'
 import NextDailyCard from './NextDailyCard.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
-import { finalMapPins, finalRanking, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
+import { finalMapPins, finalRanking, inColumns, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
 
 const ch = useChallengeStore()
 const el = ref(null)
@@ -50,7 +51,12 @@ const closesIn = computed(() => formatCountdown(ch.closesAt - ch.now))
 const rows = computed(() =>
   shownRound.value === FINAL ? finalRanking(ch.standings) : roundRanking(ch.standings, shownRound.value),
 )
+/** A long board has two columns on wide screens, and a wider card. That still leaves the map its half (see mapPadding). */
+const parts = computed(() => (wide.value && !compact.value ? inColumns(rows.value) : [rows.value]))
+const twoColumns = computed(() => parts.value.length > 1)
 const showsFinal = computed(() => shownRound.value === FINAL)
+/** In two columns, if any score in a round has its sum on a second line, every row is as tall, so the columns line up. */
+const twoLines = computed(() => twoColumns.value && !showsFinal.value && rows.value.some((p) => hasSum(p.round)))
 /** 🏆 for the winners: the best total on Final, the best score in a round. */
 const wins = (p) => (showsFinal.value ? p.place === 1 : p.winner)
 
@@ -209,7 +215,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
       ref="card"
       :class="
         withMap
-          ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0']
+          ? [ui.resultPanel, 'max-h-[calc(100dvh_-_5.5rem_-_env(safe-area-inset-top))] overflow-auto lg:top-6 lg:max-h-[calc(100vh-48px)] lg:bottom-auto lg:left-6 lg:translate-x-0', twoColumns && 'w-[680px]!']
           : 'relative mx-auto flex h-full w-full max-w-[460px] flex-col overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center'
       "
     >
@@ -222,7 +228,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
         "
       >
         <PhoneViewSwitch v-if="compact && ch.standings.length" v-model="phoneView" />
-        <ScoringInfo :settings="ch.settings" family />
+        <ScoringInfo :settings="ch.settings" family wide />
       </div>
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}<span v-if="ch.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ ch.creator }}</span></p>
       <p v-else-if="ch.creator" :class="[ui.muted, ui.small, 'px-6']">{{ ch.creator }}</p>
@@ -240,39 +246,41 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
 
       <RoundTabs v-if="ch.standings.length" v-model="shownRound" :rounds="ch.locations.length" class="mt-1" />
 
-      <table v-if="ch.standings.length" :class="ui.table">
-        <tr
-          v-for="p in rows"
-          :key="p.id"
-          :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner }"
-        >
-          <td :class="[ui.td, 'w-7 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
-          <!-- Takes the room the numbers leave: a long name shortens, beside its dot. -->
-          <td :class="[ui.td, 'w-full max-w-0']">
-            <span class="flex min-w-0 items-center gap-1">
-              <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
-              <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
-              <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} days in a row`">🔥{{ streaks[p.id] }}</span>
-            </span>
-          </td>
-          <template v-if="showsFinal">
-            <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
-          </template>
-          <template v-else>
-            <td data-testid="distance" :class="[ui.muted, ui.small, 'py-1 pr-2 pl-1 text-right whitespace-nowrap']">
-              <template v-if="!p.round">didn't play</template>
-              <template v-else-if="p.round.timedOut">timed out</template>
-              <template v-else>{{ formatDistance(p.round.distanceKm ?? 0) }}</template>
-              <template v-if="hasSum(p.round)"><br /><SpeedScore :round="p.round" short /></template>
+      <div v-if="ch.standings.length" :class="[ui.table, 'grid', twoColumns && 'grid-cols-2 gap-x-6 [&_td]:py-0.5']">
+        <table v-for="(part, i) in parts" :key="i" class="w-full self-start">
+          <tr
+            v-for="p in part"
+            :key="p.id"
+            :class="{ 'font-extrabold': p.id === ch.uid, 'bg-[#fef3c7]': !showsFinal && p.winner, 'h-10': twoLines }"
+          >
+            <td :class="[ui.td, 'w-7 pr-1.5 pl-1']">{{ wins(p) ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+            <!-- Takes the room the numbers leave: a long name shortens, beside its dot. -->
+            <td :class="[ui.td, 'w-full max-w-0']">
+              <span class="flex min-w-0 items-center gap-1">
+                <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
+                <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
+                <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} days in a row`">🔥{{ streaks[p.id] }}</span>
+              </span>
             </td>
-            <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
-              {{ p.score == null ? '—' : p.score.toLocaleString() }}
-              <!-- On a small phone the final place goes under the score, to leave names room. -->
-              <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block']">({{ ordinal(p.finalPlace) }})</span>
-            </td>
-          </template>
-        </tr>
-      </table>
+            <template v-if="showsFinal">
+              <td :class="[ui.tdNum, 'pr-1']">{{ p.total.toLocaleString() }}</td>
+            </template>
+            <template v-else>
+              <td data-testid="distance" :class="[ui.muted, ui.small, 'py-1 pr-2 pl-1 text-right whitespace-nowrap']">
+                <template v-if="!p.round">didn't play</template>
+                <template v-else-if="p.round.timedOut">timed out</template>
+                <template v-else>{{ formatDistance(p.round.distanceKm ?? 0) }}</template>
+                <template v-if="hasSum(p.round)"><br /><SpeedScore :round="p.round" short /></template>
+              </td>
+              <td :class="[ui.tdNum, 'pr-1 whitespace-nowrap']">
+                {{ p.score == null ? '—' : p.score.toLocaleString() }}
+                <!-- On a small phone the final place goes under the score, to leave names room. -->
+                <span :class="[ui.muted, ui.small, 'font-normal max-[379px]:block', twoLines && 'block']">({{ ordinal(p.finalPlace) }})</span>
+              </td>
+            </template>
+          </tr>
+        </table>
+      </div>
       <p v-if="ch.standings.length && !showsFinal" :class="[ui.muted, ui.small, '-mt-3 mb-3']">Final place in brackets.</p>
       <p v-if="!ch.standings.length" :class="[ui.muted, ui.para]">Nobody finished this challenge.</p>
 

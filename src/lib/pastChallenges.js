@@ -1,5 +1,5 @@
 import { creatorLine } from './creator'
-import { boardCloses, dailyCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, TRACK_IDS, TRACKS } from './daily'
+import { boardCloses, dailyCode, dayName, dayOfCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, trackOfCode, TRACK_IDS, TRACKS } from './daily'
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
@@ -41,6 +41,8 @@ export function pastRow(code, c, uid) {
     about: describeSettings(c.settings),
     closesAt: c.closesAt,
     daily: Boolean(c.daily),
+    // Which of the day's games it was, and when.
+    ...(isDailyCode(code) && { track: trackOfCode(code), day: dayName(dayOfCode(code)) }),
     finished: players.length,
     winners: players.filter((p) => p.place === 1).map(({ id, name }) => ({ id, name })),
     myPlace: players.find((p) => p.id === uid)?.place ?? null,
@@ -61,11 +63,12 @@ export const STARTING_GAMES = 10
 
 /**
  * A game's points as if its rounds had the usual time limit, so games of any
- * length compare. Only in scoring 8, 10, 12 and 14 does that change anything.
+ * length compare. Only where that sets the points (scalesWithTime) does it change anything.
  */
+const WITHOUT_TIME = { 8: 7, 10: 9, 12: 11, 14: 13, 15: 7, 16: 13 } // the same rules, but for the time limit
 function comparablePoints({ total, rounds }, settings) {
   if (distanceScale(settings) === DISTANCE_SCALE_KM) return total
-  const usual = { ...settings, scoring: settings.scoring - 1 } // the same rules, but for the time limit
+  const usual = { ...settings, scoring: WITHOUT_TIME[settings.scoring] }
   return rounds.reduce((sum, r) => sum + (r.score && r.distanceKm != null ? scoreGuess(r.distanceKm, usual, r.seconds).score : r.score ?? 0), 0)
 }
 

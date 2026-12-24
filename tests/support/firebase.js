@@ -9,6 +9,7 @@ const signedOut = () => sessionStorage.getItem('test:signed-out') === 'yes'
 export const firebaseConfigured = true
 export const currentUser = ref(null)
 export const authReady = ref(false)
+export const signingIn = ref(false)
 export const getDb = () => ({})
 export const loadFirebase = async () => {}
 /** The database's functions, which the real module hands on once the Firebase library is in. */

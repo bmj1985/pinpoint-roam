@@ -102,15 +102,21 @@ export const startDelay = ({ timeLimit }) => (timeLimit && timeLimit < MINUTE ? 
 
 /**
  * The share of the points that's gone by the time limit, when speed counts. Each change got scoring
- * versions of its own, so games already made keep their scores: 30% in 7 and 8, 75% from 11, and half in the rest.
+ * versions of its own, so games already made keep their scores: 30% in 7 and 8, 75% in 11 and 12, 90% from 13, and half in the rest.
  */
 export function speedLoss(scoring) {
+  if (scoring >= 13) return 0.9
   if (scoring >= 11) return 0.75
   return scoring === 7 || scoring === 8 ? 0.3 : 0.5
 }
-/** From scoring 11 most of that goes early in the round, along e^(−SPEED_CURVE × time used). Before, it went evenly. */
-export const SPEED_CURVE = 3
-export const speedCurves = (scoring) => scoring >= 11
+/**
+ * How steeply the points fall at first, when speed counts: they follow e^(−speedCurve × time used)
+ * from scoring 11, a little less steeply from 13. 0 is evenly, as before that.
+ */
+export function speedCurve(scoring) {
+  if (scoring >= 13) return 2
+  return scoring >= 11 ? 3 : 0
+}
 
 /**
  * The share of its points a guess keeps when speed counts: all of it during the free
@@ -118,7 +124,8 @@ export const speedCurves = (scoring) => scoring >= 11
  */
 export function speedShare(seconds, limit, scoring) {
   const used = Math.min(1, Math.max(0, (seconds - FREE_LOOK_SECONDS) / limit))
-  const gone = speedCurves(scoring) ? (1 - Math.exp(-SPEED_CURVE * used)) / (1 - Math.exp(-SPEED_CURVE)) : used
+  const curve = speedCurve(scoring)
+  const gone = curve ? (1 - Math.exp(-curve * used)) / (1 - Math.exp(-curve)) : used
   return 1 - speedLoss(scoring) * gone
 }
 

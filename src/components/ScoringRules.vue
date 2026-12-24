@@ -5,7 +5,7 @@ import {
   hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, MAX_ROUND_SCORE,
   maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, SHORTEST_SECONDS, spotOnDistance, USUAL_SECONDS,
 } from '../lib/geo'
-import { describeLimit, formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, shortLimit, SPEED_CURVE, speedCounts, speedCurves, speedLoss } from '../lib/movement'
+import { describeLimit, formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, shortLimit, speedCounts, speedCurve, speedLoss } from '../lib/movement'
 import { distanceChart, speedChart, UNITS } from '../lib/scoringCharts'
 import { units } from '../lib/settings'
 import { ui } from '../lib/ui'
@@ -48,8 +48,10 @@ const latitude = computed(() => hasLatitudeBonus(rules.value))
 /** Whether the time limit sets how much a miss is forgiven. */
 const timed = computed(() => scalesWithTime(rules.value))
 const fast = computed(() => speedCounts(rules.value))
-/** Whether speed takes the most off early in the round. */
-const curved = computed(() => speedCurves(rules.value.scoring))
+/** How much more speed takes off early in the round, or 0 if it's the same all through. */
+const curve = computed(() => speedCurve(rules.value.scoring))
+/** The percentage of the points left at the buzzer. */
+const left = computed(() => Math.round((1 - speedLoss(rules.value.scoring)) * 100))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
 const limit = computed(() => rules.value.timeLimit)
@@ -123,7 +125,7 @@ const example = computed(() =>
       <section v-if="fast">
         <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
         <p :class="ui.small">
-          The first {{ FREE_LOOK_SECONDS }} seconds are free, then your points drop {{ curved ? 'fast at first and then more slowly,' : 'evenly' }} to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
+          The first {{ FREE_LOOK_SECONDS }} seconds are free, then your points drop {{ curve ? 'fast at first and then more slowly,' : 'evenly' }} to {{ left }}% when time runs out.
           The "Max" number during a round is what a perfect guess could still earn.
         </p>
         <div :class="['mt-1 h-40', wide && 'lg:h-28']"><ScoringChart v-if="opened" class="size-full" v-bind="speedChart(rules, unit, miss, seconds)" /></div>
@@ -192,9 +194,9 @@ const example = computed(() =>
           </template>
           <template v-if="fast">
             <dt class="font-bold">Speed</dt>
-            <dd v-if="curved">= {{ 1 - speedLoss(rules.scoring) }} + {{ speedLoss(rules.scoring) }} × (e<sup>−{{ SPEED_CURVE }} × Used</sup> − e<sup>−{{ SPEED_CURVE }}</sup>) ÷ (1 − e<sup>−{{ SPEED_CURVE }}</sup>)</dd>
+            <dd v-if="curve">= {{ left / 100 }} + {{ speedLoss(rules.scoring) }} × (e<sup>−{{ curve }} × Used</sup> − e<sup>−{{ curve }}</sup>) ÷ (1 − e<sup>−{{ curve }}</sup>)</dd>
             <dd v-else>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
-            <template v-if="curved">
+            <template v-if="curve">
               <dt class="font-bold">Used</dt>
               <dd>= seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
             </template>

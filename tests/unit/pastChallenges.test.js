@@ -94,6 +94,7 @@ describe('all-time', () => {
     expect(average(at({ scoring: 7, timeLimit: 60 }, 3344))).toBeCloseTo(3344)
     expect(average(at({ scoring: 10, timeLimit: 60, speed: true }, 2089, 70))).toBeCloseTo(1672)
     expect(average(at({ scoring: 12, timeLimit: 60, speed: true }, 1044, 70))).toBeCloseTo(836)
+    expect(average(at({ scoring: 14, timeLimit: 60, speed: true }, 418, 70))).toBeCloseTo(334)
     const missed = at({ scoring: 8, timeLimit: 60 }, 0)
     missed.results.a.rounds = Array(5).fill({ score: 0, timedOut: true })
     expect(average(missed)).toBe(0)

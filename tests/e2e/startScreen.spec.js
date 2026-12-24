@@ -104,8 +104,8 @@ test.describe('"How scoring works"', () => {
     await expect(chart).toHaveAccessibleName(/1,000 miles away, 1 min: 3,489 points, 5 min: 2,236 points, 30 min: 697 points\./)
     await expect(dialog(page).getByText(/Example: 1,000 miles away\s*3,489 points/).filter({ visible: true })).toBeVisible()
     await dialog(page).getByRole('button', { name: 'Speed counts' }).click() // both choices are on the same ones
-    await expect(points(page)).toHaveText('1,361')
-    await expect(dialog(page).getByText('3,489 × 0.39 speed = 1,361')).toBeVisible()
+    await expect(points(page)).toHaveText('1,186')
+    await expect(dialog(page).getByText('3,489 × 0.34 speed = 1,186')).toBeVisible()
     await dialog(page).getByRole('button', { name: 'Accuracy only' }).click()
     await slider(page, 'Round time').press('End')
     await expect(slider(page, 'Round time')).toHaveAttribute('aria-valuetext', 'No limit')
@@ -140,7 +140,7 @@ test.describe('"How scoring works"', () => {
     await dialog(page).getByRole('button', { name: 'Speed counts' }).click()
     await expect(dialog(page).getByText("How fast you guess doesn't affect")).toBeHidden()
     await expect(dialog(page).getByText('= round(Distance × Speed)', { exact: true })).toBeVisible()
-    await expect(dialog(page).getByText('your points drop fast at first and then more slowly, to 25% when time runs out')).toBeVisible()
+    await expect(dialog(page).getByText('your points drop fast at first and then more slowly, to 10% when time runs out')).toBeVisible()
   })
   test('a chart shows what speed costs, on both tabs, and sliders try it out', async ({ page }) => {
     const chart = page.getByRole('img', { name: /^Chart of points by when you guess/ }).filter({ visible: true })
@@ -149,16 +149,16 @@ test.describe('"How scoring works"', () => {
       await open(page)
       await expect(chart).toHaveCount(0)
       await dialog(page).getByRole('button', { name: 'Speed counts' }).click()
-      await expect(chart).toHaveAccessibleName(/500 miles away: 3,344 points in the first 10 seconds, 2,675 at 0:40 and 836 when time runs out\./)
+      await expect(chart).toHaveAccessibleName(/500 miles away: 3,344 points in the first 10 seconds, 2,709 at 0:40 and 334 when time runs out\./)
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '0:40')
       await slider(page, 'Guessed at').press('End')
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '5:10')
-      await expect(points(page)).toHaveText('836')
-      await expect(dialog(page).getByText('3,344 × 0.25 speed = 836')).toBeVisible()
+      await expect(points(page)).toHaveText('334')
+      await expect(dialog(page).getByText('3,344 × 0.10 speed = 334')).toBeVisible()
       await slider(page, 'Round time').press('Home') // a shorter round ends sooner
       await expect(slider(page, 'Round time')).toHaveCount(1)
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '0:20') // the free look, then 10 seconds
-      await expect(points(page)).toHaveText(name === 'Challenge' ? '836' : '1,044')
+      await expect(points(page)).toHaveText(name === 'Challenge' ? '334' : '418')
       await page.keyboard.press('Escape')
     }
   })

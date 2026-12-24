@@ -61,7 +61,7 @@ export const STARTING_GAMES = 10
 
 /**
  * A game's points as if its rounds had the usual time limit, so games of any
- * length compare. Only in scoring 8, 10 and 12 does that change anything.
+ * length compare. Only in scoring 8, 10, 12 and 14 does that change anything.
  */
 function comparablePoints({ total, rounds }, settings) {
   if (distanceScale(settings) === DISTANCE_SCALE_KM) return total

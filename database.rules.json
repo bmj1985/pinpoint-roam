@@ -89,7 +89,7 @@
           }
         },
         "badges": {
-          "$id": { ".validate": "!data.exists() && newData.val() === now && $id.matches(/^(first-win|spot-on|perfect|streak-7|streak-30|(right|countries|wins|close-(1|10|100))-(bronze|silver|gold|platinum))$/)" }
+          "$id": { ".validate": "!data.exists() && newData.isNumber() && newData.val() >= 1796083200000 && newData.val() <= now + 60000 && $id.matches(/^(first-win|spot-on|perfect|streak-7|streak-30|(right|countries|wins|close-(1|10|100))-(bronze|silver|gold|platinum))$/)" }
         },
         "countries": {
           "$c": { ".validate": "newData.val() === true && $c.length <= 60" }

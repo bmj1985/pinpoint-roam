@@ -34,9 +34,10 @@ export const usePlayerStore = defineStore('player', () => {
   /** Runs once what's saved has arrived, so nothing is worked out from an empty record. */
   const whenLoaded = () => (loaded.value ? Promise.resolve() : new Promise((go) => waiting.push(go)))
 
-  async function save(changes, badges) {
+  /** `playedAt` is when the game that earned the badges was played, which can be long before its board is opened; without it, now. */
+  async function save(changes, badges, playedAt) {
     if (!Object.keys(changes).length && !badges.length) return
-    for (const id of badges) changes[`badges/${id}`] = database.serverTimestamp()
+    for (const id of badges) changes[`badges/${id}`] = playedAt ?? database.serverTimestamp()
     try {
       await database.update(playerRef(), changes)
       justEarned.value = [...justEarned.value, ...ALL_BADGES.filter((b) => badges.includes(b.id))]
@@ -44,7 +45,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, how close, and if it's one of a day's games, that game's streak. */
-  async function recordGame({ code, rounds, total, locations, daily, track }) {
+  async function recordGame({ code, rounds, total, locations, daily, track, playedAt }) {
     if (!currentUser.value) return
     const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
     await whenLoaded()
@@ -57,7 +58,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (earned.streak && JSON.stringify(earned.streak) !== JSON.stringify(before && { count: before.count, best: before.best, lastDay: before.lastDay })) {
       changes[streakPath(track)] = earned.streak
     }
-    await save(changes, earned.badges)
+    await save(changes, earned.badges, playedAt)
   }
 
   /** After seeing a closed challenge's final board: a win if you came first. */
@@ -65,7 +66,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (!currentUser.value) return
     await whenLoaded()
     const { win, badges } = winBadges(code, board, saved.value)
-    if (win) await save({ [`wins/${code}`]: board.players }, badges)
+    if (win) await save({ [`wins/${code}`]: board.players }, badges, board.playedAt)
   }
 
   /** Players' streaks on a track, for its leaderboard: { uid: streak }. */

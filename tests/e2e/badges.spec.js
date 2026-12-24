@@ -34,7 +34,7 @@ test.describe('finishing the daily', () => {
     await expect(toast(page)).toContainText('Week streak')
     await expect.poll(() => player(page)).toMatchObject({
       streak: { count: 7, best: 7, lastDay: today },
-      badges: { 'spot-on': expect.any(Number), 'streak-7': expect.any(Number) },
+      badges: { 'spot-on': 2, 'streak-7': 2 }, // when the game was finished, not when its board was opened
       countries: { France: true },
       close: { [dailyCode(today)]: { mi1: 1 } },
     })
@@ -145,6 +145,25 @@ test.describe('winning', () => {
     await page.goto('/c/WON22')
     await expect(toast(page)).toContainText('First win')
     await expect.poll(async () => (await player(page))?.wins).toEqual({ WON22: 2 })
+    expect((await player(page)).badges).toEqual({ 'first-win': 2 }) // when the game was finished, not when its board was opened
+  })
+  test.describe('without opening the leaderboard before it closed', () => {
+    const closesAt = Date.now() - 50 * HOUR
+    test.use({
+      data: {
+        challenges: {
+          WON24: {
+            name: 'Won unseen', createdAt: closesAt - 5 * HOUR, closesAt,
+            settings: { region: 'world', movement: 'move', rounds: 1, timeLimit: 0, speed: false, scoring: 7 }, locations: [PARIS],
+            results: { me: { ...result('Test Player', [far]), finishedAt: null }, luke: result('Luke Smith', [{ ...far, score: 100, distanceKm: 5000 }]) },
+          },
+        },
+      },
+    })
+    test('dates the badge by when the challenge closed', async ({ page }) => {
+      await page.goto('/c/WON24')
+      await expect.poll(async () => (await player(page))?.badges).toEqual({ 'first-win': closesAt })
+    })
   })
   test.describe('with two others in it', () => {
     test.use({

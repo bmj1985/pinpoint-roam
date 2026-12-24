@@ -11,7 +11,9 @@ const { hosting } = json('firebase.json')
 const { rules } = json('database.rules.json')
 
 describe('hosting', () => {
-  test('every address opens the game', () => expect(hosting.rewrites).toEqual([{ source: '**', destination: '/index.html' }]))
+  // A file that's missing there, as some are for a moment during a deploy, mustn't come back as the page: a browser would keep that as the script.
+  test('every address opens the game, except for files that are missing from /assets', () =>
+    expect(hosting.rewrites).toEqual([{ source: '!/assets/**', destination: '/index.html' }]))
   test("the script and styles are kept for a year: a new version has new file names", () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
     expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])

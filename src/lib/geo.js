@@ -84,16 +84,13 @@ export const CONTINENT_SHARE = 0.1
  * only the test site ever made ones with 9 to 12. The first challenges have none of these.
  */
 /**
- * Where a new game's time limit sets how much a miss is forgiven (scoring 8 or 14, or 15 or 16 in long rounds). Smaller regions don't have it: a miss
- * that's poor within the USA would be forgiven in a short round. Games already made keep the version saved with them.
+ * The scoring version for a new game, the same in every region: the time limit always sets how much a miss is
+ * forgiven. Games already made keep the version saved with them.
  */
-const TIMED_REGIONS = ['world', FAMOUS]
-/** The scoring version for a new game. */
 export function newScoring(settings) {
-  const timed = TIMED_REGIONS.includes(settings.region)
-  const long = timed && countedSeconds(settings) > USUAL_SECONDS
-  if (speedCounts(settings)) return long ? 16 : timed ? 14 : 13
-  return long ? 15 : timed ? 8 : 7
+  const long = countedSeconds(settings) > USUAL_SECONDS
+  if (speedCounts(settings)) return long ? 16 : 14
+  return long ? 15 : 8
 }
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>

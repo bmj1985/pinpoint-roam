@@ -52,7 +52,7 @@ const google = computed(() => currentUser.value && accountDetails())
         </div>
       </div>
       <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6 lg:gap-3 lg:pb-5">
-        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 xl:grid-cols-3 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start']">
+        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 xl:grid-cols-3 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start xl:items-stretch xl:[&_fieldset]:content-start']">
           <!-- With the width, Display and the name have a column each. -->
           <div :class="['grid min-w-0 gap-4', columns && 'xl:contents']">
             <fieldset :class="ui.box">

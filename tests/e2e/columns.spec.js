@@ -99,6 +99,26 @@ test('a long leaderboard has two columns on a laptop, on its half of the map, an
   await expect.poll(() => columns(rows)).toBe(1)
 })
 
+test.describe('a round where some lost points to penalties', () => {
+  const results = players(0, 14)
+  for (const id of ['p2', 'p3', 'p5']) Object.assign(results[id].rounds[0], { distanceScore: results[id].total + 200, countryPenalty: 200 })
+  test.use({ data: { challenges: { PNL22: { ...challenge('Penalties', results, 5), settings: { ...settings, region: 'world', scoring: 5 } } } } })
+  test('has both columns of its leaderboard in line, with room after the places', async ({ page }) => {
+    await page.setViewportSize(LAPTOP)
+    await page.goto('/c/PNL22')
+    await page.getByRole('tab', { name: 'R1', exact: true }).click()
+    await expect(page.getByRole('row').getByText('−200').first()).toBeVisible()
+    const rows = await boxes(page.getByRole('row'))
+    expect(rows.slice(0, 7).map((b) => b.top)).toEqual(rows.slice(7).map((b) => b.top))
+    const room = await page.getByRole('row').evaluateAll((all) => all.map((row) => {
+      const place = document.createRange()
+      place.selectNodeContents(row.cells[0])
+      return row.querySelector('[data-testid=dot]').getBoundingClientRect().left - place.getBoundingClientRect().right
+    }))
+    expect(Math.min(...room)).toBeGreaterThanOrEqual(4)
+  })
+})
+
 test('ten on the leaderboard keep one column', async ({ page }) => {
   await page.setViewportSize(LAPTOP)
   await page.goto('/c/TEN22')

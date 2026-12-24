@@ -12,15 +12,16 @@ const { rules } = json('database.rules.json')
 
 describe('hosting', () => {
   // A file that's missing there, as some are for a moment during a deploy, mustn't come back as the page: a browser would keep that as the script.
-  test('every address opens the game, except for files that are missing from /assets', () =>
-    expect(hosting.rewrites).toEqual([{ source: '!/assets/**', destination: '/index.html' }]))
-  test("the script and styles are kept for a year: a new version has new file names", () => {
+  test('every address opens the game, except for files that are missing from /assets and /geo', () =>
+    expect(hosting.rewrites).toEqual([{ source: '!/@(assets|geo)/**', destination: '/index.html' }]))
+  // The answer for a missing file gets these headers too, so not "immutable": a browser would remember it as missing for a year.
+  test('the script and styles are kept, and after an hour checked again while they are used', () => {
     const entry = hosting.headers.find((h) => h.source === '/assets/**')
-    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=31536000' }])
   })
-  test('the outlines are kept for a year too: their address has their version in it', () => {
+  test('the outlines are kept the same way: their address has their version in it', () => {
     const entry = hosting.headers.find((h) => h.source === '/geo/**')
-    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+    expect(entry?.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=31536000' }])
   })
   test.each(['/', '/single', '/play/**', '/challenge', '/c/**', '/badges', '/past', '/settings', '/admin', '/index.html', '/sw.js', '/offline.html', '/manifest.webmanifest'])('%s always checks for a new version', (source) => {
     const entry = hosting.headers.find((h) => h.source === source)

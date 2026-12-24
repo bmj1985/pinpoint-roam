@@ -180,11 +180,16 @@ describe('the real regions', () => {
     expect(contains(russia, { lat: 55.7, lng: 37.6 })).toBe(true)
     expect(contains(russia, { lat: 56, lng: 93 })).toBe(false)
   })
-  test.each(['move', 'none'])('the World gives every country the same odds (%s)', async (movement) => {
+  test.each(['move', 'none'])('the World makes larger countries only slightly more likely (%s)', async (movement) => {
     const { places, totalWeight } = await loadPickArea('world', movement)
     expect(places.length).toBeGreaterThan(50)
-    expect(new Set(places.map((p) => p.weight))).toEqual(new Set([1]))
-    expect(totalWeight).toBe(places.length)
+    for (const p of places) expect(p.weight).toBeCloseTo(p.area ** 0.1, 5) // a fifth of the way from even odds to the square root
+    // Against even odds: at most twice as likely for the largest, and no less than a third for the smallest.
+    const odds = (name) => (places.find((p) => p.name === name).weight / totalWeight) * places.length
+    expect(odds('Russia')).toBeGreaterThan(1.5)
+    expect(odds('Russia')).toBeLessThan(2)
+    expect(odds('Monaco')).toBeGreaterThan(1 / 3)
+    expect(odds('Monaco')).toBeLessThan(0.5)
   })
   test('World Move around rounds leave out Togo, Mauritania and Mozambique, No move keeps them', async () => {
     const names = (m) => pickAreaConfig('world', m).names

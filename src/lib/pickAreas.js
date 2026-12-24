@@ -9,10 +9,16 @@ import { decodeCells } from './coverage.js'
  * picked with weight area ** WEIGHT_EXPONENT. 1 would be "in proportion to
  * size", 0 "every place equally"; 0.5 gives small countries much better odds
  * than their size alone would, without making them as common as big ones.
- * A region can set its own weightExponent: the World uses 0, so every
- * country in play is equally likely there, in normal and No move rounds.
+ * A region can set its own weightExponent, like the World below.
  */
 export const WEIGHT_EXPONENT = 0.5
+
+/**
+ * The World's: a fifth of the way from even odds to the square root, in normal
+ * and No move rounds. Against even odds, Russia is about 1.7 times as likely,
+ * France 1.2 and Monaco 0.4.
+ */
+const WORLD_WEIGHT_EXPONENT = 0.1
 
 const EARTH_RADIUS_KM = 6371
 const RAD = Math.PI / 180
@@ -24,7 +30,7 @@ const RAD = Math.PI / 180
  * comes up twice in one game (the smaller regions have too few for that).
  */
 export const PICK_AREAS = {
-  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: 0, distinct: true },
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: WORLD_WEIGHT_EXPONENT, distinct: true },
   usa: {
     file: 'us-states',
     // All 50 states and DC, Alaska and Hawaii included.

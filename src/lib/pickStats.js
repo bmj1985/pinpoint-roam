@@ -13,7 +13,11 @@ import { addDays } from './adminStats'
  * rounds are counted by country as they're played (countPick in usage.js).
  */
 
-/** When every country in World got the same odds. Before, bigger ones came up more, so older places can't be compared with even odds. */
+/**
+ * When every country in World got the same odds. Before, bigger ones came up more, so older places can't be compared
+ * with even odds. Larger ones have been slightly more likely again since the end of December 2026, which only takes
+ * about 2 countries off the number expected.
+ */
 export const EVEN_ODDS_SINCE = Date.parse('2026-12-20T01:23:00Z')
 /** "Your daily" can be played until this long after it opens (see soloResults in database.rules.json). */
 const SOLO_OPEN_MS = 48 * 3_600_000

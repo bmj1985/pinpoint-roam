@@ -177,7 +177,7 @@ test.describe('"How scoring works"', () => {
     await expect(chart).toHaveAccessibleName(/500 miles away, 1 min: 4,177 points, 5 min: 3,344 points, 30 min: 1,853 points\./)
     await expect(chart.locator('svg').getByText('30 min')).toBeVisible()
     await expect(points(page)).toHaveText('4,177')
-    await expect(dialog(page).getByText('Scale is 2,779 for 1-minute rounds').filter({ visible: true })).toBeVisible()
+    await expect(dialog(page).getByText('Scale is 2,779 and Power is 1 for 1-minute rounds').filter({ visible: true })).toBeVisible()
     await chart.hover()
     await expect(chart.getByText(/miles away/)).toBeVisible()
     await page.keyboard.press('Escape')

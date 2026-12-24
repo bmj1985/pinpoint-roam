@@ -81,6 +81,15 @@ export function finalMapPins(standings, locations, uid) {
   })
 }
 
+/** The longest leaderboard that computers show in one column. */
+const ONE_COLUMN = 10
+/** A leaderboard's rows in one part, or a long one's in two of the same length, the left one first. */
+export function inColumns(rows) {
+  if (rows.length <= ONE_COLUMN) return [rows]
+  const half = Math.ceil(rows.length / 2)
+  return [rows.slice(0, half), rows.slice(half)]
+}
+
 /** How far up the Map / Satellite switch reaches from the map's bottom edge, with a margin. */
 const SWITCH_ROOM = 56
 

@@ -17,7 +17,7 @@ import StreakLines from './StreakLines.vue'
  * badges and account. It shows while the address is "/settings", so the browser's Back button closes it too.
  */
 const dialog = ref(null)
-/** On computers the window is nearly as wide as the start card behind it, in two columns once there's enough to fill them. */
+/** On computers the window is nearly as wide as the start card behind it, in two columns, or three with the width, once there's enough to fill them. */
 const columns = computed(() => currentUser.value || !authReady.value)
 let pressedOutside = false // selecting text and letting go outside the window isn't a click outside
 onMounted(() => dialog.value.showModal())
@@ -52,8 +52,9 @@ const google = computed(() => currentUser.value && accountDetails())
         </div>
       </div>
       <div class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-6 pb-6 lg:gap-3 lg:pb-5">
-        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start']">
-          <div class="grid min-w-0 gap-4">
+        <div :class="['grid min-w-0 gap-4', columns && 'lg:grid-cols-2 xl:grid-cols-3 lg:[&_fieldset]:gap-2 lg:[&_fieldset]:pb-3 lg:items-start']">
+          <!-- With the width, Display and the name have a column each. -->
+          <div :class="['grid min-w-0 gap-4', columns && 'xl:contents']">
             <fieldset :class="ui.box">
               <legend :class="ui.legend">Display</legend>
               <div role="group" aria-label="Distances in" :class="ui.tabs">

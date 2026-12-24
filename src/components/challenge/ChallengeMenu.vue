@@ -194,7 +194,7 @@ function create() {
       :class="[ui.box, 'scroll-mt-16 items-start sm:grid-cols-2 lg:col-span-full lg:grid-cols-4']"
       aria-label="New challenge settings"
     >
-      <label :class="[ui.label, 'sm:col-span-2 lg:col-span-4']">
+      <label :class="[ui.label, 'sm:col-span-2']">
         <span
           >Name <span :class="[ui.muted, 'font-normal']">(optional)</span></span
         >
@@ -249,11 +249,11 @@ function create() {
         v-model:no-limit="form.noLimit"
         v-model:seconds="form.seconds"
         :rounds="form.rounds"
-        class="sm:col-span-2"
+        class="sm:col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-2"
       />
       <ScoringField v-if="settings.timeLimit" v-model="form.speed" />
       <label
-        class="flex items-center gap-1.5 font-semibold sm:col-span-2 lg:col-span-4"
+        class="flex items-center gap-1.5 font-semibold sm:col-span-2 lg:col-span-1 lg:col-start-1"
       >
         <input
           v-model="form.listed"
@@ -262,11 +262,11 @@ function create() {
         />
         List it for everyone
       </label>
-      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2']">
+      <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center']">
         Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
         every round.
       </p>
-      <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:col-span-4']">
+      <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center', minimumOpen > 60 ? 'lg:col-span-4' : 'lg:col-span-3']">
         {{ gameHint({ ...settings, scoring: newScoring(settings) }) }}
         {{
           form.listed

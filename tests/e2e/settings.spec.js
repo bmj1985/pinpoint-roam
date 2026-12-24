@@ -285,7 +285,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 720 } })
   for (const address of ['/', '/single'])
-    test(`inside the start card on ${address}, in two columns, all showing without scrolling`, async ({ page }) => {
+    test(`inside the start card on ${address}, in columns, all showing without scrolling`, async ({ page }) => {
       await open(page, address)
       await expect(box(page, 'Name on leaderboards')).toBeVisible()
       const card = await page.locator('main > div').boundingBox()
@@ -303,7 +303,7 @@ test.describe('on a computer', () => {
       await expect(page.locator('main > div')).toHaveCSS('width', '1240px')
       await button(page, 'How scoring works').click()
       const guide = page.getByRole('dialog', { name: 'How scoring works' })
-      expect((await guide.boundingBox()).width).toBe(900)
+      expect((await guide.boundingBox()).width).toBe(1160)
       for (const choice of ['Accuracy only', 'Speed counts']) {
         await button(guide, choice).click()
         const heading = (name) => guide.getByRole('heading', { name }).filter({ visible: true }).boundingBox()

@@ -1,10 +1,10 @@
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { currentUser } from '../../lib/firebase'
 import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
 import { shortName } from '../../lib/playerNames'
 import { leave, leaveLabel } from '../../lib/route'
-import { ordinal } from '../../lib/roundRankings'
+import { inColumns, ordinal } from '../../lib/roundRankings'
 import { switchTab } from '../../lib/keys'
 import { ui } from '../../lib/ui'
 import { useChallengeStore } from '../../stores/challenge'
@@ -15,7 +15,7 @@ import HiddenNote from './HiddenNote.vue'
 import PickOne from './PickOne.vue'
 import RemoveChallenge from './RemoveChallenge.vue'
 
-/** Closed challenges, each opening its final leaderboard, and the all-time standings. */
+/** Closed challenges, each opening its final leaderboard, and the all-time standings. On computers both are in columns. */
 const ch = useChallengeStore()
 const past = usePastStore()
 onMounted(past.open)
@@ -25,6 +25,7 @@ const FILTERS = { all: 'All', daily: 'Daily', mine: 'My challenges' }
 const GROUPS = { daily: 'The Daily', mine: 'My challenges' }
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const count = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
+const boards = computed(() => inColumns([...past.standings.ranked, ...past.standings.waiting]))
 const points = (n) => Math.round(n).toLocaleString()
 
 /** "Luke S. won · you came 2nd of 5", or what there is to say with one player. */
@@ -38,7 +39,7 @@ function outcome({ winners, finished, myPlace }) {
 
 <template>
   <main :class="ui.screen">
-    <div :class="[ui.card, 'max-w-[520px]']">
+    <div :class="[ui.card, 'max-w-[520px]', currentUser && ui.cardColumns]">
       <h1 :class="ui.title">Past challenges</h1>
       <AccountBar />
       <template v-if="currentUser">
@@ -55,8 +56,8 @@ function outcome({ winners, finished, myPlace }) {
 
         <template v-if="past.tab === 'past'">
           <PickOne v-model="past.filter" :choices="FILTERS" />
-          <ul v-if="past.rows.length" class="divide-y divide-[#e5e0cf]">
-            <li v-for="c in past.rows" :key="c.code">
+          <ul v-if="past.rows.length" :class="ui.listColumns">
+            <li v-for="c in past.rows" :key="c.code" :class="ui.listItem">
               <button class="flex w-full items-center justify-between gap-3 py-2 text-left" :disabled="!!ch.busy" @click="ch.open(c.code)">
                 <span class="min-w-0" :class="ui.small">
                   <span class="block text-[1rem] font-bold wrap-anywhere">{{ c.name || c.about }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></span>
@@ -88,19 +89,22 @@ function outcome({ winners, finished, myPlace }) {
           </p>
           <template v-if="!past.loading && !past.failed">
             <p v-if="!past.standings.ranked.length" class="text-center">Nobody has finished {{ FEWEST_GAMES }} games yet.</p>
-            <table v-if="past.standings.ranked.length || past.standings.waiting.length" class="w-full">
-              <tr v-for="p in [...past.standings.ranked, ...past.standings.waiting]" :key="p.id" :class="p.id === past.uid && 'bg-[#fef3c7]'">
-                <td :class="[ui.td, 'w-8 pl-1 align-top font-bold']">{{ p.place === 1 ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
-                <td :class="[ui.td, 'w-full max-w-0']">
-                  <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" class="max-w-full font-semibold" />
-                  <span :class="[ui.muted, ui.small, 'block']"><template v-if="p.average != null">avg {{ points(p.average) }} · </template>{{ count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
-                </td>
-                <td :class="[ui.tdNum, 'pr-1 align-top whitespace-nowrap']">
-                  <template v-if="p.place">{{ points(p.rating) }}</template>
-                  <span v-else :class="[ui.muted, ui.small, 'font-normal']">{{ p.games }}/{{ FEWEST_GAMES }}</span>
-                </td>
-              </tr>
-            </table>
+            <!-- A long board goes on in a second column, and a short one stays narrow, with each name near its points. -->
+            <div v-if="boards[0].length" :class="boards.length > 1 ? 'grid gap-x-8 lg:grid-cols-2' : 'mx-auto w-full max-w-[560px]'">
+              <table v-for="(part, i) in boards" :key="i" class="w-full self-start">
+                <tr v-for="p in part" :key="p.id" :class="p.id === past.uid && 'bg-[#fef3c7]'">
+                  <td :class="[ui.td, 'w-8 pl-1 align-top font-bold']">{{ p.place === 1 ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+                  <td :class="[ui.td, 'w-full max-w-0']">
+                    <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" class="max-w-full font-semibold" />
+                    <span :class="[ui.muted, ui.small, 'block']"><template v-if="p.average != null">avg {{ points(p.average) }} · </template>{{ count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
+                  </td>
+                  <td :class="[ui.tdNum, 'pr-1 align-top whitespace-nowrap']">
+                    <template v-if="p.place">{{ points(p.rating) }}</template>
+                    <span v-else :class="[ui.muted, ui.small, 'font-normal']">{{ p.games }}/{{ FEWEST_GAMES }}</span>
+                  </td>
+                </tr>
+              </table>
+            </div>
             <details :class="ui.small">
               <summary class="cursor-pointer">How the rating works</summary>
               <p :class="[ui.muted, 'mt-1']">

@@ -57,7 +57,7 @@ function toCopy(live, today) {
   const { limit: _, daily, ...stats } = live.stats ?? {}
   const copy = { ...live, stats: { ...stats, daily: without(daily, (day) => day >= today) } }
   for (const list of ['challenges', 'soloDaily', 'dailyAhead', 'checks']) copy[list] = without(live[list], tooNew)
-  for (const list of ['soloResults', 'myChallenges']) copy[list] = each(live[list], (mine) => without(mine, tooNew))
+  for (const list of ['soloResults', 'myChallenges']) copy[list] = without(each(live[list], (mine) => without(mine, tooNew)), (id) => !Object.keys(live[list][id]).some((code) => !tooNew(code)))
   return copy
 }
 

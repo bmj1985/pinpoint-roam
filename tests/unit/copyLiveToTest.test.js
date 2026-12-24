@@ -8,7 +8,7 @@ const live = {
   admins: { ann: true },
   players: { ann: { streak: { count: 4, best: 6 }, badges: { x: 1, y: 2 } }, zed: { streak: { count: 2 } } },
   myChallenges: { ann: { AAA22: 5, [NOW]: 6 } },
-  soloResults: { ann: { [OLD]: { total: 3, rounds: [1, 2] }, [NOW]: { total: 1 } } },
+  soloResults: { ann: { [OLD]: { total: 3, rounds: [1, 2] }, [NOW]: { total: 1 } }, zed: { [NOW]: { total: 4 } } }, // zed's list ends up empty, which the database wouldn't store
   soloDaily: { [OLD]: { ready: true }, [NOW]: { ready: true }, [NEXT]: { ready: true } },
   challenges: { AAA22: { createdBy: 'zed', creatorName: 'Zed', name: "Zed's quiz", results: { ann: { name: 'Ann', total: 1 }, zed: { name: 'Zed', photoURL: 'zedface', total: 2 }, gone: { name: 'Zeddy', total: 3 } } }, [NOW]: { results: {} }, [OLD]: { daily: 'x' } },
   singlePlayer: { zed: { g1: { name: 'Zed', points: 9 } } }, feedback: { zed: { r1: { text: 'from zed' } } }, pageViews: { '2026-12-22': { zed: { p: { path: '/' } } } },

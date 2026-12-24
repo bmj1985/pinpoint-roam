@@ -14,6 +14,12 @@ export const CHECK_EVERY = 5 * 60_000
 export const IDLE = 60_000
 /** How long the start of a game waits for the answer, in ms. */
 export const PATIENCE = 2_000
+/**
+ * How long a new version must have been up before it's loaded, in ms. The page
+ * can be up some seconds before the last of its scripts, and a browser that
+ * asked for a missing one could go on remembering that it's missing.
+ */
+export const SETTLE = 90_000
 /** How long before trying again, in ms, when the reload brought back the old version. */
 export const RETRY = 10 * 60_000
 
@@ -24,7 +30,12 @@ const PRESSED = 'pinpoint-roam:updated-at-start'
 /** The game's own script in a page's HTML. Each version's has its own name. */
 export const scriptIn = (html) => html.match(/\/assets\/index-[\w-]+\.js/)?.[0] ?? null
 
-const livePage = async () => (await fetch('/?new-version-check', { cache: 'no-store' })).text()
+/** The live page, and how long it's been up, in ms, by the site's own clock (NaN if it doesn't say). */
+async function livePage() {
+  const answer = await fetch('/?new-version-check', { cache: 'no-store' })
+  const time = (header) => Date.parse(answer.headers.get(header))
+  return { html: await answer.text(), upFor: time('date') - time('last-modified') }
+}
 
 /** What this tab keeps through a reload. With storage off there's nothing. */
 function take(key) {
@@ -60,7 +71,8 @@ let load = () => {}
 
 /**
  * Call before starting a game. With a new version out it reloads the page and
- * never returns, so the game starts in the new one, once pressed again.
+ * never returns, so the game starts in the new one, once pressed again. In the
+ * version's first moments (SETTLE) the game starts in the old one instead.
  */
 export async function latestVersion(extraDrafts = {}) {
   let timer
@@ -84,10 +96,11 @@ export function watchForNewVersion({
   let checkedAt = now()
   let touchedAt = now()
   let live = running
+  let settledAt = 0 // when `live` can be loaded
 
   /** Whether a reload would help. One that brought the old version back isn't tried again for a while. */
   function outdated() {
-    if (live === running) return false
+    if (live === running || now() < settledAt) return false
     try {
       const tried = JSON.parse(sessionStorage.getItem(TRIED))
       return tried?.script !== live || now() - tried.at >= RETRY
@@ -98,8 +111,11 @@ export function watchForNewVersion({
 
   check = async () => {
     // With no internet, or a wifi sign-in page in the way, there's no script to compare: asked again next time.
-    const found = scriptIn(await fetchPage().catch(() => ''))
+    const { html, upFor } = await fetchPage().catch(() => ({ html: '' }))
+    const found = scriptIn(html)
     if (found) {
+      const settles = now() + Math.max(0, SETTLE - Math.max(0, upFor || 0))
+      settledAt = found === live ? Math.min(settledAt, settles) : settles
       live = found
       checkedAt = now()
     }

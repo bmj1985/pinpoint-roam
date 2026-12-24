@@ -32,7 +32,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   live = '/assets/index-NEW.js'
   reload = vi.fn()
-  stop = watchForNewVersion({ running: '/assets/index-OLD.js', free: ref(false), reload, fetchPage: async () => live })
+  stop = watchForNewVersion({ running: '/assets/index-OLD.js', free: ref(false), reload, fetchPage: async () => ({ html: live, upFor: 3_600_000 }) })
 })
 afterEach(() => stop())
 

@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { nextTick, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { CHECK_EVERY, IDLE, keepDraft, latestVersion, PATIENCE, RETRY, scriptIn, watchForNewVersion } from '../../src/lib/newVersion'
+import { CHECK_EVERY, IDLE, keepDraft, latestVersion, PATIENCE, RETRY, scriptIn, SETTLE, watchForNewVersion } from '../../src/lib/newVersion'
 
 const page = (script) => `<!doctype html><script type="module" crossorigin src="${script}"></script>`
 const OLD = '/assets/index-Ab_1-x.js'
 const NEW = '/assets/index-Zz_2-y.js'
+/** The site's answer: its page, and how long that has been up. */
+const up = (html, upFor = SETTLE) => ({ html, upFor })
 
 test('finds the script a page runs', () => {
   expect(scriptIn(page(OLD))).toBe(OLD)
@@ -37,7 +39,7 @@ describe('with the game open', () => {
     doc = Object.assign(new EventTarget(), { visibilityState: 'visible', querySelector: () => dialog })
     free = ref(true)
     reload = vi.fn()
-    served = vi.fn(async () => page(NEW))
+    served = vi.fn(async () => up(page(NEW)))
   })
   afterEach(() => {
     stop?.()
@@ -91,7 +93,7 @@ describe('with the game open', () => {
     start()
     await away(CHECK_EVERY)
     free.value = false
-    answer(page(NEW))
+    answer(up(page(NEW)))
     await settle()
     expect(reload).not.toHaveBeenCalled()
   })
@@ -122,8 +124,8 @@ describe('with the game open', () => {
     expect(sessionStorage.getItem('pinpoint-roam:updated-at-start')).toBe('true')
   })
   test.each([
-    ['the same version', async () => page(OLD)],
-    ['a page that is not the game', async () => '<h1>Hotel wifi</h1>'],
+    ['the same version', async () => up(page(OLD))],
+    ['a page that is not the game', async () => up('<h1>Hotel wifi</h1>')],
     ['no internet', async () => { throw new TypeError('Failed to fetch') }],
   ])('a game starts with %s', async (_, answer) => {
     served = answer
@@ -138,6 +140,26 @@ describe('with the game open', () => {
     expect(started).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(PATIENCE)
     expect(started).toHaveBeenCalled()
+  })
+  test.each([['just now', 0, SETTLE], ['a minute ago', 60_000, SETTLE - 60_000], ['at a time the site does not give', NaN, SETTLE]])(
+    'a version published %s waits, and games start meanwhile', async (_, upFor, wait) => {
+      served = async () => up(page(NEW), upFor)
+      start()
+      expect(await press()).toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(wait - 1)
+      expect(await press()).toHaveBeenCalled() // still the same answer, which doesn't start the wait again
+      expect(reload).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await press()).not.toHaveBeenCalled()
+      expect(reload).toHaveBeenCalledTimes(1)
+    })
+  test('found while nobody is using the page, a version just published is loaded once it has settled', async () => {
+    served = vi.fn(async () => up(page(NEW), 0))
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY)
+    expect(reload).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(2 * IDLE)
+    expect(reload).toHaveBeenCalledTimes(1)
   })
   test('a reload that brings the old version back is not repeated, so games can still start', async () => {
     start()

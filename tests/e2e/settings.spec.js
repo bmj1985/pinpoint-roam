@@ -101,7 +101,7 @@ test('kilometers show everywhere, and are remembered', async ({ page }) => {
   await page.getByRole('button', { name: 'R1', exact: true }).or(page.getByRole('tab', { name: 'R1' })).first().click()
   await expect(page.getByText('140 km').first()).toBeVisible()
   await page.goto('/badges')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText('Guess within 200 meters')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Spot on' })).toContainText('Score 5,000 in a round')
 })
 
 test.describe('your name', () => {

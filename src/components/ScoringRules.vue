@@ -97,7 +97,7 @@ const example = computed(() =>
       <section>
         <h3 class="font-bold">1. Distance</h3>
         <p :class="ui.small">
-          The closer your pin, the more you score, up to {{ MAX_ROUND_SCORE.toLocaleString() }} points a round for a pin within about {{ spotOnDistance() }}.
+          The closer your pin, the more you score, up to {{ MAX_ROUND_SCORE.toLocaleString() }} points a round for a pin within about {{ spotOnDistance(rules) }}.
           <template v-if="timed">Shorter rounds forgive a miss more, and longer ones less.</template>
         </p>
         <div :class="['mt-1 h-40', wide && (fast ? 'lg:h-28' : 'lg:h-56')]"><ScoringChart v-if="opened" class="size-full" v-bind="distanceChart(rules, unit, miss)" /></div>

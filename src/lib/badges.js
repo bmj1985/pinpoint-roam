@@ -1,5 +1,5 @@
 import { previousDay, THE_DAILY } from './daily'
-import { KM_PER_MILE, spotOnDistance } from './geo'
+import { KM_PER_MILE, MAX_ROUND_SCORE } from './geo'
 import { units } from './settings'
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
 import { NO_MOVE_EXTRAS } from './noMoveCountries'
@@ -10,7 +10,7 @@ import { NO_MOVE_EXTRAS } from './noMoveCountries'
  */
 export const BADGES = [
   { id: 'first-win', icon: '🥇', name: 'First win', about: 'Come first in a challenge with someone else in it' },
-  { id: 'spot-on', icon: '🎯', name: 'Spot on', get about() { return `Guess within ${spotOnDistance()}` } },
+  { id: 'spot-on', icon: '🎯', name: 'Spot on', about: `Score ${MAX_ROUND_SCORE.toLocaleString('en-US')} in a round` },
   { id: 'perfect', icon: '💯', name: 'Perfect game', about: 'Score 25,000 in a 5-round challenge' },
   { id: 'streak-7', icon: '🔥', name: 'Week streak', about: 'Finish The Daily 7 days in a row' },
   { id: 'streak-30', icon: '🌋', name: 'Month streak', about: 'Finish The Daily 30 days in a row' },
@@ -21,7 +21,6 @@ export const PICKABLE_COUNTRIES = new Set([...STREET_VIEW_COUNTRIES, ...Object.v
 /** A country's name as a database key, which can't hold . # $ [ ] / (as in "Antigua and Barb."). */
 export const countryKey = (name) => name.replace(/[.#$[\]/%]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 const PICKABLE_KEYS = new Set([...PICKABLE_COUNTRIES].map(countryKey))
-const SPOT_ON_KM = 0.2 // 656 feet
 
 /** How many of the countries the game picks a player has put a pin in when it was the answer. */
 export const countriesFound = (saved) => Object.keys(saved?.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)).length
@@ -104,7 +103,7 @@ export function gameBadges({ code, rounds, total, countries = [], daily, track =
   const has = (id) => Boolean(saved.badges?.[id])
   const badges = []
   const within = (km) => rounds.filter((r) => !r.timedOut && r.distanceKm != null && r.distanceKm <= km).length
-  if (within(SPOT_ON_KM)) badges.push('spot-on')
+  if (rounds.some((r) => !r.timedOut && r.score >= MAX_ROUND_SCORE)) badges.push('spot-on')
   if (rounds.length === 5 && total >= 25000) badges.push('perfect')
   const seen = new Set(Object.keys(saved.countries ?? {}).filter((key) => PICKABLE_KEYS.has(key)))
   const added = [...new Set(countries.filter(Boolean).map(countryKey))].filter((key) => PICKABLE_KEYS.has(key) && !seen.has(key))

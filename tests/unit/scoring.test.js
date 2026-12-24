@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, usesPlaces } from '../../src/lib/geo'
+import { distanceScale, haversineKm, latitudePoints, maxRoundScore, newScoring, scoreForDistance, scoreGuess, spotOnDistance, usesPlaces } from '../../src/lib/geo'
 import { roundClock, speedCounts, speedMultiplier, startDelay } from '../../src/lib/movement'
 
 // These pin down the scoring as it is. A change to a rule needs a new scoring
@@ -196,4 +196,14 @@ describe('the round clock', () => {
     expect(clock(fast, 309)).toMatchObject({ text: '0:01', over: false })
     expect(clock(fast, 310)).toMatchObject({ over: true })
   })
+})
+
+test('how close earns all 5,000 distance points, in words, is what the scoring gives', () => {
+  const at = (timeLimit, scoring = 8) => spotOnDistance(game({ scoring, timeLimit }))
+  expect([at(60), at(180), at(300), at(3600), at(0), at(3600, 7)]).toEqual(['1,400 feet', '840 feet', '650 feet', '180 feet', '180 feet', '650 feet'])
+  for (const timeLimit of [60, 300, 3600]) {
+    const km = (Number(at(timeLimit).replace(/\D/g, '')) / 5280) * 1.609344
+    expect(score(km, { scoring: 8, timeLimit })).toBe(5000)
+    expect(score(km * 1.1, { scoring: 8, timeLimit })).toBe(4999)
+  }
 })

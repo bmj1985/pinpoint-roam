@@ -29,14 +29,15 @@ const round = (score, distanceKm = 50) => ({ score, distanceKm })
 const none = { badges: {}, countries: {}, streak: null, wins: {} }
 
 describe('badges from a finished game', () => {
-  test('Spot on: a guess within 200 m', () => {
+  test('Spot on: a guess worth 5,000, however close it had to be', () => {
     expect(gameBadges({ rounds: [round(4000), round(5000, 0.19)], total: 9000 }, none).badges).toEqual(['spot-on'])
-    expect(gameBadges({ rounds: [round(5000, 0.21)], total: 5000 }, none).badges).toEqual([])
+    expect(gameBadges({ rounds: [round(5000, 0.4)], total: 5000 }, none).badges).toEqual(['spot-on']) // a 1 minute round forgives more
+    expect(gameBadges({ rounds: [round(4998, 0.19)], total: 4998 }, none).badges).toEqual([]) // an hour's round less
   })
   test('Perfect game: 25,000 in a 5-round game', () => {
     const five = Array(5).fill(round(5000, 1))
-    expect(gameBadges({ rounds: five, total: 25000 }, none).badges).toEqual(['perfect'])
-    expect(gameBadges({ rounds: five.slice(0, 3), total: 15000 }, none).badges).toEqual([])
+    expect(gameBadges({ rounds: five, total: 25000 }, none).badges).toEqual(['spot-on', 'perfect'])
+    expect(gameBadges({ rounds: five.slice(0, 3), total: 15000 }, none).badges).toEqual(['spot-on'])
   })
   test('nothing earned twice', () => {
     expect(gameBadges({ rounds: [round(5000, 0.1)], total: 5000 }, { ...none, badges: { 'spot-on': 1 } }).badges).toEqual([])

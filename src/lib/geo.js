@@ -191,5 +191,10 @@ export function formatDistance(km) {
   return feet <= 1000 ? `${feet.toLocaleString()} ft` : `${rounded(miles)} mi`
 }
 
-/** How close counts as spot on (about 200 m), in words. */
-export const spotOnDistance = () => (units.value === 'km' ? '200 meters' : '650 feet')
+/** How close a pin has to be for its distance points to round to all 5,000, in words. It goes by the round's time limit, like the points. */
+export function spotOnDistance(settings) {
+  const meters = -Math.log(1 - 0.5 / MAX_ROUND_SCORE) * distanceScale(settings) * 1000
+  const far = units.value === 'km' ? meters : (meters / 1000 / KM_PER_MILE) * FEET_PER_MILE
+  const step = far < 100 ? 1 : far < 1000 ? 10 : 100
+  return `${(Math.floor(far / step) * step).toLocaleString()} ${units.value === 'km' ? 'meters' : 'feet'}`
+}

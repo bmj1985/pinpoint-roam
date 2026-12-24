@@ -6,7 +6,7 @@ export function ordinal(n) {
 }
 
 /** How many rounds a result has; Firebase gives lists as arrays or as objects keyed by index. */
-const roundsPlayed = (rounds) => (Array.isArray(rounds) ? rounds.filter(Boolean).length : Object.keys(rounds ?? {}).length)
+export const roundsPlayed = (rounds) => (Array.isArray(rounds) ? rounds.filter(Boolean).length : Object.keys(rounds ?? {}).length)
 
 /**
  * Whether a player's result counts in a challenge of `rounds` rounds: they

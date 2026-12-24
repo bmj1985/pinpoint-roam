@@ -76,7 +76,7 @@ describe('finding places ahead for a new challenge', () => {
     ch.prepare(wanted)
     await ch.create({ ...wanted, region: 'europe' })
     expect(saved()).toEqual(['P4', 'P5', 'P6'])
-    expect(findRandomPanorama).toHaveBeenLastCalledWith('europe', 'move')
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('europe', 'move', expect.anything())
   })
   test('each place is used in one challenge only', async () => {
     ch.prepare(wanted)
@@ -91,6 +91,17 @@ describe('finding places ahead for a new challenge', () => {
     expect(ch.error).toBe('')
     expect(saved()).toHaveLength(3)
     expect(new Set(saved()).size).toBe(3)
+  })
+  test('all the searches for a challenge share its countries, those made ahead too, and the next starts afresh', async () => {
+    const lists = () => findRandomPanorama.mock.calls.map(([, , { taken }]) => taken)
+    findRandomPanorama.mockRejectedValueOnce(new Error('offline'))
+    ch.prepare(wanted)
+    await ch.create({ ...wanted, rounds: 5 })
+    const first = lists()
+    expect(first.length).toBeGreaterThan(5)
+    expect(new Set(first).size).toBe(1)
+    await ch.create(wanted)
+    expect(lists().at(-1)).not.toBe(first[0])
   })
   test('famous places come from the list, with no search', async () => {
     ch.prepare({ ...wanted, region: 'famous' })
@@ -117,6 +128,16 @@ describe('playing a challenge', () => {
     expect(ch).toMatchObject({ view: 'standings', finished: true })
     expect(mine()).toMatchObject({ name: 'Test Player', total: 5000, rounds: { 0: { score: 5000, lat: 40, lng: -83 }, 1: { timedOut: true, score: 0 } } })
     expect(mine().roundStartedAt).toBeUndefined()
+  })
+  test('the clock of a round under a minute starts after a countdown', async () => {
+    store({ settings: { ...settings, timeLimit: 10 } })
+    await ch.open('GAME2')
+    const wait = () => mine().roundStartedAt - ch.serverNow()
+    await ch.start()
+    expect(wait()).toBeGreaterThan(2000)
+    await ch.submitGuess(null)
+    await ch.nextRound()
+    expect(wait()).toBeGreaterThan(2000)
   })
   test('each round saves its start, its guess and any time away, apart from the results others can read', async () => {
     const checks = () => database().checks?.GAME2.me
@@ -278,7 +299,7 @@ describe('creating', () => {
     expect(ch.view).toBe('created')
     expect(location.pathname).toBe(`/c/${ch.code}`)
     expect(created()).toMatchObject({
-      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 7 }, locations: [PLACE, PLACE, PLACE],
+      name: 'Friday Night', createdBy: 'me', settings: { rounds: 3, timeLimit: 300, speed: true, region: 'usa', movement: 'none', scoring: 13 }, locations: [PLACE, PLACE, PLACE],
     })
     expect(created().locations[0]).not.toHaveProperty('description') // it would give the place away
     expect(created().closesAt).toBeCloseTo(Date.now() + 48 * HOUR, -4)

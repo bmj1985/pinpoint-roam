@@ -1,5 +1,5 @@
 import { answer, database, expect, expectFits, guess, path, startGame, tab, test, useTallFont } from '../support/game.js'
-import { dailyCode, dayIn, dayStarts, nextDay, previousDay } from '../../src/lib/daily.js'
+import { dailyCode, dayIn, previousDay } from '../../src/lib/daily.js'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const box = (page, name) => page.getByRole('group', { name, exact: true })
@@ -346,70 +346,8 @@ test.describe('with a short start card', () => {
       })
 })
 
-test.describe('Your daily', () => {
-  const today = dayIn()
-  const soloDaily = Object.fromEntries([[dailyCode(today), { createdBy: 'luke', opensAt: dayStarts(today), locations: Array(5).fill({ panoId: '40,-83', lat: 40, lng: -83 }), ready: true }], [dailyCode(nextDay(today)), { ready: true }]])
-  const played = (day, total) => ({ [dailyCode(day)]: { day, startedAt: 1, finishedAt: 2, total, rounds: Array(5).fill({ lat: 41, lng: -84, distanceKm: 140, score: total / 5 }) } })
-  const mine = (page) => box(settings(page), 'Your daily')
-  const card = (page) => page.getByRole('main').getByRole('group', { name: 'Your daily' })
-  test.use({ data: { soloDaily, soloResults: { me: played(previousDay(today), 10000) } } })
-
-  test('time and scoring can be changed, and the daily is played by them', async ({ page }) => {
-    await open(page, '/single')
-    await expect(mine(page)).toContainText('5 min per round · accuracy only')
-    await mine(page).getByText('Change', { exact: true }).click()
-    await expect(button(mine(page), 'Save')).toBeDisabled()
-    await button(mine(page), '2 min').click()
-    await mine(page).getByLabel('Scoring').selectOption({ label: 'Speed counts' })
-    await button(mine(page), 'Save').click()
-    await expect(mine(page).getByRole('status')).toHaveText('Saved')
-    await expect(mine(page)).toContainText('2 min per round · speed counts')
-    expect((await database(page)).data.players.me.daily).toEqual({ timeLimit: 120, speed: true })
-    await shut(page)
-    await expect(card(page)).toContainText('World · Move around · 5 rounds · 2 min per round · speed counts')
-    await expect(card(page)).not.toContainText('Your average is')
-    await expect(card(page)).toContainText('🔥 1')
-    await expect(card(page)).toContainText('Average and best are for 2 min per round · speed counts')
-    await card(page).getByRole('button', { name: 'Play your daily' }).click()
-    await expect(page.getByText('Round 1 / 5')).toBeVisible()
-    await expect.poll(async () => (await database(page)).data.soloResults.me[dailyCode(today)]).toMatchObject({ timeLimit: 120, speed: true })
-  })
-  test('no limit has no scoring choice', async ({ page }) => {
-    await open(page)
-    await mine(page).getByText('Change', { exact: true }).click()
-    await mine(page).getByLabel('Scoring').selectOption({ label: 'Speed counts' })
-    await mine(page).getByLabel('No limit').check()
-    await expect(mine(page).getByLabel('Scoring')).toHaveCount(0)
-    await button(mine(page), 'Save').click()
-    await expect(mine(page)).toContainText('no time limit · accuracy only')
-    expect((await database(page)).data.players.me.daily).toEqual({ timeLimit: 0, speed: false })
-  })
-  test('says if it could not be saved', async ({ page }) => {
-    await open(page)
-    await mine(page).getByText('Change', { exact: true }).click()
-    await button(mine(page), '1 min').click()
-    await page.evaluate(() => sessionStorage.setItem('test:refuse-writes', 'yes'))
-    await button(mine(page), 'Save').click()
-    await expect(mine(page).getByRole('alert')).toContainText("couldn't be saved")
-  })
-  test.describe("once today's is started", () => {
-    test.use({ data: { soloDaily, soloResults: { me: { [dailyCode(today)]: { day: today, startedAt: 1, total: 0, roundStartedAt: 1 } } } } })
-    test("a change waits for tomorrow's", async ({ page }) => {
-      await open(page, '/single')
-      await mine(page).getByText('Change', { exact: true }).click()
-      await expect(mine(page)).toContainText("You've started today's, so a change applies from tomorrow.")
-      await button(mine(page), '2 min').click()
-      await button(mine(page), 'Save').click()
-      await expect(mine(page).getByRole('status')).toHaveText('Saved')
-      await shut(page)
-      await expect(card(page)).toContainText('5 min per round')
-    })
-  })
-  test.describe('signed out', () => {
-    test.use({ as: 'signed-out' })
-    test('there is nothing to change', async ({ page }) => {
-      await open(page)
-      await expect(mine(page)).toHaveCount(0)
-    })
-  })
+test("Your daily has nothing to set, as its tracks have their own time and scoring", async ({ page }) => {
+  await open(page, '/single')
+  await expect(box(settings(page), 'Badges and streak')).toBeVisible()
+  await expect(box(settings(page), 'Your daily')).toHaveCount(0)
 })

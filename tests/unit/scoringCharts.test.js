@@ -25,7 +25,7 @@ describe('points by distance', () => {
 
 describe('points by when you guess', () => {
   const fast = game({ timeLimit: 60, speed: true })
-  test('level through the free look, then down to 70%, as a round is scored', () => {
+  test('level through the free look, then down to 70% in scoring 8, as a round is scored', () => {
     const { lines, mark } = speedChart(fast, UNITS.miles, 500, 40)
     const { data } = lines.find((l) => l.own)
     expect(data[0]).toEqual([0, 4177])
@@ -38,4 +38,13 @@ describe('points by when you guess', () => {
     const { lines } = speedChart(fast, UNITS.miles, 0, 40)
     expect(lines).toMatchObject([{ name: 'Spot on', own: true }])
   })
+})
+
+test('short rounds are named in seconds, and have the free look too', () => {
+  const short = game({ timeLimit: 10, speed: true, scoring: 14 })
+  expect(own(distanceChart(short, UNITS.miles, 500))).toEqual(['10 sec'])
+  const { lines, x, about } = speedChart(short, UNITS.miles, 0, 15)
+  expect(x.max).toBe(20)
+  expect([lines[0].data[0], lines[0].data.at(-1)]).toEqual([[0, 5000], [20, 500]])
+  expect(about).toContain('5,000 points in the first 10 seconds')
 })

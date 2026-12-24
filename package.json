@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy:test": "node scripts/deploy-test.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:rules": "npx --yes firebase-tools@15 emulators:exec --only database --project demo-rules \"vitest run --config vitest.rules.config.js\"",

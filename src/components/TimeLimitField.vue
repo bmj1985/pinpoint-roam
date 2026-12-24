@@ -1,40 +1,52 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { clampMinutes, MAX_MINUTES, MIN_MINUTES, QUICK_MINUTES, roundsTotal } from '../lib/movement'
+import { clampTime, QUICK_TIMES, roundsTotal, shortLimit, TIME_UNITS, unitOf } from '../lib/movement'
 import { ui } from '../lib/ui'
 
 /**
- * The "Time per round" setting: a "No limit" switch, or whole minutes from 1 to
- * 180 typed in the box or picked with one tap. What's typed out of range is
+ * The "Time per round" setting: a "No limit" switch, or a time typed in the box,
+ * in seconds or minutes, or picked with one tap. What's typed out of range is
  * changed to fit, with a note, so the form never blocks.
  */
 const props = defineProps({ rounds: { type: [Number, String], required: true } })
 const noLimit = defineModel('noLimit', { type: Boolean, required: true })
-const minutes = defineModel('minutes', { type: [Number, String], required: true })
+const seconds = defineModel('seconds', { type: Number, required: true })
 
-const typed = ref(String(minutes.value))
+const unit = ref(unitOf(seconds.value))
+const inUnit = (s) => String(s / TIME_UNITS[unit.value].length)
+const typed = ref(inUnit(seconds.value))
 const note = ref('')
-// A quick pick or the Movement setting changes the minutes: show them, unless they're what's being typed.
-watch(minutes, (m) => {
-  if (clampMinutes(typed.value, m).minutes !== Number(m)) typed.value = String(m)
+function show(s) {
+  unit.value = unitOf(s)
+  typed.value = inUnit(s)
+}
+const keep = () => clampTime(typed.value, unit.value, seconds.value)
+// The Movement setting changes the time too: show that, unless it's what's being typed.
+watch(seconds, (s) => {
+  if (keep().seconds !== s) show(s)
 })
 
 function onInput() {
   note.value = ''
-  minutes.value = clampMinutes(typed.value, Number(minutes.value)).minutes
+  seconds.value = keep().seconds
 }
 function onChange() {
-  const kept = clampMinutes(typed.value, Number(minutes.value))
-  minutes.value = kept.minutes
-  typed.value = String(kept.minutes)
+  const kept = keep()
+  seconds.value = kept.seconds
+  typed.value = inUnit(kept.seconds)
   note.value = kept.note
 }
-function pick(m) {
-  note.value = ''
-  minutes.value = m
-  typed.value = String(m)
+/** The number stays and its unit changes, e.g. from 30 minutes to 30 seconds. */
+function onUnit() {
+  if (!String(typed.value).trim()) typed.value = String(TIME_UNITS[unit.value].min)
+  onChange()
 }
-const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.value) * 60))
+function pick(s) {
+  note.value = ''
+  seconds.value = s
+  show(s)
+}
+const total = computed(() => roundsTotal(Number(props.rounds), seconds.value))
 </script>
 
 <template>
@@ -53,29 +65,31 @@ const total = computed(() => roundsTotal(Number(props.rounds), Number(minutes.va
             v-model="typed"
             type="number"
             inputmode="numeric"
-            :min="MIN_MINUTES"
-            :max="MAX_MINUTES"
+            :min="TIME_UNITS[unit].min"
+            :max="TIME_UNITS[unit].max"
             step="1"
-            aria-label="Minutes per round"
-            :class="[ui.input, 'max-w-28']"
+            :aria-label="unit === 'seconds' ? 'Seconds per round' : 'Minutes per round'"
+            :class="[ui.input, 'max-w-20']"
             @input="onInput"
             @change="onChange"
           />
-          <span>minutes</span>
+          <select v-model="unit" aria-label="Unit of time" :class="ui.input" @change="onUnit">
+            <option v-for="(_, name) in TIME_UNITS" :key="name" :value="name">{{ name }}</option>
+          </select>
         </div>
         <div role="group" aria-label="Quick picks" class="flex flex-wrap gap-1">
           <button
-            v-for="m in QUICK_MINUTES"
-            :key="m"
+            v-for="s in QUICK_TIMES"
+            :key="s"
             type="button"
-            :aria-pressed="Number(minutes) === m"
+            :aria-pressed="seconds === s"
             :class="[
               'rounded-full border px-2 py-0.5 text-[0.85rem] font-semibold pointer-coarse:px-3 pointer-coarse:py-2',
-              Number(minutes) === m ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
+              seconds === s ? 'border-brand bg-brand text-white' : 'border-[#d1d5db] bg-white text-ink',
             ]"
-            @click="pick(m)"
+            @click="pick(s)"
           >
-            {{ m }} min
+            {{ shortLimit(s) }}
           </button>
         </div>
       </div>

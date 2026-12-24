@@ -22,16 +22,19 @@ export const MAX_ROUND_SCORE = 5000
 export const DISTANCE_SCALE_KM = 2000
 
 /**
- * From scoring 8 that distance goes by the round's time limit, so a short round
+ * In scoring 8, 10, 12 and 14 that distance goes by the round's time limit, so a short round
  * forgives more and a long one less: DISTANCE_SCALE_KM × √(USUAL_SECONDS ÷ limit).
  * Rounds of USUAL_SECONDS score as they always have. Limits past
- * LONGEST_SECONDS, and no limit, count as that long.
+ * LONGEST_SECONDS, and no limit, count as that long. Limits under
+ * SHORTEST_SECONDS count as that, or a pin anywhere would earn a lot: 10
+ * seconds would give a random one about 2,200 points, not 800.
  */
 export const USUAL_SECONDS = 300
 export const LONGEST_SECONDS = 3600
-export const TIMED_SCORING = 8
-export const scalesWithTime = ({ scoring } = {}) => scoring >= TIMED_SCORING
-export const countedSeconds = ({ timeLimit } = {}) => Math.min(Number(timeLimit) || LONGEST_SECONDS, LONGEST_SECONDS)
+export const SHORTEST_SECONDS = 60
+export const scalesWithTime = ({ scoring } = {}) => [8, 10, 12, 14].includes(scoring)
+export const countedSeconds = ({ timeLimit } = {}) =>
+  Math.min(Math.max(Number(timeLimit) || LONGEST_SECONDS, SHORTEST_SECONDS), LONGEST_SECONDS)
 export const distanceScale = (settings) =>
   scalesWithTime(settings) ? DISTANCE_SCALE_KM * Math.sqrt(USUAL_SECONDS / countedSeconds(settings)) : DISTANCE_SCALE_KM
 
@@ -62,20 +65,29 @@ export const CONTINENT_SHARE = 0.1
  * World games. 6 drops the penalties and the latitude bonus again, so only
  * distance and speed count. 7 makes speed weigh less: a guess at the buzzer
  * keeps 70% instead of half. 8 makes the time limit set how much a miss is
- * forgiven (distanceScale). The first challenges have none of these.
+ * forgiven (distanceScale). 9 and 10 are 7 and 8 with speed weighing more again: a guess at the
+ * buzzer keeps half. 11 and 12 are 7 and 8 with speed falling along a steep curve, to a quarter.
+ * 13 and 14 are 7 and 8 with a gentler curve, to a tenth. Only games where speed counts use 9 to 14, and
+ * only the test site ever made ones with 9 to 12. The first challenges have none of these.
  */
-const BEFORE_TIMED = 7
 /**
- * The kinds of game that use scoring 8, which is being brought in one kind at a time:
- * 'single' player games and 'solo' (Your daily) first, then 'challenge', then the group 'daily'.
+ * The kinds of game whose time limit sets how much a miss is forgiven (scoring 8 or 14), which is being brought in one kind at a time:
+ * 'single' player games and 'solo' (Your daily) first, then 'challenge', then 'daily', the group daily.
+ * The other daily tracks, 'hare' and 'tortoise', have had it from their first day.
  * Add a kind here to move it over. Games already made keep the version saved with them.
  */
-const TIMED_KINDS = ['single', 'solo']
-/** Smaller regions stay on 7: a miss that's poor within the USA would be forgiven in a short round. */
+const TIMED_KINDS = ['single', 'solo', 'hare', 'tortoise']
+/** The kinds still to come, which already use it on the test site (see scripts/deploy-test.mjs), to try them there first. */
+const TIMED_NEXT = ['challenge', 'daily']
+const isTimed = (kind) => TIMED_KINDS.includes(kind) || (import.meta.env?.MODE === 'test-site' && TIMED_NEXT.includes(kind))
+/** Smaller regions don't: a miss that's poor within the USA would be forgiven in a short round. */
 const TIMED_REGIONS = ['world', FAMOUS]
 /** The scoring version for a new game. */
-export const newScoring = (kind, region) =>
-  TIMED_KINDS.includes(kind) && TIMED_REGIONS.includes(region) ? TIMED_SCORING : BEFORE_TIMED
+export function newScoring(kind, settings) {
+  const timed = isTimed(kind) && TIMED_REGIONS.includes(settings.region)
+  if (speedCounts(settings)) return timed ? 14 : 13
+  return timed ? 8 : 7
+}
 export const hasBonuses = ({ movement, scoring } = {}) => movement === NO_MOVE && scoring === 2
 export const hasPenalties = ({ movement, scoring } = {}) =>
   scoring === 4 || scoring === 5 || (movement === NO_MOVE && scoring === 3)
@@ -110,7 +122,7 @@ export const maxRoundScore = (settings) => MAX_ROUND_SCORE + (hasBonuses(setting
 /**
  * Exponential falloff: a perfect guess earns 5000 points, about 2000 km away
  * earns roughly a third, and anything near the antipode earns close to zero.
- * Anything within about 200 m rounds to the full 5000. From scoring 8 the
+ * Anything within about 200 m rounds to the full 5000. In scoring 8, 10, 12 and 14 the
  * game's time limit stretches or shrinks those distances.
  */
 export function scoreForDistance(km, settings) {

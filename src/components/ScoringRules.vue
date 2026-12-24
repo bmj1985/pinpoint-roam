@@ -3,9 +3,9 @@ import { computed, defineAsyncComponent, h } from 'vue'
 import {
   CONTINENT_PENALTY, CONTINENT_SHARE, COUNTRY_BONUS, COUNTRY_PENALTY, DISTANCE_SCALE_KM, distanceScale, hasBonuses, hasLatitudeBonus,
   hasPenalties, hasSum, LATITUDE, latitudePoints, LONGEST_SECONDS, MAX_ROUND_SCORE,
-  maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, spotOnDistance, USUAL_SECONDS,
+  maxRoundScore, newScoring, scalesWithTime, scoreForDistance, scoreGuess, SHORTEST_SECONDS, spotOnDistance, USUAL_SECONDS,
 } from '../lib/geo'
-import { formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, speedLoss, speedCounts } from '../lib/movement'
+import { describeLimit, formatClock, FREE_LOOK_SECONDS, NO_MOVE_TIME_LIMIT, shortLimit, speedCounts, speedCurve, speedLoss } from '../lib/movement'
 import { distanceChart, speedChart, UNITS } from '../lib/scoringCharts'
 import { units } from '../lib/settings'
 import { ui } from '../lib/ui'
@@ -36,7 +36,8 @@ const own = computed(() => {
   if (!props.choose) return { ...props.settings, timeLimit }
   // Speed needs a limit, so without one the example uses the usual 2 minutes.
   const { speed } = props
-  return { ...props.settings, scoring: newScoring(props.family ? 'challenge' : 'single', props.settings.region), speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
+  const settings = { ...props.settings, speed, timeLimit: timeLimit || (speed ? NO_MOVE_TIME_LIMIT : 0) }
+  return { ...settings, scoring: newScoring(props.family ? 'challenge' : 'single', settings) }
 })
 /** The same, with the time limit being tried. Only a speed game can't go without one. */
 const rules = computed(() => (tried.value !== null && (speedCounts(own.value) ? tried.value : scalesWithTime(own.value))
@@ -47,29 +48,29 @@ const latitude = computed(() => hasLatitudeBonus(rules.value))
 /** Whether the time limit sets how much a miss is forgiven. */
 const timed = computed(() => scalesWithTime(rules.value))
 const fast = computed(() => speedCounts(rules.value))
+/** How much more speed takes off early in the round, or 0 if it's the same all through. */
+const curve = computed(() => speedCurve(rules.value.scoring))
+/** The percentage of the points left at the buzzer. */
+const left = computed(() => Math.round((1 - speedLoss(rules.value.scoring)) * 100))
 const world = computed(() => rules.value.region === 'world')
 const place = computed(() => (rules.value.region === 'usa' ? 'state' : 'country'))
 const limit = computed(() => rules.value.timeLimit)
 
 /** In the player's units, like every distance they see; the scoring code takes kilometres. */
 const unit = computed(() => UNITS[units.value])
-/** The time limits to try: these minutes, no limit (0) unless speed counts, and the game's own. */
-const STOPS = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 45, 60].map((m) => m * 60)
+/** The time limits to try: these, no limit (0) unless speed counts, and the game's own. */
+const STOPS = [10, 20, 30, ...[1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 45, 60].map((m) => m * 60)]
 const stops = computed(() => {
   const all = [...new Set([...STOPS, own.value.timeLimit])].filter(Boolean).sort((a, b) => a - b)
   return fast.value ? all : [...all, 0]
 })
-const timeName = computed(() => (limit.value ? `${limit.value / 60} min` : 'No limit'))
+const timeName = computed(() => (limit.value ? shortLimit(limit.value) : 'No limit'))
 const miss = computed({ get: () => away.value ?? unit.value.example, set: (to) => (away.value = to) })
 const missName = computed(() => `${miss.value.toLocaleString()} ${unit.value.name}`)
 const stop = computed({ get: () => stops.value.indexOf(limit.value), set: (i) => (tried.value = stops.value[i]) })
 /** When you guess, which can't be after time runs out. */
 const last = computed(() => FREE_LOOK_SECONDS + limit.value)
 const seconds = computed({ get: () => Math.min(guessed.value ?? EXAMPLE_SECONDS, last.value), set: (at) => (guessed.value = at) })
-const speedRows = computed(() => [30, ...limits.map((l) => l.seconds)].map((used) => {
-  const at = FREE_LOOK_SECONDS + used
-  return { at, cells: limits.map((l) => (used <= l.seconds ? speedMultiplier(at, l.seconds, rules.value.scoring).toFixed(2) : '–')) }
-}))
 /** The whole sum as scoreGuess works it out, e.g. "max(0, round(Distance × Speed) − Penalties)". */
 const formula = computed(() => {
   const points = bonuses.value ? '(Distance + Bonuses)' : 'Distance'
@@ -80,7 +81,9 @@ const formula = computed(() => {
 /** What 1,000 miles (or km) further away leaves of the distance points, as a percentage. */
 const kept = computed(() => Math.round(Math.exp((-1000 * unit.value.km) / distanceScale(rules.value)) * 100))
 const inUnits = (km) => Math.round(km / unit.value.km).toLocaleString()
-const lasting = computed(() => (limit.value ? `${limit.value / 60}-minute rounds` : 'rounds with no limit'))
+/** The time limit in front of a noun, e.g. "10-second". */
+const limitWord = computed(() => describeLimit(limit.value).replace(/ (\w+?)s?$/, '-$1'))
+const lasting = computed(() => (limit.value ? `${limitWord.value} rounds` : 'rounds with no limit'))
 const EXAMPLE_LATITUDE = 2
 const SLIDERS = 'mt-1 grid grid-cols-[auto_minmax(0,1fr)_5.5rem] items-center gap-x-3 gap-y-1 text-[0.9rem]'
 const example = computed(() =>
@@ -122,7 +125,7 @@ const example = computed(() =>
       <section v-if="fast">
         <h3 class="font-bold">{{ bonuses ? '3' : '2' }}. Speed</h3>
         <p :class="ui.small">
-          The first {{ FREE_LOOK_SECONDS }} seconds are free, then your points drop evenly to {{ Math.round((1 - speedLoss(rules.scoring)) * 100) }}% when time runs out.
+          The first {{ FREE_LOOK_SECONDS }} seconds are free, then your points drop {{ curve ? 'fast at first and then more slowly,' : 'evenly' }} to {{ left }}% when time runs out.
           The "Max" number during a round is what a perfect guess could still earn.
         </p>
         <div :class="['mt-1 h-40', wide && 'lg:h-28']"><ScoringChart v-if="opened" class="size-full" v-bind="speedChart(rules, unit, miss, seconds)" /></div>
@@ -191,7 +194,12 @@ const example = computed(() =>
           </template>
           <template v-if="fast">
             <dt class="font-bold">Speed</dt>
-            <dd>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            <dd v-if="curve">= {{ left / 100 }} + {{ speedLoss(rules.scoring) }} × (e<sup>−{{ curve }} × Used</sup> − e<sup>−{{ curve }}</sup>) ÷ (1 − e<sup>−{{ curve }}</sup>)</dd>
+            <dd v-else>= 1 − {{ speedLoss(rules.scoring) }} × seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            <template v-if="curve">
+              <dt class="font-bold">Used</dt>
+              <dd>= seconds ÷ {{ choose ? 'time limit' : limit }}</dd>
+            </template>
           </template>
           <template v-if="penalties">
             <dt class="font-bold">Penalties</dt>
@@ -203,11 +211,10 @@ const example = computed(() =>
           </template>
         </dl>
         <p :class="[ui.small, 'mt-1']">
-          <template v-if="timed">Scale is {{ inUnits(distanceScale(rules)) }} for {{ lasting }}. Anything over {{ LONGEST_SECONDS / 60 }} minutes, or no limit, counts as {{ LONGEST_SECONDS / 60 }}.{{ ' ' }}</template>
+          <template v-if="timed">Scale is {{ inUnits(distanceScale(rules)) }} for {{ lasting }}. Anything over {{ LONGEST_SECONDS / 60 }} minutes, or no limit, counts as {{ LONGEST_SECONDS / 60 }}, and anything under {{ describeLimit(SHORTEST_SECONDS) }} as {{ SHORTEST_SECONDS / 60 }}.{{ ' ' }}</template>
           <i>e</i> is about 2.718, so every extra 1,000 {{ unit.name }} leaves about {{ kept }}% of the distance points.
           <template v-if="fast">
-            Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it
-            ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
+            Seconds are whole seconds after the {{ FREE_LOOK_SECONDS }}-second free look, so Speed is 1 until it ends{{ choose ? '. The time limit is in seconds too' : '' }}. Speed is rounded to two decimals.
           </template>
           <template v-if="penalties">max(0, …) means {{ latitude ? "penalties can't take points" : "a round can't go" }} below 0.</template>
           <template v-if="latitude">{{ ' ' }}min(Penalties, …) means the bonus can't be more than the penalties.
@@ -217,7 +224,7 @@ const example = computed(() =>
       </section>
 
       <div :class="[ui.note, ui.small]">
-        <b>Example:</b> {{ missName }} away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limit / 60 }}-minute limit</template><br />
+        <b>Example:</b> {{ missName }} away<template v-if="bonuses">, in the right {{ place }}</template><template v-if="penalties">, in the wrong {{ place }}<template v-if="world"> but on the right continent</template></template><template v-if="example.latitudeBonus">, {{ EXAMPLE_LATITUDE }}° too far north</template><template v-if="fast">, with a {{ limitWord }} limit</template><br />
         <SpeedScore v-if="hasSum(example)" :round="example" :region="rules.region" />
         <template v-else>{{ example.score.toLocaleString() }} points, however long you took</template>
       </div>

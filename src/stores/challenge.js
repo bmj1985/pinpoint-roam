@@ -6,7 +6,7 @@ import { findRandomPanorama } from '../lib/randomPanorama'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
 import { preparePlaces } from '../lib/places'
-import { MOVE } from '../lib/movement'
+import { MOVE, startDelay } from '../lib/movement'
 import { cleanName } from '../lib/openChallenges'
 import { challengePath, CHALLENGES, leave, push, replace, route } from '../lib/route'
 import { count, deviceOf, zoneKey } from '../lib/usage'
@@ -15,7 +15,7 @@ import { byTotal, hasFinished } from '../lib/roundRankings'
 import { creatorLine } from '../lib/creator'
 import { googlePhoto } from '../lib/photo'
 import { listChallenge, listForEveryone } from '../lib/myChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, isDailyCode, nextDay, nextMidnight } from '../lib/daily'
+import { boardCloses, dailyCode, dailyName, dayIn, dayOfCode, dayStarts, isDailyCode, nameOfCode, nextDay, nextMidnight, THE_DAILY, TRACK_IDS, TRACKS } from '../lib/daily'
 
 export { CODE_LENGTH }
 
@@ -72,7 +72,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     ...(challenge.value?.settings ?? { rounds: 5, timeLimit: 0, region: 'world' }),
   }))
   /** What its creator called it, or '' if they didn't. */
-  const name = computed(() => challenge.value?.name ?? '')
+  const name = computed(() => (challenge.value && isDaily.value ? nameOfCode(code.value) : challenge.value?.name ?? ''))
   /** Whether its creator listed it for everyone, rather than link-only. */
   const listed = computed(() => Boolean(challenge.value?.listed))
   /** "Created by Luke B.", or '' if there's nobody to name. */
@@ -255,7 +255,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       const user = await signIn()
       watchServerTime()
-      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring('challenge', region) }
+      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring('challenge', { region, movement, timeLimit, speed }) }
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         ...(listed && { listed: true }), // anyone signed in can find it, not just by its link; its creator can change this (setListed)
@@ -263,37 +263,39 @@ export const useChallengeStore = defineStore('challenge', () => {
         creatorName: user.displayName ?? 'Player',
         closesAt: Math.round(serverNow() + hours * HOUR_MS),
         settings,
-      }, { found: takePrepared(settings) })
+      }, takePrepared(settings))
     })
   }
 
   /**
    * Places found ahead of time for a new challenge, while its settings are
-   * still being chosen: { kind, places }, with a promise for each place.
+   * still being chosen: { kind, places, taken }, with a promise for each
+   * place, and the countries they're in, so none comes up twice.
    * Finding them takes a few seconds, and the lookups are free.
    */
-  let ahead = { kind: '', places: [] }
+  const nothingAhead = (kind = '') => ({ kind, places: [], taken: new Set() })
+  let ahead = nothingAhead()
   const kindOf = (region, movement) => `${region}:${movement}`
 
   /** Starts finding places for a new challenge with these settings, unless enough are found or on their way. */
   function prepare({ rounds, region, movement }) {
     if (region === FAMOUS) return
     const kind = kindOf(region, movement)
-    if (ahead.kind !== kind) ahead = { kind, places: [] }
-    const { places } = ahead
+    if (ahead.kind !== kind) ahead = nothingAhead(kind)
+    const { places, taken } = ahead
     while (places.length < rounds) {
-      const place = findRandomPanorama(region, movement)
+      const place = findRandomPanorama(region, movement, { taken })
       places.push(place)
       // One that fails is forgotten: the search is made again when the place is needed.
       place.catch(() => places.includes(place) && places.splice(places.indexOf(place), 1))
     }
   }
 
-  /** Finds `rounds` places at once, starting with any `found` ahead of time, calling `onEach` as each is found. */
-  const findPlaces = async (rounds, region, movement, { found = [], onEach = () => {} } = {}) => {
+  /** Finds `rounds` places at once, starting with any `found` ahead of time (in the countries `taken`), calling `onEach` as each is found. */
+  const findPlaces = async (rounds, region, movement, { found = [], taken = new Set(), onEach = () => {} } = {}) => {
     // Famous places come from a list: no search, and no landmark twice.
     if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds)
-    const search = () => findRandomPanorama(region, movement)
+    const search = () => findRandomPanorama(region, movement, { taken })
     return Promise.all(
       Array.from({ length: rounds }, async (_, i) => {
         const { panoId, lat, lng } = await (found[i]?.catch(search) ?? search())
@@ -303,21 +305,25 @@ export const useChallengeStore = defineStore('challenge', () => {
     )
   }
 
-  /** The places found ahead for these settings. Each is used once. */
+  /** The places found ahead for these settings, as { found, taken }. Each is used once, and any left over are dropped. */
   function takePrepared({ rounds, region, movement }) {
-    return ahead.kind === kindOf(region, movement) ? ahead.places.splice(0, rounds) : []
+    if (ahead.kind !== kindOf(region, movement)) return {}
+    const { places, taken } = ahead
+    ahead = nothingAhead()
+    return { found: places.slice(0, rounds), taken }
   }
 
   /**
    * Finds the places for a new challenge and saves it under a free code, or
    * under `codes` given (the daily's), and opens it. False if every code was taken.
    */
-  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations, found = [] } = {}) {
+  async function saveNew(fields, { codes = Array.from({ length: 10 }, randomCode), created = true, locations, found, taken } = {}) {
     const { rounds, region, movement } = fields.settings
     let done = 0
     if (!locations) busy.value = `Finding locations… 0 / ${rounds}`
     const picked = locations ?? await findPlaces(rounds, region, movement, {
       found,
+      taken,
       onEach: () => (busy.value = `Finding locations… ${++done} / ${rounds}`),
     })
     busy.value = 'Saving the challenge…'
@@ -342,24 +348,25 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /**
-   * Opens today's daily challenge, making it first if nobody has today. If
+   * Opens today's daily on a track, making it first if nobody has today. If
    * someone else saves it while this device is still finding places, theirs wins.
    */
-  function openDaily() {
+  function openDaily(track = THE_DAILY) {
+    const { settings } = TRACKS[track]
     if (code.value) unload()
     const turn = ++opening
     return withBusy('Opening the daily…', async () => {
       const user = await signIn()
       watchServerTime()
       const day = dayIn(serverNow())
-      const c = dailyCode(day)
+      const c = dailyCode(day, track)
       try {
         if ((await get(dbRef(getDb(), `challenges/${c}`))).exists()) return await load(c, turn)
         // Saved yesterday by whoever opened that day's daily, and readable by now.
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
-          name: dailyName(day), daily: day, createdBy: user.uid,
-          closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: newScoring('daily', DAILY_SETTINGS.region) },
+          name: dailyName(day, track), daily: day, createdBy: user.uid,
+          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(track, settings) },
         }
         if (!ahead) busy.value = 'Finding locations…'
         if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)
@@ -370,23 +377,26 @@ export const useChallengeStore = defineStore('challenge', () => {
   }
 
   /**
-   * Finds tomorrow's daily places in the background and saves them, hidden
+   * Finds the places of tomorrow's dailies, on every track, in the background and saves them, hidden
    * until tomorrow starts somewhere (see database.rules.json), so nobody
    * waits for them. Once a day: if they're ready, nothing happens.
    */
-  let preparing = ''
+  const preparing = new Set()
   async function prepareTomorrow(uid) {
     const day = nextDay(dayIn(serverNow()))
-    const c = dailyCode(day)
-    if (preparing === c) return
-    preparing = c
+    for (const track of TRACK_IDS) await prepareDaily(uid, day, track) // one after another, to go easy on the lookups
+  }
+  async function prepareDaily(uid, day, track) {
+    const c = dailyCode(day, track)
+    if (preparing.has(c)) return
+    preparing.add(c)
     try {
       if ((await get(dbRef(getDb(), `dailyAhead/${c}/ready`))).val()) return
-      const { rounds, region, movement } = DAILY_SETTINGS
+      const { rounds, region, movement } = TRACKS[track].settings
       const locations = await findPlaces(rounds, region, movement)
       await set(dbRef(getDb(), `dailyAhead/${c}`), { createdBy: uid, opensAt: dayStarts(day), locations, ready: true })
     } catch {
-      preparing = '' // someone else got there first, or no connection: tried again next time
+      preparing.delete(c) // someone else got there first, or no connection: tried again next time
     }
   }
 
@@ -395,6 +405,9 @@ export const useChallengeStore = defineStore('challenge', () => {
     justCreated.value = false
   }
 
+  /** When the clock of a round opened now starts. */
+  const startsAt = () => Math.round(serverNow()) + startDelay(settings.value)
+
   /** Starts (or carries on) under the player's Google name and photo; nobody can type a name. */
   function start() {
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
@@ -402,7 +415,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const user = await signIn()
       const who = { name: user.displayName ?? 'Player', photoURL: googlePhoto(user.photoURL) || null }
       if (myResult.value) {
-        await update(myRef(), { ...who, roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { ...who, roundStartedAt: startsAt() })
         saveCheck(roundIndex.value, { startedAt: serverTimestamp() })
         return
       }
@@ -411,7 +424,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         startedAt: serverTimestamp(),
         total: 0,
         device: deviceOf(), // where the game started, for the admin page
-        roundStartedAt: Math.round(serverNow()),
+        roundStartedAt: startsAt(),
       })
       saveCheck(0, { startedAt: serverTimestamp() })
       listChallenge(uid.value, code.value, closesAt.value)
@@ -451,7 +464,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
       else {
         const index = roundIndex.value
-        await update(myRef(), { roundStartedAt: Math.round(serverNow()) })
+        await update(myRef(), { roundStartedAt: startsAt() })
         saveCheck(index, { startedAt: serverTimestamp() })
       }
     } catch (e) {

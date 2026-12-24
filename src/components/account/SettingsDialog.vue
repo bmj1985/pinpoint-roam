@@ -10,7 +10,6 @@ import AccountBar from './AccountBar.vue'
 import FeedbackBox from './FeedbackBox.vue'
 import NameForm from './NameForm.vue'
 import PrivacyBox from './PrivacyBox.vue'
-import SoloDailyForm from './SoloDailyForm.vue'
 import StreakLines from './StreakLines.vue'
 
 /**
@@ -73,7 +72,6 @@ const google = computed(() => currentUser.value && accountDetails())
             <NameForm v-if="currentUser" :key="currentUser.uid" />
           </div>
           <div class="grid min-w-0 gap-4 lg:gap-3">
-            <SoloDailyForm v-if="currentUser" />
 
             <fieldset v-if="currentUser" :class="ui.box">
               <legend :class="ui.legend">Badges and streak</legend>

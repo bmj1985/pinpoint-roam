@@ -9,9 +9,9 @@
  */
 export const NO_MOVE_EXTRAS = {
   // Madagascar and Guernsey: in No move only, as Google's own cars haven't been there.
-  europe: ['Belarus', 'Moldova', 'Cyprus', 'N. Cyprus', 'Guernsey'],
+  europe: ['Belarus', 'Moldova', 'N. Cyprus', 'Guernsey'],
   asia: [
-    'Afghanistan', 'Armenia', 'Azerbaijan', 'Bahrain', 'Brunei', 'China', 'Georgia', 'Iran', 'Iraq', 'Kuwait',
+    'Afghanistan', 'Armenia', 'Azerbaijan', 'Bahrain', 'Brunei', 'China', 'Iran', 'Iraq', 'Kuwait',
     'Maldives', 'Myanmar', 'Pakistan', 'Saudi Arabia', 'Syria', 'Tajikistan', 'Timor-Leste',
     'Turkmenistan', 'Uzbekistan', 'Yemen',
   ],
@@ -20,15 +20,15 @@ export const NO_MOVE_EXTRAS = {
     'Comoros', "Côte d'Ivoire", 'Djibouti', 'Egypt',
     'Ethiopia', 'Gabon', 'Gambia', 'Guinea', 'Liberia', 'Madagascar', 'Malawi', 'Mauritania',
     'Mauritius', 'Morocco', 'Mozambique', 'Seychelles', 'Sierra Leone',
-    'Somaliland', 'Sudan', 'São Tomé and Principe', 'Togo', 'Zambia', 'Zimbabwe',
+    'Somaliland', 'Sudan', 'Togo', 'Zambia', 'Zimbabwe',
   ],
   /** Only in World: the Americas, Oceania and remote islands. */
   elsewhere: [
     'Anguilla', 'Antigua and Barb.', 'Aruba', 'Bahamas', 'Belize', 'British Virgin Is.', 'Cayman Is.',
-    'Cook Is.', 'Costa Rica', 'Cuba', 'Dominica', 'El Salvador', 'Fiji', 'Fr. Polynesia',
+    'Cook Is.', 'Cuba', 'Dominica', 'El Salvador', 'Fiji', 'Fr. Polynesia',
     'Grenada', 'Guyana', 'Haiti', 'Honduras', 'Jamaica', 'Marshall Is.', 'Micronesia',
-    'Montserrat', 'Nauru', 'New Caledonia', 'Nicaragua', 'Niue', 'Norfolk Island', 'Palau', 'Panama',
-    'Papua New Guinea', 'Paraguay', 'Pitcairn Is.', 'Saint Helena', 'Saint Lucia', 'Samoa', 'Sint Maarten',
+    'Montserrat', 'Nauru', 'New Caledonia', 'Nicaragua', 'Niue', 'Norfolk Island', 'Palau',
+    'Papua New Guinea', 'Pitcairn Is.', 'Saint Helena', 'Saint Lucia', 'Samoa', 'Sint Maarten',
     'Solomon Is.', 'St-Barthélemy', 'St-Martin', 'St. Kitts and Nevis', 'St. Pierre and Miquelon',
     'St. Vin. and Gren.', 'Suriname', 'Tonga', 'Trinidad and Tobago', 'Turks and Caicos Is.', 'Vanuatu',
     'Venezuela',

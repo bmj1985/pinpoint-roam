@@ -71,6 +71,8 @@ export const field = (page, name) => page.locator('label', { hasText: new RegExp
 
 /** The "Time per round" box, in minutes, and the "No limit" switch beside it. */
 export const minutesBox = (page) => page.getByRole('spinbutton', { name: 'Minutes per round' })
+export const secondsBox = (page) => page.getByRole('spinbutton', { name: 'Seconds per round' })
+export const unit = (page) => page.getByRole('combobox', { name: 'Unit of time' })
 export const noLimit = (page) => page.getByRole('checkbox', { name: 'No limit' })
 
 /** The button on the Challenge tab that shows and hides the new challenge form. */

@@ -20,10 +20,11 @@ const RAD = Math.PI / 180
 /**
  * The places each region picks from, and the area the spot must stay inside
  * ([south, west, north, east]): a country only partly in a region, such as
- * Russia in Europe, only counts for that part.
+ * Russia in Europe, only counts for that part. With `distinct`, no place
+ * comes up twice in one game (the smaller regions have too few for that).
  */
 export const PICK_AREAS = {
-  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: 0 },
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: 0, distinct: true },
   usa: {
     file: 'us-states',
     // All 50 states and DC, Alaska and Hawaii included.
@@ -43,7 +44,7 @@ export const PICK_AREAS = {
       'Lithuania', 'Poland', 'Germany', 'Netherlands', 'Belgium', 'Luxembourg', 'France', 'Spain', 'Portugal',
       'Italy', 'Switzerland', 'Austria', 'Czechia', 'Slovakia', 'Hungary', 'Slovenia', 'Croatia',
       'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
-      'Ukraine', 'Russia', 'Kosovo', 'Turkey',
+      'Ukraine', 'Russia', 'Kosovo', 'Turkey', 'Cyprus',
       'Malta', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Faeroe Is.', 'Isle of Man', 'Jersey',
       'Åland',
     ]),
@@ -52,7 +53,7 @@ export const PICK_AREAS = {
     file: 'countries',
     clip: [-11, 25.5, 56, 150],
     names: new Set([
-      'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
+      'Turkey', 'Georgia', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
       'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
       'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Singapore', 'Indonesia', 'Philippines',
       'Japan', 'South Korea', 'Taiwan', 'Hong Kong', 'Macao',
@@ -64,7 +65,7 @@ export const PICK_AREAS = {
     clip: [-36, -26, 38, 60],
     names: new Set([
       'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
-      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'France',
+      'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe', 'France',
     ]),
     // Mostly outside the region, so the guess map keeps France itself grey.
     shadeGrey: new Set(['France']),
@@ -359,10 +360,12 @@ export function loadPickArea(regionKey, movement) {
   return loading
 }
 
-/** A place, with odds in proportion to its weight. */
-export function pickPlace({ places, totalWeight }) {
-  let r = Math.random() * totalWeight
-  return places.find((p) => (r -= p.weight) < 0) ?? places[places.length - 1]
+/** A place, with odds in proportion to its weight. Never one of the `taken` names, unless that's all of them. */
+export function pickPlace({ places, totalWeight }, taken) {
+  const free = taken?.size ? places.filter((p) => !taken.has(p.name)) : places
+  if (!free.length) return pickPlace({ places, totalWeight })
+  let r = Math.random() * (free === places ? totalWeight : free.reduce((sum, p) => sum + p.weight, 0))
+  return free.find((p) => (r -= p.weight) < 0) ?? free[free.length - 1]
 }
 
 /** A random point in a box, uniform by area on the ground; longitudes past 180° wrap round. */
@@ -444,4 +447,21 @@ export function onLandOf(area, place, position) {
   return [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]].some(([y, x]) =>
     within(area, place, { lat: position.lat + y * dLat, lng: position.lng + x * dLng }),
   )
+}
+
+let everywhere
+
+/**
+ * The country a place is in, by its name in the outlines, or null out at sea.
+ * Near a land border it goes by the exact borders, like the picking does.
+ */
+export async function countryAt(position) {
+  const outs = await loadOutlines('countries')
+  everywhere ??= { config: { file: 'countries' }, places: outs, others: outs }
+  const near = (km) => outs.filter((o) => probesAround(position, km).some((p) => contains(o, p)))
+  const around = near(BORDER_ZONE_KM)
+  if (around.length < 2) return around[0]?.name ?? null
+  await prepareBorders(everywhere, around[0], position)
+  const country = around.find((o) => within(everywhere, o, position)) ?? around.find((o) => contains(o, position))
+  return (country ?? near(COAST_KM)[0] ?? around[0]).name
 }

@@ -8,15 +8,20 @@ const game = (results, more = {}) => ({ name: 'A game', closesAt: 1000, settings
 
 describe('what has closed', () => {
   const noon = Date.parse('2026-12-23T18:00:00Z')
-  test('every daily since the first, up to yesterday, and your own closed challenges, newest first', () => {
+  test('every daily since the first on every track, up to yesterday, and your own closed challenges, newest first', () => {
     const between = boardCloses('2026-12-21') + 5
     const list = pastEntries({ OPEN2: noon + 1, MINE2: between }, noon)
     expect(list).toEqual([
-      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true },
+      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true, track: 'daily' },
       { code: 'MINE2', closesAt: between, daily: false },
-      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true },
-      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true },
+      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true, track: 'daily' },
+      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true, track: 'daily' },
     ])
+  })
+  test('Hare and Tortoise start on their first day', () => {
+    const day = (code) => pastEntries(null, Date.parse('2026-12-24T18:00:00Z')).filter((e) => e.closesAt === boardCloses(code)).map((e) => e.track)
+    expect(day('2026-12-22')).toEqual(['daily'])
+    expect(day('2026-12-23')).toEqual(['daily', 'hare', 'tortoise'])
   })
   test("a daily isn't past until its day is over everywhere", () => {
     const codes = (time) => pastEntries(null, Date.parse(time)).map((e) => e.code)
@@ -36,6 +41,10 @@ describe('a line on the Past tab', () => {
     const row = pastRow('AAAAA', game({ a: result('Ana', 9000), b: result('Bo', 9000), me: { name: 'Me', total: 5000, rounds: [{ score: 5000 }] } }), 'me')
     expect(row.winners.map((w) => w.name)).toEqual(['Ana', 'Bo'])
     expect(row).toMatchObject({ finished: 2, myPlace: null })
+  })
+  test('a daily goes by its track and day, whatever it was saved as', () => {
+    const row = (track) => pastRow(dailyCode('2026-12-21', track), game({ a: result('Ana', 9000) }, { name: 'Daily · Mon, Dec 21' }), 'me').name
+    expect(['daily', 'hare'].map(row)).toEqual(['The Daily · Mon, Dec 21', 'Hare · Mon, Dec 21'])
   })
   test('nobody finished, or nobody opened that daily: left out', () => {
     expect(pastRow('AAAAA', game({ me: { name: 'Me', total: 0 } }), 'me')).toBeNull()
@@ -78,11 +87,14 @@ describe('all-time', () => {
     expect(allTime(Array(20).fill(c)).ranked[0].average).toBe(5000)
   })
   test('games with other time limits compare fairly: each counts as if its rounds were 5 minutes', () => {
-    const at = (s, score) => ({ ...game({ a: { name: 'A', finishedAt: 1, total: score * 5, rounds: Array(5).fill({ score, distanceKm: 804.672 }) } }), settings: { ...settings, ...s } })
+    const at = (s, score, seconds) => ({ ...game({ a: { name: 'A', finishedAt: 1, total: score * 5, rounds: Array(5).fill({ score, distanceKm: 804.672, seconds }) } }), settings: { ...settings, ...s } })
     const average = (c) => allTime(Array(20).fill(c)).ranked[0].average
     expect(average(at({ scoring: 8, timeLimit: 60 }, 4177))).toBeCloseTo(3344)
     expect(average(at({ scoring: 8, timeLimit: 1800 }, 1866))).toBeCloseTo(3344)
     expect(average(at({ scoring: 7, timeLimit: 60 }, 3344))).toBeCloseTo(3344)
+    expect(average(at({ scoring: 10, timeLimit: 60, speed: true }, 2089, 70))).toBeCloseTo(1672)
+    expect(average(at({ scoring: 12, timeLimit: 60, speed: true }, 1044, 70))).toBeCloseTo(836)
+    expect(average(at({ scoring: 14, timeLimit: 60, speed: true }, 418, 70))).toBeCloseTo(334)
     const missed = at({ scoring: 8, timeLimit: 60 }, 0)
     missed.results.a.rounds = Array(5).fill({ score: 0, timedOut: true })
     expect(average(missed)).toBe(0)

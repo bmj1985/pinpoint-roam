@@ -10,22 +10,22 @@
  */
 export const STREET_VIEW_COUNTRIES = new Set([
   // Americas
-  'United States of America', 'Canada', 'Mexico', 'Guatemala', 'Puerto Rico', 'Dominican Rep.',
-  'Colombia', 'Ecuador', 'Peru', 'Bolivia', 'Chile', 'Argentina', 'Uruguay', 'Brazil',
+  'United States of America', 'Canada', 'Mexico', 'Guatemala', 'Costa Rica', 'Panama', 'Puerto Rico', 'Dominican Rep.',
+  'Colombia', 'Ecuador', 'Peru', 'Bolivia', 'Chile', 'Argentina', 'Paraguay', 'Uruguay', 'Brazil',
   // Europe
   'United Kingdom', 'Ireland', 'Iceland', 'Norway', 'Sweden', 'Finland', 'Denmark', 'Estonia', 'Latvia',
   'Lithuania', 'Poland', 'Germany', 'Netherlands', 'Belgium', 'Luxembourg', 'France', 'Spain', 'Portugal',
   'Italy', 'Switzerland', 'Austria', 'Czechia', 'Slovakia', 'Hungary', 'Slovenia', 'Croatia',
   'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Macedonia', 'Albania', 'Greece', 'Bulgaria', 'Romania',
-  'Ukraine', 'Russia', 'Kosovo',
+  'Ukraine', 'Russia', 'Kosovo', 'Cyprus',
   // Asia and the Middle East
-  'Turkey', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
+  'Turkey', 'Georgia', 'Israel', 'Palestine', 'Jordan', 'Lebanon', 'United Arab Emirates', 'Qatar', 'Oman',
   'Kazakhstan', 'Kyrgyzstan', 'Mongolia', 'India', 'Sri Lanka', 'Bangladesh', 'Bhutan', 'Nepal',
   'Thailand', 'Cambodia', 'Laos', 'Vietnam', 'Malaysia', 'Indonesia', 'Philippines',
   'Japan', 'South Korea', 'Taiwan',
   // Africa
   'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
-  'Ghana', 'Nigeria', 'Senegal', 'Tunisia',
+  'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe',
   // Oceania
   'Australia', 'New Zealand',
   // Small places only in the finer 1:50m outlines the game picks spots from

@@ -42,7 +42,7 @@ onMounted(async () => {
   if (session.active) await fitTo(map, points, { bottom: cardClearance(card.value, el.value) })
 })
 /** "Your daily", to share. */
-const dailyText = () => soloText({ day: game.daily, total: game.totalScore, rounds: game.rounds, settings: game.settings }, window.location.origin + SINGLE)
+const dailyText = () => soloText({ day: game.daily, track: game.track, total: game.totalScore, rounds: game.rounds }, window.location.origin + SINGLE)
 onBeforeUnmount(() => session?.release())
 </script>
 
@@ -56,7 +56,7 @@ onBeforeUnmount(() => session?.release())
         {{ game.totalScore.toLocaleString() }}
         <span :class="ui.muted">/ {{ game.maxScore.toLocaleString() }}</span>
       </p>
-      <SoloStats v-if="game.daily" class="mb-2" />
+      <SoloStats v-if="game.daily" :track="game.track" class="mb-2" />
       <p v-else :class="[ui.muted, ui.para]">Best on this device: {{ game.bestScore.toLocaleString() }}</p>
       <RoundBreakdown :rounds="game.rounds" :settings="game.settings" />
       <div :class="ui.row">

@@ -71,8 +71,8 @@ test.describe('the clock', () => {
     await page.clock.fastForward(40_000)
     await expect(page.getByText(/⏱ 0:(30|2\d)/)).toBeVisible()
     const left = await max(page)
-    expect(left).toBeLessThan(4400) // 30 s into a minute keeps 85%: 4,250
-    expect(left).toBeGreaterThan(4100)
+    expect(left).toBeLessThan(2000) // 30 s into a minute keeps 34%: 1,710
+    expect(left).toBeGreaterThan(1500)
   })
   test('the most you can score only moves in steps of 10', async ({ page }) => {
     await startGame(page, fast)
@@ -95,16 +95,16 @@ test.describe('the clock', () => {
     const before = await max(page)
     await page.clock.runFor(2000)
     const redraws = await page.evaluate(() => window.redraws)
-    expect(redraws).toBeGreaterThanOrEqual(3) // only when it moves 10 points, about every 0.4 s
+    expect(redraws).toBeGreaterThanOrEqual(3) // only when it moves 10 points, on every update this early in the curve
     expect(redraws).toBeLessThanOrEqual(10)
-    expect(before - (await max(page))).toBeGreaterThanOrEqual(40) // still keeping up: 25 points a second
+    expect(before - (await max(page))).toBeGreaterThanOrEqual(40) // still keeping up: over 100 points a second
   })
-  test('at the buzzer, a pin that is down counts, for 70% of the points', async ({ page }) => {
+  test('at the buzzer, a pin that is down counts, for a tenth of the points', async ({ page }) => {
     await startGame(page, fast)
     await placePin(page, await answer(page))
     await page.clock.fastForward(71_000)
-    await expect(page.getByText('3,500 points · total 3,500')).toBeVisible()
-    await expect(page.getByText('× 0.70 speed')).toBeVisible()
+    await expect(page.getByText('500 points · total 500')).toBeVisible()
+    await expect(page.getByText('× 0.10 speed')).toBeVisible()
     await expect(page.getByText('Guessed in 1:10')).toBeVisible()
   })
   test('at the buzzer without a pin, the round scores 0', async ({ page }) => {

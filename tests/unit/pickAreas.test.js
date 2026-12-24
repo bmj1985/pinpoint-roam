@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
 import { encodeCells } from '../../src/lib/coverage'
+import { NO_MOVE_EXTRAS } from '../../src/lib/noMoveCountries'
+import { STREET_VIEW_COUNTRIES } from '../../src/lib/streetViewCountries'
 
 const box = (s, w, n, e) => [[[w, s], [e, s], [e, n], [w, n]]]
 const random = (...values) => values.forEach((v) => vi.spyOn(Math, 'random').mockReturnValueOnce(v))
@@ -37,6 +39,18 @@ test.each([[0, 'a'], [0.24, 'a'], [0.25, 'b'], [0.74, 'b'], [0.75, 'c'], [0.999,
     random(roll)
     expect(pickPlace({ places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }).name).toBe(name)
   })
+
+describe('picking around the places already taken', () => {
+  const area = { places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }
+  test.each([[0, 'a'], [0.49, 'a'], [0.5, 'c'], [0.999, 'c']])('the rest keep their own odds: without b, %d gives %s', (roll, name) => {
+    random(roll)
+    expect(pickPlace(area, new Set(['b'])).name).toBe(name)
+  })
+  test('with every place taken, any will do', () => {
+    random(0.3)
+    expect(pickPlace(area, new Set(['a', 'b', 'c'])).name).toBe('b')
+  })
+})
 
 test('a random point is inside the place, and skips holes', () => {
   const ring = makePlace('ring', [[...box(0, 0, 10, 10), ...box(4, 4, 6, 6)]])
@@ -281,5 +295,21 @@ describe('the coverage map in a real region', () => {
       expect(second.places.find((p) => p.name === 'France').cells).toEqual([[48, 2, 49, 3]])
       expect(await loadPickArea('europe', 'move')).toBe(second) // and then kept
     })
+  })
+})
+
+describe('the countries of Move around and No move', () => {
+  test('are listed once: No move adds only ones Move around leaves out', () => {
+    for (const [region, extras] of Object.entries(NO_MOVE_EXTRAS)) {
+      const move = pickAreaConfig(region === 'elsewhere' ? 'world' : region, 'move').names
+      expect(extras.filter((name) => move.has(name) || STREET_VIEW_COUNTRIES.has(name))).toEqual([])
+    }
+  })
+  test("Move around's all have squares with photos to pick from, but for Macao, where any point will do", async () => {
+    for (const region of ['world', 'europe', 'asia', 'africa']) {
+      const { places } = await loadPickArea(region, 'move')
+      expect(places.length).toBe(pickAreaConfig(region, 'move').names.size)
+      expect(places.filter((p) => !p.cells?.length && p.name !== 'Macao').map((p) => p.name)).toEqual([])
+    }
   })
 })

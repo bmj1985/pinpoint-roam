@@ -21,16 +21,16 @@ for (const font of ['this computer’s font', 'a taller font, as on Windows']) t
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.goto('/single')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('button', { name: 'Play your daily' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Play: Your daily' })).toBeInViewport({ ratio: 1 })
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
 })
 
-for (const [path, name] of [['/', "Today's daily"], ['/single', 'Your daily']]) {
+for (const [path, name] of [['/', "Today's dailies"], ['/single', 'Your dailies']]) {
   test(`${name} fills the whole left column on a computer`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto(path)
     const daily = page.getByRole('group', { name })
-    await expect(daily.getByRole('button')).toBeVisible()
+    await expect(daily.getByRole('button').first()).toBeVisible()
     const last = await page.getByRole('button', { name: path === '/' ? 'Create a new challenge' : 'Start game' }).elementHandle()
     // Both measured at the same moment, and again until the lists that load in have settled.
     const edges = () => daily.evaluate((el, last) => {

@@ -2,7 +2,7 @@ import { units } from '../../src/lib/settings'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { formatDistance, gameHint, hasSum, judgeGuess } from '../../src/lib/geo'
-import { challengeWindows, clampMinutes, formatHours, describeLimit, formatClock, formLimit, MAX_MINUTES, QUICK_MINUTES, roundsTotal, speedMultiplier, useUsualTimeLimit } from '../../src/lib/movement'
+import { challengeWindows, clampTime, formatHours, describeLimit, formatClock, formLimit, QUICK_TIMES, roundsTotal, speedMultiplier, useUsualTimeLimit } from '../../src/lib/movement'
 import { formatCountdown } from '../../src/lib/time'
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 import { serveOutlines } from '../support/outlines'
@@ -73,30 +73,40 @@ test.each([[0, '0:00'], [65, '1:05'], [300, '5:00'], [3599, '59:59'], [3600, '1:
 test.each([[-5, '0m 00s'], [185_000, '3m 05s'], [18_720_000, '5h 12m'], [180_000_000, '2d 2h']])('%d ms left reads "%s"', (ms, text) =>
   expect(formatCountdown(ms)).toBe(text))
 
-test('the minutes box keeps to whole minutes from 1 to 180, and says when it changed what was typed', () => {
-  expect(MAX_MINUTES).toBe(180)
-  expect(QUICK_MINUTES).toEqual([1, 2, 5, 10, 30, 60])
-  expect(clampMinutes('90', 5)).toEqual({ minutes: 90, note: '' })
-  expect(clampMinutes(180, 5)).toEqual({ minutes: 180, note: '' })
-  expect(clampMinutes('0', 5)).toEqual({ minutes: 1, note: 'Changed to 1 minute, the shortest allowed.' })
-  expect(clampMinutes('-3', 5)).toEqual({ minutes: 1, note: 'Changed to 1 minute, the shortest allowed.' })
-  expect(clampMinutes('500', 5)).toEqual({ minutes: 180, note: 'Changed to 180 minutes, the longest allowed.' })
-  expect(clampMinutes('2.6', 5)).toEqual({ minutes: 3, note: 'Changed to 3 minutes: whole minutes only.' })
-  expect(clampMinutes('', 5)).toEqual({ minutes: 5, note: '' })
-  expect(clampMinutes('abc', 5)).toEqual({ minutes: 5, note: '' })
+test('the time box keeps to whole minutes from 1 to 180, and says when it changed what was typed', () => {
+  expect(QUICK_TIMES).toEqual([10, 20, 30, 60, 120, 300, 600, 1800, 3600])
+  const clamp = (typed) => clampTime(typed, 'minutes', 300)
+  expect(clamp('90')).toEqual({ seconds: 5400, note: '' })
+  expect(clamp(180)).toEqual({ seconds: 10800, note: '' })
+  expect(clamp('0')).toEqual({ seconds: 60, note: 'Changed to 1 minute, the shortest allowed.' })
+  expect(clamp('-3')).toEqual({ seconds: 60, note: 'Changed to 1 minute, the shortest allowed.' })
+  expect(clamp('500')).toEqual({ seconds: 10800, note: 'Changed to 180 minutes, the longest allowed.' })
+  expect(clamp('2.6')).toEqual({ seconds: 180, note: 'Changed to 3 minutes: whole minutes only.' })
+  expect(clamp('')).toEqual({ seconds: 300, note: '' })
+  expect(clamp('abc')).toEqual({ seconds: 300, note: '' })
+})
+
+test('or whole seconds from 10 up to a minute', () => {
+  const clamp = (typed) => clampTime(typed, 'seconds', 30)
+  expect(clamp('45')).toEqual({ seconds: 45, note: '' })
+  expect(clamp('5')).toEqual({ seconds: 10, note: 'Changed to 10 seconds, the shortest allowed.' })
+  expect(clamp('90')).toEqual({ seconds: 60, note: 'Changed to 60 seconds. Choose minutes for longer rounds.' })
+  expect(clamp('12.4')).toEqual({ seconds: 12, note: 'Changed to 12 seconds: whole seconds only.' })
 })
 
 test('a form\'s time limit in seconds', () => {
-  expect(formLimit({ noLimit: true, minutes: 10 })).toBe(0)
-  expect(formLimit({ noLimit: false, minutes: 10 })).toBe(600)
-  expect(formLimit({ noLimit: false, minutes: '90' })).toBe(5400)
+  expect(formLimit({ noLimit: true, seconds: 600 })).toBe(0)
+  expect(formLimit({ noLimit: false, seconds: 10 })).toBe(10)
 })
 
-test('the live total under the minutes box', () => {
+test('the live total under the time box', () => {
   expect(roundsTotal(5, 600)).toBe('5 rounds × 10 min = up to 50 min')
   expect(roundsTotal(3, 60)).toBe('3 rounds × 1 min = up to 3 min')
   expect(roundsTotal(5, 1800)).toBe('5 rounds × 30 min = up to 2 h 30 min')
   expect(roundsTotal(10, 10800)).toBe('10 rounds × 180 min = up to 30 h')
+  expect(roundsTotal(3, 10)).toBe('3 rounds × 10 sec = up to 30 sec')
+  expect(roundsTotal(3, 20)).toBe('3 rounds × 20 sec = up to 1 min')
+  expect(roundsTotal(5, 20)).toBe('5 rounds × 20 sec = up to 1 min 40 sec')
   expect(roundsTotal(5, 0)).toBe('')
 })
 
@@ -108,6 +118,7 @@ test('hours and minutes in words', () => {
 
 test('a time limit in words', () => {
   expect(describeLimit(0)).toBe('No limit')
+  expect(describeLimit(10)).toBe('10 seconds')
   expect(describeLimit(60)).toBe('1 minute')
   expect(describeLimit(5400)).toBe('90 minutes')
 })
@@ -129,14 +140,14 @@ test('a challenge is open at least as long as one person takes to play it', () =
 })
 
 test('choosing No move sets 2 minutes, and going back restores the earlier limit', async () => {
-  const form = reactive({ movement: 'move', noLimit: true, minutes: 5 })
+  const form = reactive({ movement: 'move', noLimit: true, seconds: 300 })
   useUsualTimeLimit(form)
   form.movement = 'none'
   await nextTick()
-  expect(form).toMatchObject({ noLimit: false, minutes: 2 })
+  expect(form).toMatchObject({ noLimit: false, seconds: 120 })
   form.movement = 'move'
   await nextTick()
-  expect(form).toMatchObject({ noLimit: true, minutes: 5 })
+  expect(form).toMatchObject({ noLimit: true, seconds: 300 })
 })
 
 test('codes have 5 characters that can\'t be mixed up, and fit the database rule', () => {

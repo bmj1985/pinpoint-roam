@@ -1,4 +1,4 @@
-import { isDailyCode } from './daily'
+import { isDailyCode, trackOfGame } from './daily'
 
 /**
  * Every page the page counter tells apart, in the order the admin page lists
@@ -28,8 +28,6 @@ export const PAGES = {
 const MENUS = { challenges: '/', single: '/single', past: '/past', badges: '/badges', settings: '/settings' }
 /** The end of the name for each of a challenge's screens (`view` in the challenge store). */
 const SCREENS = { created: '', intro: '', playing: '/play', 'round-result': '/play', standings: '/leaderboard' }
-/** DAILY_GAME in the game store. */
-const YOUR_DAILY = 'DAILY'
 
 /** The page on screen, or null while one is loading or being left. `game` and `challenge` are the stores. */
 export function pageName(route, game, challenge) {
@@ -39,7 +37,7 @@ export function pageName(route, game, challenge) {
   }
   if (route.page === 'play') {
     if (game.phase === 'menu') return null
-    return `/play/${game.code === YOUR_DAILY ? 'daily' : ':code'}${game.phase === 'summary' ? '/summary' : ''}`
+    return `/play/${trackOfGame(game.code) ? 'daily' : ':code'}${game.phase === 'summary' ? '/summary' : ''}`
   }
   return MENUS[route.page]
 }

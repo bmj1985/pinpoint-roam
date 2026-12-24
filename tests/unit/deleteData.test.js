@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dailyCode } from '../../src/lib/daily'
+import { dailyCode, TRACK_IDS } from '../../src/lib/daily'
 import { pathsOf } from '../../src/lib/deleteData'
 
 test('challenges they created lose their name', () => {
@@ -17,4 +17,9 @@ test("a player's data: six lists of their own, their page views, and their resul
     `challenges/${dailyCode('2026-12-21')}/results/me`,
     `checks/${dailyCode('2026-12-21')}/me`,
   ])
+})
+
+test('their results on every daily track go too', () => {
+  const paths = pathsOf('me', [], '2026-12-24')
+  for (const track of TRACK_IDS) expect(paths).toContain(`challenges/${dailyCode('2026-12-24', track)}/results/me`)
 })

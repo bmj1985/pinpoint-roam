@@ -53,8 +53,6 @@ export const ui = {
   /** Today's daily and Your daily, which stand out on computers: they fill the start card's left column. */
   dailyBox: 'border-brand lg:border-2 lg:bg-white lg:text-center',
   dailyLegend: 'lg:mx-auto lg:text-xl',
-  dailyText: 'text-left lg:grid lg:gap-2 lg:text-center lg:text-base lg:text-balance',
-  dailyBtn: 'lg:justify-self-center lg:px-8 lg:py-4 lg:text-xl',
   joinRow: 'flex gap-2',
   codeInput: 'flex-1 text-center font-bold tracking-[0.3em] uppercase',
 

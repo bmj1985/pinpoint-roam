@@ -1,4 +1,4 @@
-import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, newChallenge, noLimit, setMinutes, startGame, tab, test } from '../support/game.js'
+import { answer, clock, expect, field, guess, lookupsSettled, minutesBox, newChallenge, noLimit, secondsBox, setMinutes, startGame, tab, test, unit } from '../support/game.js'
 
 const options = (select) => select.locator('option').allInnerTexts()
 
@@ -13,7 +13,7 @@ test('every setting and its choices', async ({ page }) => {
   await expect(noLimit(page)).not.toBeChecked()
   await expect(minutesBox(page)).toHaveValue('5')
   const quick = page.getByRole('group', { name: 'Quick picks' }).getByRole('button')
-  await expect(quick).toHaveText(['1 min', '2 min', '5 min', '10 min', '30 min', '60 min'])
+  await expect(quick).toHaveText(['10 sec', '20 sec', '30 sec', '1 min', '2 min', '5 min', '10 min', '30 min', '60 min'])
 })
 
 test('Scoring only shows with a time limit', async ({ page }) => {
@@ -96,13 +96,16 @@ test.describe('"How scoring works"', () => {
     await slider(page, 'Distance off').fill('1000')
     await expect(points(page)).toHaveText('2,236')
     await slider(page, 'Round time').press('Home')
+    await expect(slider(page, 'Round time')).toHaveAttribute('aria-valuetext', '10 sec')
+    await expect(points(page)).toHaveText('3,489') // under a minute counts as a minute
+    for (let i = 0; i < 3; i++) await slider(page, 'Round time').press('ArrowRight')
     await expect(slider(page, 'Round time')).toHaveAttribute('aria-valuetext', '1 min')
     await expect(points(page)).toHaveText('3,489')
     await expect(chart).toHaveAccessibleName(/1,000 miles away, 1 min: 3,489 points, 5 min: 2,236 points, 30 min: 697 points\./)
     await expect(dialog(page).getByText(/Example: 1,000 miles away\s*3,489 points/).filter({ visible: true })).toBeVisible()
     await dialog(page).getByRole('button', { name: 'Speed counts' }).click() // both choices are on the same ones
-    await expect(points(page)).toHaveText('2,966')
-    await expect(dialog(page).getByText('3,489 × 0.85 speed = 2,966')).toBeVisible()
+    await expect(points(page)).toHaveText('1,186')
+    await expect(dialog(page).getByText('3,489 × 0.34 speed = 1,186')).toBeVisible()
     await dialog(page).getByRole('button', { name: 'Accuracy only' }).click()
     await slider(page, 'Round time').press('End')
     await expect(slider(page, 'Round time')).toHaveAttribute('aria-valuetext', 'No limit')
@@ -137,7 +140,7 @@ test.describe('"How scoring works"', () => {
     await dialog(page).getByRole('button', { name: 'Speed counts' }).click()
     await expect(dialog(page).getByText("How fast you guess doesn't affect")).toBeHidden()
     await expect(dialog(page).getByText('= round(Distance × Speed)', { exact: true })).toBeVisible()
-    await expect(dialog(page).getByText('your points drop evenly to 70% when time runs out')).toBeVisible()
+    await expect(dialog(page).getByText('your points drop fast at first and then more slowly, to 10% when time runs out')).toBeVisible()
   })
   test('a chart shows what speed costs, on both tabs, and sliders try it out', async ({ page }) => {
     const chart = page.getByRole('img', { name: /^Chart of points by when you guess/ }).filter({ visible: true })
@@ -146,16 +149,16 @@ test.describe('"How scoring works"', () => {
       await open(page)
       await expect(chart).toHaveCount(0)
       await dialog(page).getByRole('button', { name: 'Speed counts' }).click()
-      await expect(chart).toHaveAccessibleName(/500 miles away: 3,344 points in the first 10 seconds, 3,244 at 0:40 and 2,341 when time runs out\./)
+      await expect(chart).toHaveAccessibleName(/500 miles away: 3,344 points in the first 10 seconds, 2,709 at 0:40 and 334 when time runs out\./)
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '0:40')
       await slider(page, 'Guessed at').press('End')
       await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '5:10')
-      await expect(points(page)).toHaveText('2,341')
-      await expect(dialog(page).getByText('3,344 × 0.70 speed = 2,341')).toBeVisible()
+      await expect(points(page)).toHaveText('334')
+      await expect(dialog(page).getByText('3,344 × 0.10 speed = 334')).toBeVisible()
       await slider(page, 'Round time').press('Home') // a shorter round ends sooner
       await expect(slider(page, 'Round time')).toHaveCount(1)
-      await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '1:10')
-      await expect(points(page)).toHaveText(name === 'Challenge' ? '2,341' : '2,924')
+      await expect(slider(page, 'Guessed at')).toHaveAttribute('aria-valuetext', '0:20') // the free look, then 10 seconds
+      await expect(points(page)).toHaveText(name === 'Challenge' ? '334' : '418')
       await page.keyboard.press('Escape')
     }
   })
@@ -272,4 +275,32 @@ test.describe('a place is looked for before it is needed', () => {
     await page.getByRole('button', { name: 'Play again' }).click()
     await expect(page.getByText('Round 1 / 3')).toBeVisible()
   })
+})
+
+test('a round can be shorter than a minute', async ({ page }) => {
+  await page.getByRole('button', { name: '20 sec', exact: true }).click()
+  await expect(secondsBox(page)).toHaveValue('20')
+  await expect(page.getByText('5 rounds × 20 sec = up to 1 min 40 sec')).toBeVisible()
+  await secondsBox(page).fill('45')
+  await expect(page.getByText('5 rounds × 45 sec = up to 3 min 45 sec')).toBeVisible()
+  await secondsBox(page).fill('5')
+  await secondsBox(page).blur()
+  await expect(page.getByText('Changed to 10 seconds, the shortest allowed.')).toBeVisible()
+  await unit(page).selectOption('minutes')
+  await expect(minutesBox(page)).toHaveValue('10')
+  await unit(page).selectOption('seconds')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByTestId('countdown')).toContainText("You'll have 10 seconds.")
+  await expect(page.getByTestId('countdown')).toBeHidden()
+  expect(await clock(page)).toBeGreaterThanOrEqual(8)
+  await expect(page.getByRole('button', { name: 'Next round' })).toBeVisible({ timeout: 12_000 }) // time runs out
+})
+
+test('a short round where speed counts has a free look before its clock', async ({ page }) => {
+  await page.getByRole('button', { name: '10 sec', exact: true }).click()
+  await field(page, 'Scoring').selectOption('Speed counts')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByTestId('countdown')).toContainText("You'll have a 10-second free look, then 10 seconds.")
+  await expect(page.getByTestId('countdown')).toBeHidden()
+  await expect(page.locator('header').getByText(/Free look 0:(10|0[89])/)).toBeVisible()
 })

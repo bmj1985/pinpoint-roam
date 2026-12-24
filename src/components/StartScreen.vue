@@ -16,14 +16,15 @@ import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
 import PausedGames from "./PausedGames.vue";
 import CapNotice from "./CapNotice.vue";
+import TestSiteNote from "./TestSiteNote.vue";
 import { capBlocks } from "../lib/capState";
 
 const game = useGameStore();
 const { timeLimit: lastLimit, ...lastSettings } = game.settings;
-const form = reactive({ ...lastSettings, noLimit: !lastLimit, minutes: lastLimit ? lastLimit / 60 : 5 });
+const form = reactive({ ...lastSettings, noLimit: !lastLimit, seconds: lastLimit || 300 });
 /** The form as game settings, with the time limit in seconds. */
 const settings = computed(() => {
-  const { noLimit, minutes, ...rest } = form;
+  const { noLimit, seconds, ...rest } = form;
   return { ...rest, rounds: Number(form.rounds), timeLimit: formLimit(form) };
 });
 useUsualTimeLimit(form);
@@ -31,6 +32,8 @@ useUsualTimeLimit(form);
 const mode = homeTab;
 /** Signed out, the Challenge tab is only a sign-in button, which needs no columns. */
 const columns = computed(() => mode.value === "single" || currentUser.value || !authReady.value);
+/** The copy of the game for trying out changes, on a database of its own. */
+const testSite = import.meta.env.MODE === "test-site";
 const menu = ref(null); // the family tab, which has its own settings form
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
@@ -67,6 +70,7 @@ function play() {
         You'll be dropped somewhere on Earth. Look around, then pin where you
         think you are.
       </p>
+      <TestSiteNote v-if="testSite" />
 
       <div :class="ui.tabs" role="tablist" @keydown="switchTab">
         <button
@@ -117,9 +121,9 @@ function play() {
               <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
             </select>
           </label>
-          <TimeLimitField v-model:no-limit="form.noLimit" v-model:minutes="form.minutes" :rounds="form.rounds" class="lg:col-span-2" />
+          <TimeLimitField v-model:no-limit="form.noLimit" v-model:seconds="form.seconds" :rounds="form.rounds" class="lg:col-span-2" />
           <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
-          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring('single', settings.region) }) }}</p>
+          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring('single', settings) }) }}</p>
 
           <button :class="[ui.btnPrimary, 'lg:col-span-2']" :disabled="game.loading || capBlocks()" @click="play">
             Start game

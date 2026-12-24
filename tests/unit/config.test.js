@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { NAME_LENGTH } from '../../src/lib/openChallenges'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayOfCode, dayStarts, FIRST_DAILY, nextDay } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayOfCode, dayStarts, FIRST_DAILY, nextDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
 import { ALL_BADGES, CLOSE_TRACKS, countryKey, PICKABLE_COUNTRIES } from '../../src/lib/badges'
 import { REGIONS } from '../../src/lib/regions'
 import { PAGES } from '../../src/lib/pageNames'
@@ -41,11 +41,11 @@ describe('database rules', () => {
   /** The saved game rule for a time limit, run on a value the way the database would. */
   const acceptsLimit = (val) => new Function('newData', `return ${rules.singlePlayer.$uid.$game.timeLimit['.validate']}`)(
     { val: () => val, isNumber: () => typeof val === 'number' })
-  test.each([0, 60, 120, 300, 5400, 10800])('accept a %d second time limit', (seconds) => {
+  test.each([0, 10, 20, 30, 45, 59, 60, 120, 300, 5400, 10800])('accept a %d second time limit', (seconds) => {
     expect(`limit-${seconds}`).toMatch(counter)
     expect(acceptsLimit(seconds)).toBe(true)
   })
-  test.each([-60, 30, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
+  test.each([-60, 1, 9, 10.5, 61, 90, 10860, '120', true])('refuse a time limit of %s', (value) => expect(acceptsLimit(value)).toBe(false))
   /** A rule run on a value the way the database would. */
   const accepts = (rule, val) => new Function('newData', `return ${rule}`)({ val: () => val, isString: () => typeof val === 'string' })
   test('a challenge play saves the device type and nothing else there', () => {
@@ -87,6 +87,20 @@ describe('database rules', () => {
       createdBy: 'me', daily: '2026-12-21', name: dailyName('2026-12-21'), closesAt: boardCloses('2026-12-21'), locations: places5, settings: { ...DAILY_SETTINGS, scoring: 7 }, ...change,
     })
     test("takes the day's settings", () => expect(accepts(dailyCode('2026-12-21'), daily())).toBe(true))
+    describe.each(TRACK_IDS)('on the %s track', (track) => {
+      const on = (settings, name = dailyName('2026-12-21', track)) => daily({ name, settings: { ...settings, scoring: 8 }, locations: Array(settings.rounds).fill({}) })
+      const code = dailyCode('2026-12-21', track)
+      test('takes its own settings and name', () => expect(accepts(code, on(TRACKS[track].settings))).toBe(true))
+      test("refuses the other tracks' settings, and a name that isn't one of the games'", () => {
+        for (const other of TRACK_IDS.filter((id) => id !== track)) {
+          expect(accepts(code, on(TRACKS[other].settings))).toBeFalsy()
+        }
+        expect(accepts(code, on(TRACKS[track].settings, 'Luke rules · Mon, Dec 21'))).toBeFalsy()
+      })
+    })
+    test('takes the name Daily from a copy of the game opened before there were tracks', () =>
+      expect(accepts(dailyCode('2026-12-21'), daily({ name: 'Daily · Mon, Dec 21' }))).toBe(true))
+    test('refuses a track there is none of', () => expect(accepts(dailyCode('2026-12-21').replace('9A', '9D'), daily())).toBeFalsy())
     test('takes 5 minutes a round too, from a copy of the game opened before it went down to 3', () =>
       expect(accepts(dailyCode('2026-12-21'), daily({ settings: { ...DAILY_SETTINGS, timeLimit: 300 } }))).toBe(true))
     test('open from the first place its day starts until the last where it ends', () => {
@@ -539,6 +553,27 @@ describe('database rules', () => {
       expect(run(places['.validate'], { value: { ...value, opensAt: NOW + 2 * DAY } })).toBe(false)
       expect(run(places['.validate'], { value: { ...value, opensAt: NOW - 2 * DAY } })).toBe(false)
       expect(run(places['.validate'], { value, $code: 'ABCDE' })).toBe(false)
+    })
+    test.each(TRACK_IDS)('%s takes its own number of places, and results with its own settings only', (id) => {
+      const $code = dailyCode('2026-12-21', id)
+      const { rounds, timeLimit, speed } = TRACKS[id].settings
+      const value = (n) => ({ createdBy: 'me', opensAt: dayStarts('2026-12-21'), locations: Array(n).fill({}), ready: true })
+      for (const n of [1, 2, 3, 4, 5, 6]) expect(run(places['.validate'], { value: value(n), $code })).toBe(n === rounds)
+      const rule = mine.$code
+      const open = id === 'daily' // whose codes also hold results from when players chose
+      expect(run(rule.timeLimit['.validate'], { value: timeLimit, $code })).toBe(true)
+      expect(run(rule.timeLimit['.validate'], { value: 600, $code })).toBe(open)
+      expect(run(rule.speed['.validate'], { value: speed, $code })).toBe(true)
+      expect(run(rule.speed['.validate'], { value: !speed, $code })).toBe(open)
+      const start = { day: 'x', startedAt: 1, total: 0 }
+      expect(run(rule['.validate'], { value: start, $code })).toBe(open)
+      expect(run(rule['.validate'], { value: { ...start, timeLimit, speed, scoring: 8 }, $code })).toBe(true)
+      expect(run(rule.total['.validate'], { value: rounds * 5000, $code })).toBe(true)
+      expect(run(rule.total['.validate'], { value: rounds * 5000 + 1, $code })).toBe(false)
+      for (const n of [rounds - 1, rounds]) {
+        expect(run(rule.rounds.$round['.validate'], { value: { score: 1 }, $code, $round: String(n) })).toBe(n < rounds)
+        expect(run(rule.finishedAt['.validate'], { value: NOW, parent: { rounds: Array(n).fill({ score: 1 }) }, $code })).toBe(n === rounds)
+      }
     })
     test.each([
       ['Kiritimati, first to start a day', 14], ['Tokyo', 9], ['London', 0], ['Chicago', -6], ['Denver', -7], ['Samoa', -11], ['the last to end it', -12],

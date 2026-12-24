@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from "vue";
 import {
   useChallengeStore,
   CODE_LENGTH,
@@ -26,6 +26,7 @@ import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
 import UnlistedNote from "./UnlistedNote.vue";
+import { keepDraft, takeDraft } from "../../lib/newVersion";
 import { PAST, push } from "../../lib/route";
 
 const ch = useChallengeStore();
@@ -42,6 +43,10 @@ const form = reactive({
   window: 24,
   customDays: 2,
 });
+// What was filled in before the page reloaded for a new version, unless that has dropped the choice.
+const draft = takeDraft("challenge");
+if (draft && draft.form.region in REGIONS && draft.form.movement in MOVEMENTS)
+  Object.assign(form, draft.form, ch.pendingCode && { code: ch.pendingCode });
 /** Custom lengths, in days. One day is already the 24 hours choice. */
 const CUSTOM_DAYS = Array.from(
   { length: MAX_WINDOW_HOURS / 24 - 1 },
@@ -75,7 +80,8 @@ const codeReady = computed(
 );
 
 /** The new challenge form is closed until asked for; its choices stay in `form` either way. */
-const creating = ref(false);
+const creating = ref(Boolean(draft?.creating));
+onUnmounted(keepDraft("challenge", () => ({ form: { ...form }, creating: creating.value })));
 const newForm = ref(null);
 async function toggleForm() {
   creating.value = !creating.value;

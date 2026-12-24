@@ -1,6 +1,7 @@
+// @vitest-environment happy-dom
 import { nextTick, ref } from 'vue'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { AWAY, scriptIn, watchForNewVersion } from '../../src/lib/newVersion'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { CHECK_EVERY, IDLE, keepDraft, latestVersion, PATIENCE, RETRY, scriptIn, watchForNewVersion } from '../../src/lib/newVersion'
 
 const page = (script) => `<!doctype html><script type="module" crossorigin src="${script}"></script>`
 const OLD = '/assets/index-Ab_1-x.js'
@@ -11,62 +12,157 @@ test('finds the script a page runs', () => {
   expect(scriptIn('<h1>Sign in to the hotel wifi</h1>')).toBe(null)
 })
 
-describe('coming back to the game', () => {
-  let doc, route, reload, now, served
-  const settle = async () => { for (let i = 0; i < 10; i++) await nextTick() }
-  const show = (state) => { doc.visibilityState = state; doc.dispatchEvent(new Event('visibilitychange')) }
-  const away = async (ms) => { show('hidden'); now += ms; show('visible'); await settle() }
-  const start = (running = OLD) => watchForNewVersion({ running, route, doc, reload, now: () => now, fetchPage: () => served() })
+test('a game starts straight away with nothing to check, as on the dev server', async () => {
+  await latestVersion()
+})
+
+describe('with the game open', () => {
+  let doc, free, reload, served, stop, dialog
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+  const show = async (state) => { doc.visibilityState = state; doc.dispatchEvent(new Event('visibilitychange')); await settle() }
+  const away = async (ms) => { await show('hidden'); await vi.advanceTimersByTimeAsync(ms); await show('visible') }
+  const start = (running = OLD) => (stop = watchForNewVersion({ running, free, doc, reload, fetchPage: () => served() }))
+  /** Whether a game got to start. */
+  const press = async (drafts) => {
+    const started = vi.fn()
+    latestVersion(drafts).then(started)
+    await settle()
+    return started
+  }
 
   beforeEach(() => {
-    doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
-    route = ref({ page: 'challenges' })
+    vi.useFakeTimers()
+    sessionStorage.clear()
+    dialog = null
+    doc = Object.assign(new EventTarget(), { visibilityState: 'visible', querySelector: () => dialog })
+    free = ref(true)
     reload = vi.fn()
-    now = 0
     served = vi.fn(async () => page(NEW))
   })
+  afterEach(() => {
+    stop?.()
+    vi.useRealTimers()
+  })
 
-  test('loads a new version on the menu', async () => {
+  test('coming back after a while loads a new version', async () => {
     start()
-    await away(AWAY)
+    await away(CHECK_EVERY)
     expect(reload).toHaveBeenCalledTimes(1)
   })
-  test('does nothing after a short time away', async () => {
+  test('coming back soon asks nothing', async () => {
     start()
-    await away(AWAY - 1)
+    await away(CHECK_EVERY - 1)
     expect(served).not.toHaveBeenCalled()
+  })
+  test('left on screen with nobody using it, it finds a new version by itself', async () => {
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+  test('someone using the page is left alone until they stop', async () => {
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY - 1)
+    doc.dispatchEvent(new Event('pointerdown'))
+    await vi.advanceTimersByTimeAsync(IDLE)
+    expect(served).toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(IDLE)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+  test('an open window is never closed by a reload', async () => {
+    dialog = {}
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY * 2)
+    expect(reload).not.toHaveBeenCalled()
+  })
+  test('a game is never interrupted, and the reload comes when it ends', async () => {
+    free.value = false
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY)
+    await away(CHECK_EVERY)
+    expect(served).not.toHaveBeenCalled()
+    free.value = true
+    await settle()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+  test('a game that starts while the answer is on its way is not interrupted', async () => {
+    let answer
+    served = () => new Promise((done) => (answer = done))
+    start()
+    await away(CHECK_EVERY)
+    free.value = false
+    answer(page(NEW))
+    await settle()
+    expect(reload).not.toHaveBeenCalled()
+  })
+  test('choosing to stay in a game after Back does not reload', async () => {
+    free.value = false
+    start()
+    await vi.advanceTimersByTimeAsync(CHECK_EVERY)
+    free.value = true // Back was pressed…
+    free.value = false // …and "Exit this game?" was cancelled
+    await nextTick()
+    expect(served).not.toHaveBeenCalled()
+  })
+  test('with no signal on coming back, it asks again soon', async () => {
+    const online = served
+    served = async () => { throw new TypeError('Failed to fetch') }
+    start()
+    await away(CHECK_EVERY)
+    expect(reload).not.toHaveBeenCalled()
+    served = online
+    await vi.advanceTimersByTimeAsync(IDLE)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('starting a game with a new version out reloads instead, and says why', async () => {
+    start()
+    expect(await press()).not.toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('pinpoint-roam:updated-at-start')).toBe('true')
   })
   test.each([
     ['the same version', async () => page(OLD)],
     ['a page that is not the game', async () => '<h1>Hotel wifi</h1>'],
     ['no internet', async () => { throw new TypeError('Failed to fetch') }],
-  ])('stays put with %s', async (_, answer) => {
+  ])('a game starts with %s', async (_, answer) => {
     served = answer
     start()
-    await away(AWAY)
+    expect(await press()).toHaveBeenCalled()
     expect(reload).not.toHaveBeenCalled()
   })
-  test.each(['play', 'challenge', 'badges'])('never interrupts the %s page, but loads it once back on the menu', async (name) => {
-    route.value = { page: name }
+  test('a slow answer holds a game up only so long', async () => {
+    served = () => new Promise(() => {})
     start()
-    await away(AWAY)
-    expect(reload).not.toHaveBeenCalled()
-    route.value = { page: 'single' }
-    await settle()
+    const started = await press()
+    expect(started).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(PATIENCE)
+    expect(started).toHaveBeenCalled()
+  })
+  test('a reload that brings the old version back is not repeated, so games can still start', async () => {
+    start()
+    await press()
+    stop()
+    start() // the page after the reload, still the old version
+    expect(await press()).toHaveBeenCalled()
     expect(reload).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(RETRY)
+    expect(reload).toHaveBeenCalledTimes(2)
   })
-  test('choosing to stay in a game after Back does not reload', async () => {
-    route.value = { page: 'play' }
+  test("what's filled in is kept, once", async () => {
+    const drop = keepDraft('challenge', () => ({ rounds: 3 }))
     start()
-    await away(AWAY)
-    route.value = { page: 'single' } // Back was pressed…
-    route.value = { page: 'play' } // …and "Exit this game?" was cancelled
-    await settle()
-    expect(reload).not.toHaveBeenCalled()
+    await press({ single: { rounds: 10 } })
+    drop()
+    vi.resetModules()
+    const { takeDraft } = await import('../../src/lib/newVersion') // the page after the reload
+    expect(takeDraft('challenge')).toEqual({ rounds: 3 })
+    expect(takeDraft('challenge')).toBe(null)
+    expect(takeDraft('single')).toEqual({ rounds: 10 })
   })
   test('does nothing on the dev server, whose script never changes its name', async () => {
     start(null)
-    await away(AWAY)
+    await away(CHECK_EVERY)
     expect(served).not.toHaveBeenCalled()
   })
 })

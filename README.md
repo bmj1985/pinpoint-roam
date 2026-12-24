@@ -154,7 +154,7 @@ The game installs as an app: on an iPhone with Safari's Share, **Add to Home Scr
 
 - `public/manifest.webmanifest` holds the name, colours and icons. `node scripts/build-icons.mjs` redraws the icons in `public/icons` from `public/favicon.svg`.
 - `public/sw.js`, the service worker, never keeps a copy of the game, so a deploy reaches everyone on their next visit. It only keeps `offline.html`, the page shown with no internet, and leaves scripts, Google and Firebase alone. After changing `offline.html`, raise the number in `CACHE`.
-- `src/lib/newVersion.js`: an installed app can stay open for days, so coming back to it after 10 minutes checks for a newer version and loads it, on the menu only, never during a game.
+- `src/lib/newVersion.js`: gets open copies onto a new version. Between games they check every 5 minutes, and once more before any game starts, then reload; never during a game. What's filled in on the start screen is kept.
 
 ## Scripts
 

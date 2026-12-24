@@ -5,8 +5,6 @@ import App from './App.vue'
 import { count } from './lib/usage'
 import { loadFirebase } from './lib/firebase'
 import { loadScreens } from './lib/deferred'
-import { route } from './lib/route'
-import { scriptIn, watchForNewVersion } from './lib/newVersion'
 
 const start = (Root) => createApp(Root).use(createPinia()).mount('#app')
 /** Runs `fn` once the page has been drawn (or straight away in a tab that isn't showing). */
@@ -24,7 +22,6 @@ if (/^\/admin\/?$/.test(window.location.pathname)) {
   count({ visits: 1 })
   // Firebase first: it brings today's daily and the challenges. The other screens wait for a click.
   oncePainted(() => fetchFirebase().then(loadScreens).catch(() => {}))
-  watchForNewVersion({ running: scriptIn(document.head.innerHTML), route })
 }
 
 // Not on the dev server, where it would stay behind for whatever runs on that address next.

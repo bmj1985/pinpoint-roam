@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onUnmounted, reactive, ref, watch } from "vue";
 import { useGameStore } from "../stores/game";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
@@ -11,6 +11,7 @@ import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { switchTab } from "../lib/keys";
 import { ui } from "../lib/ui";
+import { keepDraft } from "../lib/newVersion";
 import { warmUp } from "../lib/warmUp";
 import { authReady, currentUser } from "../lib/firebase";
 import SoloDailyCard from "./SoloDailyCard.vue";
@@ -28,6 +29,7 @@ const settings = computed(() => {
   return { ...rest, rounds: Number(form.rounds), timeLimit: formLimit(form) };
 });
 useUsualTimeLimit(form);
+onUnmounted(keepDraft("single", () => settings.value));
 // The address decides the tab. A challenge that hasn't opened shows why on the Challenge tab.
 const mode = homeTab;
 /** Signed out, the Challenge tab is only a sign-in button, which needs no columns. */

@@ -1,10 +1,11 @@
 <script setup>
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { trackOfGame } from './lib/daily'
 import { useGameStore } from './stores/game'
 import { useChallengeStore } from './stores/challenge'
 import StartScreen from './components/StartScreen.vue'
 import BadgeToast from './components/account/BadgeToast.vue'
+import UpdateNote from './components/UpdateNote.vue'
 import { CHALLENGES, leave, onBackOrForward, playPath, push, replace, route, SINGLE } from './lib/route'
 import { isPointing } from './lib/dailyPointer'
 import { pageName } from './lib/pageNames'
@@ -12,6 +13,8 @@ import { watchPages } from './lib/pageViews'
 import { deferred } from './lib/deferred'
 import { deleteOldGames } from './lib/savedGames'
 import { ui } from './lib/ui'
+import { signingIn } from './lib/firebase'
+import { scriptIn, watchForNewVersion } from './lib/newVersion'
 
 // Everything past the start screen comes in a second download, once that's up (see main.js).
 const PlayScreen = deferred('PlayScreen')
@@ -55,6 +58,14 @@ function backToMenu() {
   if (game.phase === 'summary' || window.confirm(game.exitQuestion)) game.reset()
 }
 
+// Between games: on the home screen, or a challenge you haven't started, with nothing on its way.
+const betweenGames = computed(() => {
+  if (signingIn.value || challenge.busy || game.loading) return false
+  if (route.value.page === 'challenge') return challenge.view === 'intro'
+  return ['challenges', 'single'].includes(route.value.page) && game.phase === 'menu'
+})
+watchForNewVersion({ running: scriptIn(document.head.innerHTML), free: betweenGames })
+
 deleteOldGames()
 follow(route.value)
 onBackOrForward(follow)
@@ -88,4 +99,5 @@ watchPages(() => ({
   </template>
   <div v-if="challenge.busy" role="status" :class="ui.overlay">{{ challenge.busy }}</div>
   <BadgeToast />
+  <UpdateNote />
 </template>

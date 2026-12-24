@@ -136,12 +136,16 @@ function isGoogle(user) {
   return Boolean(user && !user.isAnonymous && user.providerData.some((p) => p.providerId === 'google.com'))
 }
 
+/** Whether Google's sign-in is open. The page mustn't reload meanwhile, or the sign-in is lost. */
+export const signingIn = ref(false)
+
 /** Opens Google's sign-in popup, or a full-page redirect if the browser blocks popups. */
 export async function signInWithGoogle() {
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await loadFirebase()
   const auth = getAuth(app)
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
+  signingIn.value = true
   try {
     await signInWithPopup(auth, provider)
     await restoreName()
@@ -149,6 +153,8 @@ export async function signInWithGoogle() {
     if (e.code === 'auth/popup-blocked') return signInWithRedirect(auth, provider)
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return
     throw e
+  } finally {
+    signingIn.value = false
   }
 }
 

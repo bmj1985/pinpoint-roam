@@ -255,7 +255,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
       const user = await signIn()
       watchServerTime()
-      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring('challenge', { region, movement, timeLimit, speed }) }
+      const settings = { rounds, timeLimit, speed, region, movement, scoring: newScoring({ region, movement, timeLimit, speed }) }
       await saveNew({
         ...(cleanName(rawName) && { name: cleanName(rawName) }), // can't be changed later
         ...(listed && { listed: true }), // anyone signed in can find it, not just by its link; its creator can change this (setListed)
@@ -366,7 +366,7 @@ export const useChallengeStore = defineStore('challenge', () => {
         const ahead = (await get(dbRef(getDb(), `dailyAhead/${c}`)).catch(() => null))?.val()
         const fields = {
           name: dailyName(day, track), daily: day, createdBy: user.uid,
-          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(track, settings) },
+          closesAt: boardCloses(day), settings: { ...settings, scoring: newScoring(settings) },
         }
         if (!ahead) busy.value = 'Finding locations…'
         if (!(await saveNew(fields, { codes: [c], created: false, locations: ahead?.locations }))) await load(c, turn)

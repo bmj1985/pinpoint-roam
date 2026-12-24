@@ -123,7 +123,7 @@ function play() {
           </label>
           <TimeLimitField v-model:no-limit="form.noLimit" v-model:seconds="form.seconds" :rounds="form.rounds" class="lg:col-span-2" />
           <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
-          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring('single', settings) }) }}</p>
+          <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring(settings) }) }}</p>
 
           <button :class="[ui.btnPrimary, 'lg:col-span-2']" :disabled="game.loading || capBlocks()" @click="play">
             Start game

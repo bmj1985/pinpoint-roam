@@ -26,7 +26,7 @@ test('the first to open today\'s daily finds its places and saves them under the
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
   await expect(page.getByText('Challenge ready!')).toHaveCount(0)
   const saved = (await database(page)).data.challenges[code]
-  expect(saved).toMatchObject({ daily: today, name: dailyName(today), createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 7 } })
+  expect(saved).toMatchObject({ daily: today, name: dailyName(today), createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 8 } })
   expect(saved.closesAt).toBe(boardCloses(today))
   expect(saved.locations).toHaveLength(5)
 })
@@ -135,7 +135,7 @@ test.describe("today's places saved yesterday", () => {
     await card(page).getByRole('button', { name: 'Play: The Daily' }).click()
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
     const saved = (await database(page)).data.challenges[dailyCode(today)]
-    expect(saved).toMatchObject({ daily: today, createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 7 } })
+    expect(saved).toMatchObject({ daily: today, createdBy: 'me', settings: { ...DAILY_SETTINGS, scoring: 8 } })
     expect(saved.locations).toEqual(SAVED)
   })
 })

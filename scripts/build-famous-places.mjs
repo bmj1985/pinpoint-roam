@@ -20,6 +20,7 @@
 // landmarks taken off the list are dropped. Pass --all to check every one
 // again (Google's photos change now and then), or --only id,id to check those.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { contains, decodeRing, makePlace } from '../src/lib/pickAreas.js'
 import { chooseView, SEARCH_RADIUS, toPlace, viewPoints } from '../src/lib/famousViews.js'
 
 const root = new URL('../', import.meta.url)
@@ -106,15 +107,33 @@ try {
   await asker?.close()
 }
 
+// The country each is in, by its name in the outlines, and its size, which decide how often it comes up (see
+// pickFamous). A landmark's own `country` comes first: the outlines have China over Macao's coast.
+const countries = JSON.parse(readFileSync(new URL('public/geo/countries.json', root), 'utf8'))
+  .map((s) => makePlace(s.name, s.polygons.map((p) => p.map(decodeRing))))
+function countryOf({ id, country, lat, lng }) {
+  // The outlines are rough: a spot on the coast can be a little off them.
+  const near = [0, 1, 2, 5].flatMap((km) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const [north, east] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((x) => (x * km) / 111)
+    return { lat: lat + north, lng: lng + east / Math.cos((lat * Math.PI) / 180) }
+  }))
+  const found = countries.find((c) => c.name === country)
+    ?? near.map((point) => countries.find((c) => contains(c, point))).find(Boolean)
+  if (!found) throw new Error(`No country found for ${id}: give it a "country" as the outlines name it.`)
+  return { in: found.name, km2: Math.round(found.area) }
+}
+
 const places = []
 for (const landmark of landmarks) {
   const spot = found.get(landmark.id)
   const old = before.get(landmark.id)
-  if (spot) places.push({ ...toPlace(landmark, spot), spot: spotKey(landmark) })
-  else if (old && !todo.includes(landmark)) {
+  if (spot) {
+    const place = toPlace(landmark, spot)
+    places.push({ ...place, ...countryOf(place), spot: spotKey(landmark) })
+  } else if (old && !todo.includes(landmark)) {
     // Not looked up: keep the photo, with the names and pitch as the list has them now.
     const facing = toPlace(landmark, { pano: old.panoId, lat: old.lat, lng: old.lng })
-    places.push({ ...facing, spot: old.spot })
+    places.push({ ...facing, ...countryOf(facing), spot: old.spot })
   }
 }
 writeFileSync(OUT, `[\n${places.map((p) => JSON.stringify(p)).join(',\n')}\n]\n`)

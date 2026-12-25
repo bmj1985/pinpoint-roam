@@ -9,7 +9,7 @@ import { REGIONS } from '../lib/regions'
 import { count, countGame, countPick, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
-import { recentCountries, rememberCountry } from '../lib/recentCountries'
+import { playedSince, recentCountries, rememberCountry } from '../lib/recentCountries'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { dailyGame, dayIn, nextMidnight, THE_DAILY } from '../lib/daily'
@@ -114,9 +114,10 @@ export const useGameStore = defineStore('game', () => {
 
   /** Looks for a place. A famous place is never one this game has already been to. */
   function search({ region, movement, rounds: length }) {
-    if (region !== FAMOUS) return findRandomPanorama(region, movement, { taken: countriesPlayed(), recent: recentCountries(), rounds: length })
+    const recent = recentCountries()
+    if (region !== FAMOUS) return findRandomPanorama(region, movement, { taken: countriesPlayed(), recent, rounds: length })
     const avoid = rounds.value.map((r) => r.location.place).filter(Boolean)
-    return findRandomPanorama(region, movement, { avoid })
+    return findRandomPanorama(region, movement, { avoid, recent, rounds: length })
   }
 
   /** Starts looking for a place for games with these settings, unless one is already found or on its way. */
@@ -134,8 +135,8 @@ export const useGameStore = defineStore('game', () => {
     const found = ahead?.kind === kindOf(wanted) ? ahead.promise : null
     ahead = null
     const place = await found?.catch(() => null)
-    // One found on the start screen may be in a country that a game played since has been to.
-    const again = wanted.region === 'world' && recentCountries().includes(place?.country)
+    // One found before this game may be in a country that another game has been to since. One found during it can't be.
+    const again = phase.value !== 'result' && ['world', FAMOUS].includes(wanted.region) && place && (await playedSince(place))
     return place && !again ? place : search(wanted)
   }
 

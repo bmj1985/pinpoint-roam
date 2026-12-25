@@ -1,12 +1,14 @@
-import { countryAt } from './pickAreas'
-import { previousDay } from './daily'
+import { countryAt } from './pickAreas.js'
+import { previousDay } from './daily.js'
+import { loadFamousPlaces } from './famous.js'
 
 /**
  * The countries of the last rounds played in this browser, in any kind of
- * game, which a new World game leaves out. Only rounds already guessed count,
+ * game, which a new World or Famous places game leaves out. Few, so that knowing
+ * them says little about where a round can be. Only rounds already guessed count,
  * so the list never holds a place still to come.
  */
-export const RECENT_ROUNDS = 10
+export const RECENT_ROUNDS = 5
 const KEY = 'pinpoint-roam:recent-countries'
 
 export function recentCountries() {
@@ -18,10 +20,16 @@ export function recentCountries() {
   }
 }
 
+/** The country a landmark is listed in, or undefined for any other place. */
+const landmarkCountry = async ({ place }) => place && (await loadFamousPlaces()).famousPlace(place)?.in
+
+/** Whether a place found ahead of time is in a country played since. */
+export const playedSince = async (location) => recentCountries().includes(location.country ?? (await landmarkCountry(location)))
+
 /** Adds the country of a round just played. The USA region names the state picked, not the country. */
-export async function rememberCountry({ lat, lng, country }, region) {
+export async function rememberCountry(location, region) {
   try {
-    const name = (region !== 'usa' && country) || (await countryAt({ lat, lng }))
+    const name = (region !== 'usa' && location.country) || (await landmarkCountry(location)) || (await countryAt(location))
     if (name) localStorage.setItem(KEY, JSON.stringify([...recentCountries(), name].slice(-RECENT_ROUNDS)))
   } catch {
     // No outlines, or the browser won't store it: that round just isn't left out.

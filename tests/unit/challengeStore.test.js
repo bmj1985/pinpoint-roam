@@ -390,8 +390,8 @@ describe("the daily leaves out the countries of the days before", () => {
     expect(asked().slice(0, 5).map((o) => [new Set(o.recent), o.rounds])).toEqual(Array(5).fill([new Set(['Kenya']), 5]))
     await vi.waitFor(() => expect(asked()).toHaveLength(18)) // today's, then tomorrow's on every track
     const [daily, hare, tortoise] = [asked().slice(5, 10), asked().slice(10, 15), asked().slice(15)]
-    for (const o of daily) expect(new Set(o.recent)).toEqual(new Set(['Brazil', 'Kenya']))
-    for (const o of hare) expect(new Set(o.recent)).toEqual(new Set(['United States of America']))
+    for (const o of daily) expect(new Set(o.recent)).toEqual(new Set(['Brazil']))
+    for (const o of hare) expect(o.recent).toEqual([]) // it had none today
     for (const o of tortoise) expect(o).toMatchObject({ recent: [], rounds: 3 })
   })
 })

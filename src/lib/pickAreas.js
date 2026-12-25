@@ -385,8 +385,13 @@ export function pickPlace({ places }, { taken = new Set(), recent = [], rounds =
   const untaken = places.filter((p) => !taken.has(p.name))
   const fresh = untaken.filter((p) => !recent.includes(p.name) && !(enoughSmall && small(p)))
   const free = [fresh, untaken, places].find((list) => list.length)
-  let r = Math.random() * free.reduce((sum, p) => sum + p.weight, 0)
-  return free.find((p) => (r -= p.weight) < 0) ?? free[free.length - 1]
+  return drawByWeight(free)
+}
+
+/** One of a list, with odds in proportion to its weight. */
+export function drawByWeight(list, random = Math.random) {
+  let r = random() * list.reduce((sum, p) => sum + p.weight, 0)
+  return list.find((p) => (r -= p.weight) < 0) ?? list[list.length - 1]
 }
 
 /** A random point in a box, uniform by area on the ground; longitudes past 180° wrap round. */

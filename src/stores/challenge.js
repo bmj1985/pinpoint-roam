@@ -300,7 +300,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Finds `rounds` places at once, starting with any `found` ahead of time (in the countries `taken`), leaving out the `recent` countries too, and calling `onEach` as each is found. */
   const findPlaces = async (rounds, region, movement, { found = [], taken = new Set(), recent, onEach = () => {} } = {}) => {
     // Famous places come from a list: no search, and no landmark twice.
-    if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds)
+    if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds, { recent })
     const search = () => findRandomPanorama(region, movement, { taken, recent, rounds })
     return Promise.all(
       Array.from({ length: rounds }, async (_, i) => {

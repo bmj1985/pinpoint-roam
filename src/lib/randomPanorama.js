@@ -165,12 +165,12 @@ export async function createSearch(regionKey, movement) {
  * leaves out too, and `rounds` is the game's length, which limits its small
  * countries (see pickPlace).
  *
- * Famous places come from a list instead, with no search: never one in
- * `avoid` (ids of places this game has been to). Those resolve with
+ * Famous places come from a list instead, with no search but the same rules:
+ * never one in `avoid` (ids of places this game has been to). Those resolve with
  * { panoId, lat, lng, heading, pitch, place }, facing the landmark.
  */
 export async function findRandomPanorama(regionKey = 'world', movement, { avoid, taken = new Set(), recent, rounds } = {}) {
-  if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid })
+  if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid, recent, rounds })
   const { area, tryIn } = await createSearch(regionKey, movement)
   const distinct = area?.config.distinct
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += TRIES_PER_PLACE) {

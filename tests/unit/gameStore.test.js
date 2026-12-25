@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useGameStore } from '../../src/stores/game'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
 import { count, countGame, countPick, countRound } from '../../src/lib/usage'
 import { pausedGames } from '../../src/lib/savedGames'
 import { rememberCountry } from '../../src/lib/recentCountries'
+import { loadFamousPlaces } from '../../src/lib/famous'
+import { countryAt } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
 
 vi.mock('../../src/lib/randomPanorama')
@@ -19,6 +21,12 @@ const open = () => {
   setActivePinia(createPinia())
   return useGameStore()
 }
+
+// The outlines and landmarks load once, up front, so that no test's round is still being remembered when the next one starts.
+beforeAll(async () => {
+  serveOutlines()
+  await Promise.all([countryAt(COLUMBUS), loadFamousPlaces()])
+})
 
 let game
 beforeEach(() => {
@@ -371,6 +379,24 @@ describe('famous places', () => {
     await game.nextRound()
     const avoided = findRandomPanorama.mock.calls.map(([region, , options]) => [region, options?.avoid])
     expect(avoided).toEqual([['famous', []], ['famous', ['place-1']], ['famous', ['place-1', 'place-2']]])
+  })
+  test('one found on the start screen is not used once another game has been to its country', async () => {
+    findRandomPanorama.mockImplementation(async () => ({ ...landmark(1), place: 'eiffel-tower' }))
+    game.prepare({ region: 'famous', movement: 'move', rounds: 3 })
+    await rememberCountry({ country: 'France' }, 'world')
+    findRandomPanorama.mockImplementation(async () => landmark(2))
+    await game.startGame({ region: 'famous', movement: 'move', rounds: 3 })
+    expect(game.currentRound.location.place).toBe('place-2')
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('famous', 'move', expect.objectContaining({ recent: ['France'], rounds: 3 }))
+  })
+  test('the next one, found during the game, shows at once without another check', async () => {
+    localStorage.setItem('pinpoint-roam:recent-countries', JSON.stringify(['France']))
+    findRandomPanorama.mockImplementation(async () => ({ ...landmark(1), place: 'eiffel-tower' }))
+    await game.startGame({ region: 'famous', movement: 'none', rounds: 3 })
+    await game.submitGuess(COLUMBUS)
+    findRandomPanorama.mockClear()
+    await game.nextRound()
+    expect(findRandomPanorama).toHaveBeenCalledTimes(1) // only the look ahead to round 3
   })
   test('remembers the places shown in this browser', async () => {
     let n = 0

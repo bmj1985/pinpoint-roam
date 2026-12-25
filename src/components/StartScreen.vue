@@ -4,8 +4,6 @@ import { useGameStore } from "../stores/game";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
 import HowToPlay from "./HowToPlay.vue";
-import { deferred } from "../lib/deferred";
-import { firebaseConfigured } from "../lib/firebase";
 import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, newScoring } from "../lib/geo";
@@ -40,10 +38,6 @@ const columns = computed(() => mode.value === "single" || currentUser.value || !
 /** The copy of the game for trying out changes, on a database of its own. */
 const testSite = import.meta.env.MODE === "test-site";
 const menu = ref(null); // the family tab, which has its own settings form
-// Comes with the later screens: it shows once yesterday's boards have loaded, well after the card.
-const YesterdayTop = deferred("YesterdayTop");
-/** With the bar of yesterday's winners above the card, the card keeps the middle of what's left, and the lists of open challenges give up the bar's height (see OpenChallenges.vue). */
-const BAR_ROOM = "has-[[data-winners]]:grid-rows-[auto_1fr] has-[[data-winners]]:[--below:2rem]";
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
 watch(
@@ -62,8 +56,7 @@ function play() {
 </script>
 
 <template>
-  <main :class="[ui.screen, BAR_ROOM]">
-    <YesterdayTop v-if="firebaseConfigured && currentUser" :key="currentUser.uid" data-winners />
+  <main :class="ui.screen">
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow, columns && ui.cardColumns]">
       <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :wide="!!columns" :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">

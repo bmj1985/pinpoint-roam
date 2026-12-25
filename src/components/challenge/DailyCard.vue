@@ -9,9 +9,11 @@ import { useChallengeStore } from '../../stores/challenge'
 import { ui } from '../../lib/ui'
 import { usePlayerStore } from '../../stores/player'
 import { streakNow, streakOf } from '../../lib/badges'
+import { deferred } from '../../lib/deferred'
 import DailyLayout from '../DailyLayout.vue'
 
-/** The Daily at the top of the Challenge tab and the featured games under it. Yesterday's boards are in YesterdayTop.vue. */
+/** The Daily at the top of the Challenge tab and the featured games under it, each with its reigning champ (ChampNote.vue). */
+const ChampNote = deferred('ChampNote')
 const ch = useChallengeStore()
 /** Outlined for someone a finished challenge's card sent here to find them. Never animated: motion makes some people sick. */
 const outlined = takePointer()
@@ -67,8 +69,12 @@ const games = computed(() => TRACK_IDS.map((id) => {
     <template #daily="{ game }">
       <p :class="ui.muted">Same places for everyone · {{ formatCountdown(nextMidnight(now) - now) }} left · {{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</p>
     </template>
+    <template #champ="{ game }">
+      <ChampNote :track="game.id" :today="today" />
+    </template>
     <template #featured="{ game }">
       <p :class="ui.muted">{{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</p>
+      <p><ChampNote :track="game.id" :today="today" short /></p>
     </template>
   </DailyLayout>
 </template>

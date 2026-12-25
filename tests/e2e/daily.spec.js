@@ -13,8 +13,8 @@ const daily = (day, results = {}) => ({
 const card = (page) => page.getByRole('group', { name: 'The Daily' })
 /** The Daily and the featured games. */
 const dailies = (page) => page.getByRole('group', { name: "Today's dailies" })
-/** Opens yesterday's board from the bar of winners. */
-const openYesterday = (page) => page.getByRole('button', { name: "Yesterday's results: The Daily" }).click()
+/** Opens yesterday's board from the reigning champ note. */
+const openYesterday = (page) => page.getByRole('group', { name: 'The Daily' }).getByRole('button', { name: /Reigning champ/ }).click()
 const round = { lat: 11, lng: 20, distanceKm: 110, score: 4700 }
 const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 23500, rounds: Array(5).fill(round) })
 
@@ -96,7 +96,7 @@ test.describe('the card follows how far you got', () => {
 test('no yesterday\'s results when nobody played yesterday', async ({ page }) => {
   await page.goto('/')
   await expect(card(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Yesterday's results/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Reigning champ/ })).toHaveCount(0)
   await expect(page.getByText("Yesterday's winners")).toHaveCount(0)
 })
 

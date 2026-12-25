@@ -60,7 +60,7 @@ onUnmounted(() => {
     <p v-else-if="loading" :class="[ui.muted, ui.small]">Loading…</p>
     <p v-else-if="!list.length" :class="[ui.muted, ui.small]">None right now. Open one with its link or code, or start one below.</p>
     <!-- On computers the list takes the height the rest of the start card leaves, and two columns where there's the width. -->
-    <ul v-else class="-my-2 max-h-80 overflow-y-auto lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] lg:gap-x-8" :class="hasHidden ? 'lg:max-h-[max(calc(7rem-var(--below,0rem)*0.35),calc(100dvh-37rem-var(--below,0rem)))] low:max-h-[max(calc(7rem-var(--below,0rem)*0.35),calc(100dvh-35rem-var(--below,0rem)))]' : 'lg:max-h-[max(calc(9rem-var(--below,0rem)*0.35),calc(100dvh-34.5rem-var(--below,0rem)))] low:max-h-[max(calc(9rem-var(--below,0rem)*0.35),calc(100dvh-32.5rem-var(--below,0rem)))]'">
+    <ul v-else class="-my-2 max-h-80 overflow-y-auto lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] lg:gap-x-8" :class="hasHidden ? 'lg:max-h-[max(7rem,calc(100dvh-37rem))] low:max-h-[max(7rem,calc(100dvh-35rem))]' : 'lg:max-h-[max(9rem,calc(100dvh-34.5rem))] low:max-h-[max(9rem,calc(100dvh-32.5rem))]'">
       <li v-for="c in list" :key="c.code" class="-mt-px border-t border-[#e5e0cf] flex items-center justify-between gap-3 py-2">
         <div class="min-w-0 lg:self-start" :class="ui.small">
           <p v-if="c.name" class="text-[1rem] font-bold wrap-anywhere">{{ c.name }}<span v-if="c.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ c.creator }}</span></p>

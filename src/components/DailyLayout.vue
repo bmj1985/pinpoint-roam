@@ -43,6 +43,7 @@ const featured = computed(() => props.games.filter((g) => g.id !== THE_DAILY))
         >{{ main.action }}</button>
         <slot name="more" :game="main" />
       </div>
+      <slot name="champ" :game="main" />
     </fieldset>
     <fieldset :class="[ui.box, 'gap-0 py-0']">
       <legend :class="ui.legend">Featured games</legend>

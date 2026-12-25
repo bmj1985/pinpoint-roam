@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { authReady, currentUser, database, getDb } from '../lib/firebase'
 import { dailyCode, dayIn, dayStarts, nextDay, TRACK_IDS, TRACKS } from '../lib/daily'
 import { findRandomPanorama } from '../lib/randomPanorama'
+import { countriesBefore } from '../lib/recentCountries'
 import { soloStats } from '../lib/soloDaily'
 
 /**
@@ -41,10 +42,13 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
     }
   }
 
+  const savedPlaces = (day, track) => read(`soloDaily/${dailyCode(day, track)}/locations`).catch(() => null)
+
   async function findPlaces(day, track) {
     const { rounds, region, movement } = TRACKS[track].settings
     const taken = new Set() // no country twice
-    const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement, { taken })))
+    const recent = await countriesBefore(day, rounds, (before) => savedPlaces(before, track))
+    const found = await Promise.all(Array.from({ length: rounds }, () => findRandomPanorama(region, movement, { taken, recent, rounds })))
     const locations = found.map(({ panoId, lat, lng }) => ({ panoId, lat, lng }))
     await database.set(at(`soloDaily/${dailyCode(day, track)}`), { createdBy: currentUser.value.uid, opensAt: dayStarts(day), locations, ready: true })
     return locations
@@ -52,7 +56,7 @@ export const useSoloDailyStore = defineStore('soloDaily', () => {
 
   /** A track's places for the day. If someone else saves theirs while this device is still looking, theirs win. */
   async function placesOf(day, track) {
-    const saved = () => read(`soloDaily/${dailyCode(day, track)}/locations`).catch(() => null)
+    const saved = () => savedPlaces(day, track)
     return (await saved()) ?? findPlaces(day, track).catch(async (e) => {
       const theirs = await saved()
       if (theirs) return theirs

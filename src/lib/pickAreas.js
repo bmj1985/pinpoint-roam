@@ -9,10 +9,22 @@ import { decodeCells } from './coverage.js'
  * picked with weight area ** WEIGHT_EXPONENT. 1 would be "in proportion to
  * size", 0 "every place equally"; 0.5 gives small countries much better odds
  * than their size alone would, without making them as common as big ones.
- * A region can set its own weightExponent: the World uses 0, so every
- * country in play is equally likely there, in normal and No move rounds.
+ * A region can weigh its places its own way, like the World below.
  */
 export const WEIGHT_EXPONENT = 0.5
+
+/**
+ * How the World weighs a country, in normal and No move rounds: its size
+ * counts, but levels off. Germany is about 2.5 times as likely as Monaco, and
+ * Russia only slightly ahead of Germany, so neither the many tiny countries
+ * nor the few giants take over.
+ */
+export const worldWeight = (area) => 0.35 + (0.65 * area) / (area + 100_000)
+
+/** Countries under this many km² are small. */
+export const SMALL_KM2 = 50_000
+/** The most small countries a World game of so many rounds can have: 1 of 3, 2 of 5, 4 of 10. */
+export const mostSmall = (rounds) => Math.max(1, Math.round(rounds * 0.4))
 
 const EARTH_RADIUS_KM = 6371
 const RAD = Math.PI / 180
@@ -24,7 +36,7 @@ const RAD = Math.PI / 180
  * comes up twice in one game (the smaller regions have too few for that).
  */
 export const PICK_AREAS = {
-  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weightExponent: 0, distinct: true },
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weigh: worldWeight, distinct: true },
   usa: {
     file: 'us-states',
     // All 50 states and DC, Alaska and Hawaii included.
@@ -64,7 +76,7 @@ export const PICK_AREAS = {
     // France counts only for Réunion and Mayotte, the parts inside this box.
     clip: [-36, -26, 38, 60],
     names: new Set([
-      'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania',
+      'South Africa', 'Lesotho', 'eSwatini', 'Botswana', 'Namibia', 'Kenya', 'Uganda', 'Rwanda',
       'Ghana', 'Nigeria', 'Senegal', 'Tunisia', 'São Tomé and Principe', 'France',
     ]),
     // Mostly outside the region, so the guess map keeps France itself grey.
@@ -163,7 +175,7 @@ function ringBox(ring) {
 }
 
 /** A place: its polygons (each with its box and area), total area and pick weight. */
-export function makePlace(name, polygons, clip, weightExponent = WEIGHT_EXPONENT) {
+export function makePlace(name, polygons, clip, weigh = (area) => area ** WEIGHT_EXPONENT) {
   const parts = []
   for (let rings of polygons) {
     if (clip) {
@@ -176,7 +188,7 @@ export function makePlace(name, polygons, clip, weightExponent = WEIGHT_EXPONENT
     if (area > 0) parts.push({ rings, box: ringBox(outline), area })
   }
   const area = parts.reduce((sum, p) => sum + p.area, 0)
-  return { name, parts, area, weight: area ** weightExponent }
+  return { name, parts, area, weight: weigh(area) }
 }
 
 /** Whether a point is inside a place. Outlines across the antimeridian run past 180°. */
@@ -334,7 +346,7 @@ export function loadPickArea(regionKey, movement) {
     const shapes = await loadFile(config.file)
     const places = shapes
       .filter((s) => (!config.names || config.names.has(s.name)) && !config.exclude?.has(s.name))
-      .map((s) => makePlace(s.name, s.polygons, config.clip, config.weightExponent))
+      .map((s) => makePlace(s.name, s.polygons, config.clip, config.weigh))
       .filter((p) => p.area > 0)
     // Move around rounds draw points only in squares with Google's own photos, where the map has them.
     // A round can make do without the map, but then this area isn't kept, so the next round asks for it again.
@@ -360,12 +372,26 @@ export function loadPickArea(regionKey, movement) {
   return loading
 }
 
-/** A place, with odds in proportion to its weight. Never one of the `taken` names, unless that's all of them. */
-export function pickPlace({ places, totalWeight }, taken) {
-  const free = taken?.size ? places.filter((p) => !taken.has(p.name)) : places
-  if (!free.length) return pickPlace({ places, totalWeight })
-  let r = Math.random() * (free === places ? totalWeight : free.reduce((sum, p) => sum + p.weight, 0))
-  return free.find((p) => (r -= p.weight) < 0) ?? free[free.length - 1]
+/**
+ * A place, with odds in proportion to its weight. `taken` names the places the
+ * game already has, `recent` those of the rounds before it, and `rounds` is the
+ * game's length: none of the taken or recent ones comes up, nor another small
+ * one once the game has its share. When that leaves nothing, only the taken
+ * ones are kept out, and when they're all taken, any will do.
+ */
+export function pickPlace({ places }, { taken = new Set(), recent = [], rounds = Infinity } = {}) {
+  const small = (p) => p.area < SMALL_KM2
+  const enoughSmall = places.filter((p) => small(p) && taken.has(p.name)).length >= mostSmall(rounds)
+  const untaken = places.filter((p) => !taken.has(p.name))
+  const fresh = untaken.filter((p) => !recent.includes(p.name) && !(enoughSmall && small(p)))
+  const free = [fresh, untaken, places].find((list) => list.length)
+  return drawByWeight(free)
+}
+
+/** One of a list, with odds in proportion to its weight. */
+export function drawByWeight(list, random = Math.random) {
+  let r = random() * list.reduce((sum, p) => sum + p.weight, 0)
+  return list.find((p) => (r -= p.weight) < 0) ?? list[list.length - 1]
 }
 
 /** A random point in a box, uniform by area on the ground; longitudes past 180° wrap round. */

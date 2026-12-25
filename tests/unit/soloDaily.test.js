@@ -2,7 +2,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { soloSettings, soloStats, soloText, verdict } from '../../src/lib/soloDaily'
-import { dailyCode, dayIn, dayStarts, nextDay, TRACK_IDS, TRACKS, trackOfGame } from '../../src/lib/daily'
+import { dailyCode, dayIn, dayStarts, nextDay, previousDay, TRACK_IDS, TRACKS, trackOfGame } from '../../src/lib/daily'
+import { serveOutlines } from '../support/outlines'
 import { useGameStore } from '../../src/stores/game'
 import { authReady, currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
@@ -275,6 +276,14 @@ describe('playing it', () => {
     const tomorrow = nextDay(today)
     await vi.waitFor(() => expect(TRACK_IDS.map((id) => saved(tomorrow, id)?.locations.length)).toEqual([5, 5, 3]))
     expect(saved(tomorrow, 'hare')).toMatchObject({ opensAt: dayStarts(tomorrow), ready: true })
+  })
+  test("a new day leaves out the countries of the track's days before", async () => {
+    serveOutlines()
+    const kenya = { panoId: 'K', lat: 0, lng: 37.5 }
+    store({ soloDaily: { [dailyCode(previousDay(today))]: { locations: Array(5).fill(kenya) } } })
+    await game.startDaily('daily')
+    const searches = findRandomPanorama.mock.calls.filter(([, , { recent, rounds }]) => rounds === 5 && recent.length === 5 && recent.every((name) => name === 'Kenya'))
+    expect(searches).toHaveLength(5)
   })
   test('needs a sign-in', async () => {
     currentUser.value = null

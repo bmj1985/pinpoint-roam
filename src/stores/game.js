@@ -9,6 +9,7 @@ import { REGIONS } from '../lib/regions'
 import { count, countGame, countPick, countRound } from '../lib/usage'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../lib/playerGames'
 import { randomCode } from '../lib/codes'
+import { playedSince, recentCountries, rememberCountry } from '../lib/recentCountries'
 import { deleteGame, loadGame, saveGame } from '../lib/savedGames'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { dailyGame, dayIn, nextMidnight, THE_DAILY } from '../lib/daily'
@@ -102,6 +103,7 @@ export const useGameStore = defineStore('game', () => {
     // The reload may have cut off the last round's update, and a game can't be closed without it.
     recordRound(rounds.value.filter((r) => r.score != null).length, totalScore.value)
     if (usesPlaces(settings.value)) preparePlaces(settings.value.region)
+    ahead = null // one found on the start screen didn't know this game's countries
     if (!isLastRound.value) lookAhead(settings.value)
     return true
   }
@@ -111,10 +113,11 @@ export const useGameStore = defineStore('game', () => {
     new Set(['playing', 'result'].includes(phase.value) ? rounds.value.map((r) => r.location.country).filter(Boolean) : [])
 
   /** Looks for a place. A famous place is never one this game has already been to. */
-  function search({ region, movement }) {
-    if (region !== FAMOUS) return findRandomPanorama(region, movement, { taken: countriesPlayed() })
+  function search({ region, movement, rounds: length }) {
+    const recent = recentCountries()
+    if (region !== FAMOUS) return findRandomPanorama(region, movement, { taken: countriesPlayed(), recent, rounds: length })
     const avoid = rounds.value.map((r) => r.location.place).filter(Boolean)
-    return findRandomPanorama(region, movement, { avoid })
+    return findRandomPanorama(region, movement, { avoid, recent, rounds: length })
   }
 
   /** Starts looking for a place for games with these settings, unless one is already found or on its way. */
@@ -132,8 +135,8 @@ export const useGameStore = defineStore('game', () => {
     const found = ahead?.kind === kindOf(wanted) ? ahead.promise : null
     ahead = null
     const place = await found?.catch(() => null)
-    // One found on the start screen may be in a country that a game carried on since has been to.
-    const again = wanted.region === 'world' && countriesPlayed().has(place?.country)
+    // One found before this game may be in a country that another game has been to since. One found during it can't be.
+    const again = phase.value !== 'result' && ['world', FAMOUS].includes(wanted.region) && place && (await playedSince(place))
     return place && !again ? place : search(wanted)
   }
 
@@ -301,6 +304,7 @@ export const useGameStore = defineStore('game', () => {
         pausedAfter: null, // paused on another device meanwhile
       })
     }
+    rememberCountry(round.location, settings.value.region)
     countRound(settings.value, round.score)
     if (!daily.value) countPick(settings.value, round.location) // the daily's places are saved
     recordRound(rounds.value.length, totalScore.value)

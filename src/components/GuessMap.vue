@@ -8,7 +8,12 @@ import { MOVE } from '../lib/movement'
 import { onEnter } from '../lib/keys'
 import { ui } from '../lib/ui'
 
-const props = defineProps({ region: { type: String, default: 'world' }, movement: { type: String, default: MOVE } })
+const props = defineProps({
+  region: { type: String, default: 'world' },
+  movement: { type: String, default: MOVE },
+  /** The game's places, so a country greyed out since it was made stays clear if one is there. */
+  spots: { type: Array, default: () => [] },
+})
 /** `pin` fires whenever the pin moves, so the round can still be scored if time runs out. */
 const emit = defineEmits(['guess', 'pin'])
 const el = ref(null)

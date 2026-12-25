@@ -5,11 +5,13 @@
  *
  *   node scripts/copy-live-to-test.mjs EMAIL …           says what it would change
  *   node scripts/copy-live-to-test.mjs EMAIL … --write   changes it, after backing up the test database
+ *   … --replace                                        makes the live copy win over what was played there
  *
  * EMAIL (or the part before its @) is someone whose real name to keep though they haven't signed in to the test site.
  * Whoever has signed in there gets their history under their account, matched by email: run it again for anyone who
  * signs in later. Made-up players are only records in the database, with no account, and each run makes them afresh.
- * Games played on the test site are kept.
+ * Games played on the test site are kept, and win over the live copy where both have a record. With --replace the live
+ * copy replaces them, so the two match. Only feedback, admins, and today's dailies and map counts there stay.
  *
  * Left out: today's and later dailies, so today's can still be played there and nobody sees a live one early, and
  * today's map counts and the map limit, which would close the test site's maps. Also other players' photos, feedback
@@ -44,17 +46,18 @@ function merge(first, second, depth) {
 
 /** Days since 2026 in a daily's code, or -1 for any other code (see src/lib/daily.js). */
 const dayNumber = (code) => (code[0] === '9' ? [...code.slice(2)].reduce((n, c) => n * CODE_CHARS.length + CODE_CHARS.indexOf(c), 0) : -1)
+const dayOf = (today) => Math.round((Date.parse(today) - Date.UTC(2026, 0, 1)) / 86_400_000)
 const without = (tree, drop) => Object.fromEntries(Object.entries(tree ?? {}).filter(([key]) => !drop(key)))
 const each = (tree, fn) => Object.fromEntries(Object.entries(tree ?? {}).map(([key, v]) => [key, fn(v)]))
 
 /** The live data that's to be copied: everything but the day's own dailies and map counts. */
 function toCopy(live, today) {
-  const n = Math.round((Date.parse(today) - Date.UTC(2026, 0, 1)) / 86_400_000)
+  const n = dayOf(today)
   const tooNew = (code) => dayNumber(code) >= n
   const { limit: _, daily, ...stats } = live.stats ?? {}
   const copy = { ...live, stats: { ...stats, daily: without(daily, (day) => day >= today) } }
   for (const list of ['challenges', 'soloDaily', 'dailyAhead', 'checks']) copy[list] = without(live[list], tooNew)
-  for (const list of ['soloResults', 'myChallenges']) copy[list] = each(live[list], (mine) => without(mine, tooNew))
+  for (const list of ['soloResults', 'myChallenges']) copy[list] = without(each(live[list], (mine) => without(mine, tooNew)), (id) => !Object.keys(live[list][id]).some((code) => !tooNew(code)))
   return copy
 }
 
@@ -99,6 +102,16 @@ function disguise(copy, real) {
   }
 }
 
+/** What stays of the test site's own data when the live copy replaces it: only what that copy never brings. */
+function toKeep(own, today) {
+  const n = dayOf(today)
+  const old = (code) => dayNumber(code) < n
+  const kept = { admins: own.admins, feedback: own.feedback, stats: { ...own.stats && { limit: own.stats.limit }, daily: without(own.stats?.daily, (day) => day < today) } }
+  for (const list of ['challenges', 'soloDaily', 'dailyAhead', 'checks']) kept[list] = without(own[list], old)
+  for (const list of ['soloResults', 'myChallenges']) kept[list] = each(own[list], (mine) => without(mine, old))
+  return prune(kept)
+}
+
 /** Everyone in the data by their ID, including those whose account is gone. */
 function everyone(live) {
   const ids = new Set(['admins', 'players', 'myChallenges', 'hiddenChallenges', 'singlePlayer', 'soloResults', 'feedback'].flatMap((list) => Object.keys(live[list] ?? {})))
@@ -113,8 +126,9 @@ function everyone(live) {
 /**
  * The update to make to the test database: { "players/ID": value, … }, with null to delete. `ids` maps the live player
  * IDs of whoever has signed in there to their test ones, and `keep` are the live IDs of others whose name stays.
+ * With `replace`, the live copy takes the place of what was played there.
  */
-export function plan(live, test, ids, today, keep = []) {
+export function plan(live, test, ids, today, keep = [], { replace = false } = {}) {
   const real = new Set([...Object.keys(ids), ...keep])
   const newId = new Map(everyone(live).map((id) => [id, ids[id] ?? madeUpId(id)]))
   // An ID is always a whole key or value, wherever it's saved.
@@ -125,7 +139,7 @@ export function plan(live, test, ids, today, keep = []) {
   }
   const copy = renamed(disguise(toCopy(live, today), real))
   copy.admins = without(copy.admins, (id) => id.startsWith(MADE_UP))
-  const own = prune(test ?? {})
+  const own = replace ? toKeep(prune(test ?? {}), today) : prune(test ?? {})
   const update = {}
   for (const [list, depth] of Object.entries(LISTS)) {
     const made = merge(own[list], copy[list], depth) ?? {}
@@ -168,7 +182,7 @@ function main() {
     const [live, test] = [read(LIVE), read(TEST)]
     const now = new Date()
     const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10)
-    const update = plan(live, test, ids, today, keep)
+    const update = plan(live, test, ids, today, keep, { replace: process.argv.includes('--replace') })
     const counts = {}
     for (const path of Object.keys(update)) counts[path.split('/')[0]] = (counts[path.split('/')[0]] ?? 0) + 1
     const other = Object.keys(live).filter((list) => !(list in LISTS))

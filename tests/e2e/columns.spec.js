@@ -144,6 +144,7 @@ test('many players show beside the Start button on a laptop, and above it on a p
 test('the scoring guide of a challenge shows in two columns on a laptop', async ({ page }) => {
   await page.setViewportSize(LAPTOP)
   await page.goto('/c/JYN22')
+  await expect(page.getByRole('heading', { name: 'Join in' })).toBeVisible() // Home shows first, with a guide of its own
   await page.getByRole('button', { name: 'How scoring works' }).click()
   const guide = page.getByRole('dialog', { name: 'How scoring works' })
   const [left, right] = [await guide.getByRole('heading', { name: /Distance/ }).boundingBox(), await guide.getByRole('heading', { name: /The formula/ }).boundingBox()]

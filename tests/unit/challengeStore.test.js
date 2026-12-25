@@ -6,6 +6,8 @@ import { watchAway } from '../../src/lib/away'
 import { currentUser } from '../../src/lib/firebase'
 import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { replace, route } from '../../src/lib/route'
+import { dailyCode, dayIn, previousDay } from '../../src/lib/daily'
+import { recentCountries, rememberCountry } from '../../src/lib/recentCountries'
 import { serveOutlines } from '../support/outlines'
 
 vi.mock('firebase/database', () => import('../support/database.js'))
@@ -65,12 +67,20 @@ describe('finding places ahead for a new challenge', () => {
     expect(saved()).toEqual(['P1', 'P2', 'P3'])
     expect(findRandomPanorama).toHaveBeenCalledTimes(3)
   })
-  test('more rounds only look for the ones missing, and fewer use only as many', async () => {
+  test('more rounds only look for the ones missing, and fewer start again, as those found could all be small countries', async () => {
     ch.prepare(wanted)
     ch.prepare({ ...wanted, rounds: 5 })
     expect(findRandomPanorama).toHaveBeenCalledTimes(5)
     await ch.create(wanted)
-    expect(saved()).toHaveLength(3)
+    expect(saved()).toEqual(['P6', 'P7', 'P8'])
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('world', 'move', expect.objectContaining({ rounds: 3 }))
+  })
+  test("your last rounds' countries are left out, and places found before the latest round aren't used", async () => {
+    ch.prepare(wanted)
+    await rememberCountry({ country: 'Peru' }, 'world')
+    await ch.create(wanted)
+    expect(saved()).toEqual(['P4', 'P5', 'P6'])
+    expect(findRandomPanorama).toHaveBeenLastCalledWith('world', 'move', expect.objectContaining({ recent: ['Peru'] }))
   })
   test('places for another region or movement are never used', async () => {
     ch.prepare(wanted)
@@ -360,4 +370,38 @@ describe('creating', () => {
     await ch.create(options)
     expect(ch).toMatchObject({ error: 'No luck', active: false, busy: '' })
   })
+})
+
+describe("the daily leaves out the countries of the days before", () => {
+  const today = dayIn()
+  const KENYA = { panoId: 'K', lat: 0, lng: 37.5 }
+  const BRAZIL = { panoId: 'B', lat: -10, lng: -52 }
+  const asked = () => findRandomPanorama.mock.calls.map(([, , options]) => options)
+  beforeEach(() => serveOutlines())
+
+  test("today's goes by yesterday's places and tomorrow's by today's, on the same track, and never by what you played", async () => {
+    await rememberCountry({ country: 'Peru' }, 'world')
+    sessionStorage.setItem('test:database', JSON.stringify({
+      data: { challenges: { [dailyCode(previousDay(today))]: { locations: Array(5).fill(KENYA) }, [dailyCode(previousDay(today), 'hare')]: { locations: Array(5).fill(PLACE) } } }, log: [],
+    }))
+    findRandomPanorama.mockImplementation(async () => ({ ...BRAZIL }))
+    await ch.openDaily()
+    expect(ch.error).toBe('')
+    expect(asked().slice(0, 5).map((o) => [new Set(o.recent), o.rounds])).toEqual(Array(5).fill([new Set(['Kenya']), 5]))
+    await vi.waitFor(() => expect(asked()).toHaveLength(18)) // today's, then tomorrow's on every track
+    const [daily, hare, tortoise] = [asked().slice(5, 10), asked().slice(10, 15), asked().slice(15)]
+    for (const o of daily) expect(new Set(o.recent)).toEqual(new Set(['Brazil']))
+    for (const o of hare) expect(o.recent).toEqual([]) // it had none today
+    for (const o of tortoise) expect(o).toMatchObject({ recent: [], rounds: 3 })
+  })
+})
+
+test("a round's country is remembered once it's guessed, not before", async () => {
+  serveOutlines()
+  await ch.open('GAME2')
+  await ch.start()
+  await vi.waitFor(() => expect(ch.view).toBe('playing'))
+  expect(recentCountries()).toEqual([])
+  await ch.submitGuess(PLACE)
+  await vi.waitFor(() => expect(recentCountries()).toEqual(['United States of America']))
 })

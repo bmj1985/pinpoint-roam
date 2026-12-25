@@ -5,11 +5,12 @@ import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 import { FAMOUS, loadFamousPlaces } from './famous'
 
-const MAX_ATTEMPTS = 48
+export const MAX_ATTEMPTS = 128
 // Points tried in one country (or US state) before picking another. Many, so
 // a country with patchy coverage still comes up as often as the rest: switching
-// after a few misses would quietly skip it.
-const TRIES_PER_PLACE = 16
+// after a few misses would quietly skip it. At 16, Laos lost a quarter of its
+// turns in a 25,000-round test; at 64 it should lose fewer than 1 in 200.
+export const TRIES_PER_PLACE = 64
 // Random points drawn in a place, looking for one inside its exact borders:
 // only 3% of points in Monaco's rough outline are in Monaco.
 const POINT_TRIES = 200
@@ -146,8 +147,8 @@ export async function createSearch(regionKey, movement) {
 
 /**
  * Finds a random outdoor panorama in the chosen region. Picks a country (a
- * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT (in
- * the World every country has the same odds), then
+ * state, for the USA) with odds by its size, softened by WEIGHT_EXPONENT (the
+ * World has its own odds, see worldWeight), then
  * a random point inside it (for Move around, only in squares the coverage
  * map knows have photos), and asks StreetViewService for the nearest pano
  * within a radius that grows with the country's size. The pano has to be
@@ -160,17 +161,20 @@ export async function createSearch(regionKey, movement) {
  * `taken` is a Set of the countries a game already has. In the World, one in
  * it is never picked, and the one found is added. Searches that run at the
  * same time can share it: each holds its country while it looks there.
+ * `recent` lists the countries of the rounds before this game, which the World
+ * leaves out too, and `rounds` is the game's length, which limits its small
+ * countries (see pickPlace).
  *
- * Famous places come from a list instead, with no search: never one in
- * `avoid` (ids of places this game has been to). Those resolve with
+ * Famous places come from a list instead, with no search but the same rules:
+ * never one in `avoid` (ids of places this game has been to). Those resolve with
  * { panoId, lat, lng, heading, pitch, place }, facing the landmark.
  */
-export async function findRandomPanorama(regionKey = 'world', movement, { avoid, taken = new Set() } = {}) {
-  if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid })
+export async function findRandomPanorama(regionKey = 'world', movement, { avoid, taken = new Set(), recent, rounds } = {}) {
+  if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid, recent, rounds })
   const { area, tryIn } = await createSearch(regionKey, movement)
   const distinct = area?.config.distinct
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += TRIES_PER_PLACE) {
-    const place = area ? pickPlace(area, distinct && taken) : null
+    const place = area ? pickPlace(area, distinct ? { taken, recent, rounds } : {}) : null
     // Only a country this search added is given back if nothing turns up there.
     const held = distinct && !taken.has(place.name)
     if (held) taken.add(place.name)

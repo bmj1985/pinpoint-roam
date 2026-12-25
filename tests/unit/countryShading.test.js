@@ -7,6 +7,7 @@ beforeEach(serveOutlines)
 
 const CHAD = { lat: 15, lng: 19 }
 const KENYA = { lat: 0, lng: 37.5 }
+const TANZANIA = { lat: -6, lng: 35 }
 const CHINA = { lat: 35, lng: 105 }
 const MID_ATLANTIC = { lat: 30, lng: -40 }
 
@@ -24,6 +25,13 @@ describe('a click on the guess map', () => {
   test('follows the mode: No move opens up more countries', async () => {
     expect(await greyCountryAt(CHINA, { region: 'world', movement: 'move' })).toBe('China')
     expect(await greyCountryAt(CHINA, { region: 'world', movement: 'none' })).toBeNull()
+  })
+  test('in a country dropped from Move around is only allowed in a game that already has a place there', async () => {
+    const [world, spots] = [{ region: 'world', movement: 'move' }, [KENYA, { panoId: 'P', lat: -3.4, lng: 36.7 }]] // Arusha
+    expect(await greyCountryAt(TANZANIA, { ...world, spots: [KENYA] })).toBe('Tanzania')
+    expect(await greyCountryAt(TANZANIA, { ...world, spots })).toBeNull()
+    expect(await greyCountryAt(CHAD, { ...world, spots })).toBe('Chad')
+    expect(await greyCountryAt(TANZANIA, world)).toBe('Tanzania') // the next game is unaffected
   })
   test('follows the region', async () => {
     expect(await greyCountryAt({ lat: 39.5, lng: -105 }, { region: 'usa', movement: 'move' })).toBeNull() // Colorado

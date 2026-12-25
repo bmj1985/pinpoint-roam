@@ -55,8 +55,8 @@ const tiles = computed(() => [['Places', stats.value.places], ['Rounds played', 
     <div v-if="stats.world.length">
       <h3 class="font-semibold">World, compared with even odds</h3>
       <p :class="[ui.muted, ui.small]">
-        Every country in play should come up equally often, and some repeats are normal. Far fewer different countries
-        than expected would mean the picking favors some. Places from before December 19, 2026 had other odds and are left out.
+        Larger countries are more likely than small ones, and recent ones sit out, which roughly cancel out in this count. Far fewer different countries
+        than expected would mean the picking favors some too much. Places from before December 19, 2026 had other odds and are left out.
       </p>
       <table aria-label="World, compared with even odds" class="mt-1 w-full max-w-lg text-[0.85rem]">
         <thead>

@@ -123,24 +123,24 @@ test('a photo in another country, or far from the point asked for, is skipped', 
 })
 
 describe('finding a place for a round', () => {
-  test('stays with the country picked for 16 misses, so sparse countries come up as often as the rest', async () => {
+  test('stays with the country picked for 64 misses, so sparse countries come up as often as the rest', async () => {
     let tries = 0
     const asked = []
     google.getPanorama = answering(({ location }) => {
       asked.push(location)
-      if (++tries <= 16) throw new Error('ZERO_RESULTS')
+      if (++tries <= 64) throw new Error('ZERO_RESULTS')
       return photo(location)
     })
     expect(await findRandomPanorama('usa', 'move')).toMatchObject({ panoId: 'PANO' })
-    expect(tries).toBe(17)
+    expect(tries).toBe(65)
     const { places } = await loadPickArea('usa', 'move')
     const stateOf = (point) => places.find((p) => contains(p, point))?.name
-    expect(new Set(asked.slice(0, 16).map(stateOf)).size).toBe(1)
+    expect(new Set(asked.slice(0, 64).map(stateOf)).size).toBe(1)
   })
-  test('gives up after 48 tries, three countries', async () => {
+  test('gives up after 128 tries, two countries', async () => {
     google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })
     await expect(findRandomPanorama('usa', 'move')).rejects.toThrow('Could not find a Street View location.')
-    expect(google.getPanorama).toHaveBeenCalledTimes(48)
+    expect(google.getPanorama).toHaveBeenCalledTimes(128)
   })
   test("still works if the outlines can't be loaded", async () => {
     vi.resetModules() // forget the outlines already loaded
@@ -191,6 +191,18 @@ describe('no country twice in one World game', () => {
     const found = await Promise.all(Array.from({ length: 10 }, () => findRandomPanorama('world', 'move', { taken })))
     expect(found.map((f) => f.country).sort()).toEqual(all.slice(0, 10).sort())
     expect(taken.size).toBe(all.length)
+  })
+  test('games keep to their share of small countries, even with every search at once, and leave out recent ones', async () => {
+    const { places: all } = await loadPickArea('world', 'move')
+    const recent = ['Russia', 'Canada', 'Malta']
+    for (let game = 0; game < 40; game++) {
+      const taken = new Set()
+      const found = await Promise.all(Array.from({ length: 5 }, () => findRandomPanorama('world', 'move', { taken, recent, rounds: 5 })))
+      const names = found.map((f) => f.country)
+      expect(new Set(names).size).toBe(5)
+      expect(names.filter((name) => recent.includes(name))).toEqual([])
+      expect(all.filter((p) => names.includes(p.name) && p.area < 50_000).length).toBeLessThanOrEqual(2)
+    }
   })
   test('a country with nothing to show is given back', async () => {
     google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })

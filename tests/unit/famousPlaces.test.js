@@ -2,8 +2,10 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { chooseView, headingTo, toPlace, viewPoints } from '../../src/lib/famousViews'
 import {
-  FAMOUS, famousPlace, SEEN_LIMIT, pickFamous, pickFamousSet, placeLabel, rememberSeen, seenFamous,
+  FAMOUS, FAMOUS_PLACES, famousPlace, SEEN_LIMIT, pickFamous, pickFamousSet, placeLabel, rememberSeen, seenFamous,
 } from '../../src/lib/famousPlaces'
+import { mostSmall } from '../../src/lib/pickAreas'
+import { recentCountries, rememberCountry } from '../../src/lib/recentCountries'
 import LANDMARKS from '../../src/lib/famousLandmarks.json'
 import { haversineKm } from '../../src/lib/geo'
 
@@ -97,9 +99,58 @@ describe('finding a view of a landmark', () => {
 })
 
 describe('playing famous places', () => {
-  const places = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `Place ${n}`, city: 'Town', country: 'Land', panoId: `P${n}`, lat: n, lng: n, heading: 10 * n, pitch: 0 }))
+  const places = [1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `Place ${n}`, city: 'Town', country: 'Land', in: `Land ${n}`, km2: 300_000, panoId: `P${n}`, lat: n, lng: n, heading: 10 * n, pitch: 0 }))
 
   beforeEach(() => localStorage.clear())
+
+  describe('follows the World rules for countries', () => {
+    const at = (id, country, km2) => ({ id, name: id, in: country, km2, panoId: id, lat: 0, lng: 0, heading: 0, pitch: 0 })
+    const list = [at('us1', 'USA', 9e6), at('us2', 'USA', 9e6), at('us3', 'USA', 9e6), at('peru', 'Peru', 1.3e6), at('be', 'Belgium', 30_000), at('sg', 'Singapore', 500), at('hk', 'Hong Kong', 1000)]
+    /** Every place that can come up. */
+    const possible = (options) => [...new Set(Array.from({ length: 300 }, () => pickFamous({ places: list, ...options }).place))].sort()
+
+    test('a country is picked first, by its size, so one with many landmarks comes up no more often', () => {
+      const picks = Array.from({ length: 6000 }, () => pickFamous({ places: [list[0], list[1], list[2], list[3]] }).place)
+      expect(picks.filter((id) => id === 'peru').length / 6000).toBeCloseTo(0.49, 1)
+    })
+    test('no country twice in a game, though it has more landmarks', () => {
+      expect(possible({ avoid: ['us1'] })).toEqual(['be', 'hk', 'peru', 'sg'])
+    })
+    test('no more small countries once a game has its share', () => {
+      expect(possible({ avoid: ['be'], rounds: 5 })).toEqual(['hk', 'peru', 'sg', 'us1', 'us2', 'us3'])
+      expect(possible({ avoid: ['be', 'sg'], rounds: 5 })).toEqual(['peru', 'us1', 'us2', 'us3'])
+      expect(possible({ avoid: ['be'], rounds: 3 })).toEqual(['peru', 'us1', 'us2', 'us3'])
+    })
+    test("the last rounds' countries sit out, World rounds' too", async () => {
+      await rememberCountry({ country: 'Peru' }, 'world')
+      expect(possible()).not.toContain('peru')
+      expect(possible({ recent: ['USA'] })).toEqual(['be', 'hk', 'peru', 'sg'])
+    })
+    test('a landmark shown lately comes back before a rule is broken', () => {
+      rememberSeen(['peru'])
+      expect(possible({ avoid: ['us1', 'be'], rounds: 3 })).toEqual(['peru'])
+    })
+    test('and when the rules leave nothing, no landmark of this game is shown again', () => {
+      expect(possible({ avoid: ['us1', 'peru', 'be', 'sg', 'hk'] })).toEqual(['us2', 'us3'])
+    })
+    test('a challenge keeps to them with the real landmarks', () => {
+      for (const rounds of [3, 5, 10]) for (let i = 0; i < 100; i++) {
+        const picked = pickFamousSet(rounds, { recent: ['France', 'Japan'] }).map((p) => famousPlace(p.place))
+        expect(new Set(picked.map((p) => p.in)).size).toBe(rounds)
+        expect(picked.filter((p) => ['France', 'Japan'].includes(p.in))).toEqual([])
+        expect(picked.filter((p) => p.km2 < 50_000).length).toBeLessThanOrEqual(mostSmall(rounds))
+      }
+    })
+    test('every landmark knows its country, by its name in the outlines, and its size', () => {
+      for (const p of FAMOUS_PLACES) expect([p.id, typeof p.in, p.km2 > 0]).toEqual([p.id, 'string', true])
+      expect(famousPlace('eiffel-tower')).toMatchObject({ in: 'France' })
+      expect(FAMOUS_PLACES.find((p) => p.country === 'Macao')).toMatchObject({ in: 'Macao' })
+    })
+    test('a round played there is remembered by that name', async () => {
+      await rememberCountry({ place: 'eiffel-tower', lat: 0, lng: 0 }, 'famous')
+      expect(recentCountries()).toEqual(['France'])
+    })
+  })
 
   test('is a region of its own', () => expect(FAMOUS).toBe('famous'))
 

@@ -8,7 +8,7 @@ const live = {
   admins: { ann: true },
   players: { ann: { streak: { count: 4, best: 6 }, badges: { x: 1, y: 2 } }, zed: { streak: { count: 2 } } },
   myChallenges: { ann: { AAA22: 5, [NOW]: 6 } },
-  soloResults: { ann: { [OLD]: { total: 3, rounds: [1, 2] }, [NOW]: { total: 1 } } },
+  soloResults: { ann: { [OLD]: { total: 3, rounds: [1, 2] }, [NOW]: { total: 1 } }, zed: { [NOW]: { total: 4 } } }, // zed's list ends up empty, which the database wouldn't store
   soloDaily: { [OLD]: { ready: true }, [NOW]: { ready: true }, [NEXT]: { ready: true } },
   challenges: { AAA22: { createdBy: 'zed', creatorName: 'Zed', name: "Zed's quiz", results: { ann: { name: 'Ann', total: 1 }, zed: { name: 'Zed', photoURL: 'zedface', total: 2 }, gone: { name: 'Zeddy', total: 3 } } }, [NOW]: { results: {} }, [OLD]: { daily: 'x' } },
   singlePlayer: { zed: { g1: { name: 'Zed', points: 9 } } }, feedback: { zed: { r1: { text: 'from zed' } } }, pageViews: { '2026-12-22': { zed: { p: { path: '/' } } } },
@@ -62,6 +62,21 @@ describe('copying the live game to the test site', () => {
     expect(made.soloResults.ANN).toEqual({ [OLD]: { total: 7 }, [NOW]: { total: 8 } })
     expect(made.challenges[NOW]).toEqual(mine.challenges[NOW])
     expect(made.feedback).toEqual(mine.feedback)
+  })
+  test('or the live copy replaces it, all but feedback, admins and what the copy never brings', () => {
+    const mine = {
+      admins: { ANN: true, NEW: true }, players: { ANN: { streak: { count: 9, best: 9 }, badges: { x: 9, z: 9 } }, NEW: { streak: { count: 1 } } },
+      soloResults: { ANN: { [OLD]: { total: 7 }, [NOW]: { total: 8 } } }, feedback: { ANN: { r1: { text: 'hi' } } },
+      challenges: { [NOW]: { results: { ANN: { total: 8 } } }, BBB22: { createdBy: 'ANN' }, AAA22: { results: { ANN: { total: 50 } } } },
+      stats: { limit: { loads: 300 }, daily: { [TODAY]: { maps: 2 }, [previousDay(TODAY)]: { maps: 90 } } },
+    }
+    const made = after(mine, plan(live, mine, { ann: 'ANN' }, TODAY, [], { replace: true }))
+    expect(made.players).toEqual(first.players)
+    expect(made.challenges).toEqual({ ...first.challenges, [NOW]: mine.challenges[NOW] })
+    expect(made.soloResults.ANN).toEqual({ [OLD]: { total: 3, rounds: [1, 2] }, [NOW]: { total: 8 } })
+    expect([made.admins, made.feedback]).toEqual([mine.admins, mine.feedback])
+    expect(made.stats).toEqual({ limit: { loads: 300 }, daily: { [TODAY]: { maps: 2 }, [previousDay(TODAY)]: { maps: 5 } } })
+    expect(plan(live, made, { ann: 'ANN' }, TODAY, [], { replace: true })).toEqual({})
   })
   test('someone who signs in later gets their history when it runs again, and nothing else changes', () => {
     expect(plan(live, first, { ann: 'ANN' }, TODAY)).toEqual({})

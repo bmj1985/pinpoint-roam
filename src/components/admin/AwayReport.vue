@@ -11,7 +11,7 @@ const props = defineProps({
 })
 const report = computed(() => awayReport(props.data.challenges, props.data.checks, props.since))
 const tiles = computed(() => [
-  ['Rounds recorded', report.value.rounds.toLocaleString()],
+  ['Rounds with a clock', report.value.rounds.toLocaleString()],
   ['With time away', report.value.awayRounds.toLocaleString()],
   ['Total time away', report.value.seconds ? awayTime(report.value.seconds) : '–'],
 ])
@@ -25,6 +25,7 @@ const guess = (r) => (r.km == null ? 'No guess' : `${formatDistance(r.km)} off`)
     <h2 class="text-[1.2rem] font-bold">Time away from the game</h2>
     <p :class="[ui.muted, ui.small]">
       Every challenge and daily round in which a player left the game, however short the time and however close the guess.
+      Only time away while the round's clock was running counts, so rounds without a time limit are left out.
       Leaving means another tab or app, a locked screen, a closed page or Exit. A second device, or another window beside
       the game, can't be seen. Single player games and Your daily aren't recorded. Players don't see this.
     </p>
@@ -40,6 +41,7 @@ const guess = (r) => (r.km == null ? 'No guess' : `${formatDistance(r.km)} off`)
     <p v-if="report.unfinished" :class="[ui.muted, ui.small]">
       {{ count(report.unfinished, 'more round') }} started without a guess yet. Time away is saved with the guess, so it isn't known for {{ report.unfinished === 1 ? 'that one' : 'those' }}.
     </p>
+    <p v-if="report.noClock" :class="[ui.muted, ui.small]">{{ count(report.noClock, 'round') }} without a time limit left out.</p>
     <div v-if="report.players.length" class="max-h-[32rem] overflow-y-auto">
       <details v-for="p in report.players" :key="p.id" class="border-t border-[#e5e0cf] py-2 text-[0.85rem]">
         <summary class="cursor-pointer">

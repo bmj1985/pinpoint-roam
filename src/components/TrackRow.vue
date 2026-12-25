@@ -20,7 +20,7 @@ const { icon, name } = TRACKS[props.track]
 </script>
 
 <template>
-  <li role="group" :aria-label="name" class="flex items-center gap-3 border-t border-[#e5e0cf] py-2 text-left low:py-1 first:border-t-0">
+  <li role="group" :aria-label="name" class="flex items-center gap-3 border-t border-[#e5e0cf] py-2 text-left low:py-0.5 first:border-t-0">
     <span class="w-9 flex-none text-center text-[1.7rem] leading-none" aria-hidden="true">{{ icon }}</span>
     <div :class="['min-w-0 grow', ui.small]">
       <p class="text-[1.05rem] font-bold">{{ name }}<span v-if="streak" class="ml-2 text-[0.9rem] font-semibold whitespace-nowrap">🔥 {{ streak }} {{ streak === 1 ? 'day' : 'days' }}</span></p>

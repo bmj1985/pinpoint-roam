@@ -130,7 +130,7 @@ test('many players show beside the Start button on a laptop, and above it on a p
   await page.setViewportSize(LAPTOP)
   await page.goto('/c/JYN22')
   const start = page.getByRole('button', { name: 'Start', exact: true })
-  const last = page.getByRole('listitem').last()
+  const last = page.getByText("Who's playing").locator('..').getByRole('listitem').last()
   await expect(last).toBeVisible()
   await page.getByText('Share this challenge').click()
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)

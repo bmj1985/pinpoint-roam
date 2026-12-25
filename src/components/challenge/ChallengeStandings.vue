@@ -24,8 +24,22 @@ import NextDailyCard from './NextDailyCard.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
 import { finalMapPins, finalRanking, inColumns, mapPadding, ordinal, roundRanking } from '../../lib/roundRankings'
+import { tookTopScore } from '../../lib/topScore'
+import Confetti from '../Confetti.vue'
 
 const ch = useChallengeStore()
+/**
+ * Whether you've just finished and taken the top score: said in words until you leave, and with confetti once,
+ * unless the device asks for less motion. Decided once your own result is on the board.
+ */
+const topScore = ref(false)
+const confetti = ref(false)
+watch(() => ch.justFinished && ch.standings.some((p) => p.id === ch.uid), (ready) => {
+  if (!ready) return
+  ch.justFinished = false
+  topScore.value = tookTopScore(ch.standings, ch.uid)
+  confetti.value = topScore.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}, { immediate: true })
 const el = ref(null)
 const card = ref(null)
 /** Whether Street View is open over the map: the card and buttons step aside. */
@@ -207,7 +221,8 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
       </span>
     </div>
   </div>
-  <div v-else :class="withMap ? ui.result : 'h-full bg-paper'">
+  <Confetti v-if="confetti" @done="confetti = false" />
+  <div v-if="!phoneMap" :class="withMap ? ui.result : 'h-full bg-paper'">
     <div v-if="withMap" ref="el" :class="ui.resultMap"></div>
     <MapTypeSwitch v-if="withMap" v-show="!exploring" ref="mapType" initial="hybrid" :get-map="getMap" :get-card="() => card" />
     <section
@@ -233,6 +248,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
       <p v-if="ch.name" class="px-6 text-[1.1rem] font-bold wrap-anywhere">{{ ch.name }}<span v-if="ch.creator" class="text-[0.85rem] font-normal text-[#6b7280]"> · {{ ch.creator }}</span></p>
       <p v-else-if="ch.creator" :class="[ui.muted, ui.small, 'px-6']">{{ ch.creator }}</p>
       <p :class="ui.big">{{ ch.closed ? 'Final standings' : 'Leaderboard' }}</p>
+      <p v-if="topScore" role="status" class="-mt-1 mb-1 font-bold text-brand">🎉 You took the top score!</p>
       <p :class="[ui.muted, ui.small, ui.para]">
         {{ MOVEMENTS[ch.settings.movement] }} ·
         <template v-if="ch.closed">This challenge has closed.</template>

@@ -121,7 +121,8 @@ function create() {
     dev server. Single player still works.
   </p>
   <template v-else>
-    <p :class="[ui.muted, ui.small, 'text-center']">
+    <!-- Left out on computers, where the start screen needs the room for yesterday's winners to fit a laptop's window. "How to play" says it too. -->
+    <p :class="[ui.muted, ui.small, 'text-center lg:hidden']">
       Everyone plays the same places on their own time. Scores stay hidden until
       you finish.
     </p>

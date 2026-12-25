@@ -3,6 +3,7 @@ import { computed, onUnmounted, reactive, ref, watch } from "vue";
 import { useGameStore } from "../stores/game";
 import { REGIONS } from "../lib/regions";
 import ScoringInfo from "./ScoringInfo.vue";
+import HowToPlay from "./HowToPlay.vue";
 import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, newScoring } from "../lib/geo";
@@ -70,7 +71,7 @@ function play() {
       </h2>
       <p :class="[ui.muted, 'text-center text-balance compact:text-[0.9rem]']">
         You'll be dropped somewhere on Earth. Look around, then pin where you
-        think you are.
+        think you are. <HowToPlay />
       </p>
       <TestSiteNote v-if="testSite" />
 

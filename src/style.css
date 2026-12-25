@@ -13,11 +13,6 @@
 /* Computer windows too low for the start card's usual spacing, as on a 720px high laptop. */
 @custom-variant low (@media (min-width: 1024px) and (max-height: 760px));
 
-/* Yesterday's top 3 (YesterdayTop.vue): two copies side by side move left by one copy's width, at an even pace. */
-@keyframes ticker {
-  to { transform: translateX(-100%); }
-}
-
 /* The game's colours and font as Tailwind tokens: bg-paper, text-ink, bg-brand, text-urgent, ... */
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;

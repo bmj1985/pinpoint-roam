@@ -1,7 +1,7 @@
 import { expect, expectFits, test, useTallFont } from '../support/game.js'
 import { boardCloses, dailyCode, dayIn, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily.js'
 
-// "Yesterday's top 3": a ticker tape across the top of the start screen, with the three best of The Daily, Hare and Tortoise.
+// "Yesterday's winners": a still bar across the top of the start screen, with the winner of The Daily, Hare and Tortoise.
 const PLACE = { panoId: 'luke,1', lat: 10, lng: 20 }
 const today = dayIn()
 const yesterday = previousDay(today)
@@ -20,28 +20,40 @@ const played = Object.assign({}, ...TRACK_IDS.map((track, k) => board(yesterday,
   ...Object.fromEntries(NAMES.slice(0, 4 - k).map((name, i) => [`u${i}`, result(name, 21345 - i * 2111 - k * 500, TRACKS[track].settings.rounds)])),
   ...(k === 0 && { late: { name: 'Zed Late', startedAt: 1, total: 4999, rounds: [{ lat: 1, lng: 2, distanceKm: 1, score: 4999 }] } }),
 })))
-const section = (page) => page.getByRole('complementary', { name: "Yesterday's top 3", exact: true })
-/** The part that moves: both copies of the tape. */
-const tape = (page) => section(page).locator('[data-tape] > div')
-const moving = (page) => tape(page).first().evaluate((el) => { const s = getComputedStyle(el); return s.animationName !== 'none' && s.animationPlayState === 'running' })
-const game = (page, name) => page.getByRole('list', { name: `Yesterday's top 3: ${name}` })
+const section = (page) => page.getByRole('complementary', { name: "Yesterday's winners", exact: true })
+const game = (page, name, title = "Yesterday's winners") => page.getByRole('list', { name: `${title}: ${name}` })
 
 test.describe('after a day with players', () => {
   test.use({ data: { challenges: played } })
 
-  test('each game lists its three best with their scores, best first, and nobody who did not finish', async ({ page }) => {
+  test('each game names its winner and their score, and nobody else', async ({ page }) => {
     await page.goto('/')
     await expect(section(page)).toBeVisible()
-    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Brandon J\..*21,345/, /Luke J\..*19,234/, /Maria G\..*17,123/])
-    await expect(game(page, 'Hare').getByRole('listitem')).toHaveText([/Brandon J\./, /Luke J\./, /Maria G\./])
-    await expect(game(page, 'Tortoise').getByRole('listitem')).toHaveText([/Brandon J\./, /Luke J\./])
-    await expect(tape(page).first()).not.toContainText('Ann')
-    await expect(tape(page).first()).not.toContainText('Zed')
+    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Brandon J\..*21,345/])
+    await expect(game(page, 'Hare').getByRole('listitem')).toHaveText([/Brandon J\..*20,845/])
+    await expect(game(page, 'Tortoise').getByRole('listitem')).toHaveText([/Brandon J\..*20,345/])
+    for (const name of ['Luke', 'Maria', 'Ann', 'Zed']) await expect(section(page)).not.toContainText(name)
+  })
+
+  test('the arrow goes on to second place, then third, then back to the winners, with nothing sliding', async ({ page }) => {
+    await page.goto('/')
+    await expect(section(page)).toContainText("Yesterday's winners")
+    await section(page).getByRole('button', { name: 'Show 2nd place' }).click()
+    await expect(section(page)).toContainText("Yesterday's 2nd place")
+    await expect(game(page, 'The Daily', "Yesterday's 2nd place").getByRole('listitem')).toHaveText([/Luke J\..*19,234/])
+    await expect(game(page, 'Tortoise', "Yesterday's 2nd place").getByRole('listitem')).toHaveText([/Luke J\./])
+    await expect(section(page)).not.toContainText('Brandon')
+    await section(page).getByRole('button', { name: 'Show 3rd place' }).click()
+    await expect(game(page, 'The Daily', "Yesterday's 3rd place").getByRole('listitem')).toHaveText([/Maria G\..*17,123/])
+    await expect(game(page, 'Hare', "Yesterday's 3rd place").getByRole('listitem')).toHaveText([/Maria G\./])
+    await expect(section(page).getByRole('button', { name: "Yesterday's results: Tortoise" })).toHaveCount(0) // only two finished it
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+    await section(page).getByRole('button', { name: 'Show the winners' }).click()
+    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Brandon J\./])
   })
 
   test("a game's name opens its whole board", async ({ page }) => {
     await page.goto('/')
-    await section(page).locator('[data-tape]').hover() // which stops it, as a pointer on its way to a name does
     await page.getByRole('button', { name: "Yesterday's results: Hare" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday, 'hare')}`)
     await expect(page.getByRole('row', { name: /Brandon J/ })).toContainText('20,845')
@@ -61,56 +73,29 @@ test.describe('after a day with players', () => {
     await expect(section(page)).toHaveCount(0)
   })
 
-  test('it moves at an even pace, and the second copy is neither read out nor tabbed to', async ({ page }) => {
-    await page.goto('/')
-    await expect(tape(page)).toHaveCount(2)
-    expect(await moving(page)).toBe(true)
-    expect(await tape(page).first().evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe('linear')
-    await expect(tape(page).nth(1)).toHaveAttribute('aria-hidden', 'true')
-    await expect(tape(page).nth(1)).toHaveAttribute('inert', '')
-    await expect(page.getByRole('button', { name: "Yesterday's results: Hare" })).toHaveCount(1)
-  })
-
-  test('it stops under the pointer, and its button stops it for good', async ({ page }) => {
+  test('nothing on it moves', async ({ page }) => {
     await page.goto('/')
     await expect(section(page)).toBeVisible()
-    await section(page).locator('[data-tape]').hover()
-    expect(await moving(page)).toBe(false)
-    await page.mouse.move(600, 400)
-    expect(await moving(page)).toBe(true)
-    await page.getByRole('button', { name: 'Stop the ticker' }).click()
-    expect(await moving(page)).toBe(false)
-    await expect(tape(page).nth(1)).toBeHidden()
-    await page.reload()
-    await expect(page.getByRole('button', { name: 'Start the ticker' })).toBeVisible()
-    expect(await moving(page)).toBe(false)
-    // Stopped, it scrolls by hand.
-    expect(await section(page).locator('[data-tape]').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
-    await page.getByRole('button', { name: 'Start the ticker' }).click()
-    expect(await moving(page)).toBe(true)
-  })
-
-  test.describe('on a device that asks for less motion', () => {
-    test.use({ reducedMotion: 'reduce' })
-    test('it never moves, and scrolls by hand instead', async ({ page }) => {
-      await page.goto('/')
-      await expect(game(page, 'The Daily')).toBeVisible()
-      expect(await moving(page)).toBe(false)
-      await expect(tape(page).nth(1)).toBeHidden()
-      await expect(page.getByRole('button', { name: /the ticker/ })).toBeHidden()
-      expect(await section(page).locator('[data-tape]').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
-    })
+    expect(await section(page).evaluate((el) => [el, ...el.querySelectorAll('*')].every((e) => {
+      const s = getComputedStyle(e)
+      return s.animationName === 'none' && s.transitionDuration.split(',').every((d) => parseFloat(d) === 0)
+    }))).toBe(true)
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
   })
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    test('it stays inside the screen, above the card', async ({ page }) => {
+    test('every winner shows whole, above the card', async ({ page }) => {
       await page.goto('/')
       await expect(section(page)).toBeVisible()
       await expectFits(page)
       const [bar, title] = [await section(page).boundingBox(), await page.getByRole('heading', { name: 'luke is n00b' }).boundingBox()]
       expect(bar.y + bar.height).toBeLessThan(title.y)
       expect(bar.width).toBe(390)
+      for (const name of ['The Daily', 'Hare', 'Tortoise']) await expect(game(page, name)).toBeInViewport({ ratio: 1 })
+      await section(page).getByRole('button', { name: 'Show 2nd place' }).tap()
+      await expect(game(page, 'Hare', "Yesterday's 2nd place")).toBeInViewport({ ratio: 1 })
+      expect(await section(page).evaluate((el) => [...el.querySelectorAll('.truncate')].every((n) => n.scrollWidth <= n.clientWidth))).toBe(true)
     })
   })
 
@@ -131,6 +116,7 @@ test.describe('after a day with players', () => {
         await expect(section(page)).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('button', { name: 'Create a new challenge' })).toBeInViewport({ ratio: 1 })
         expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
+        expect(await section(page).evaluate((el) => [...el.querySelectorAll('.truncate')].every((n) => n.scrollWidth <= n.clientWidth))).toBe(true)
       })
   })
 })
@@ -142,15 +128,26 @@ test.describe('the same total', () => {
   }) } })
   test('goes to whoever was closer, as on the leaderboard', async ({ page }) => {
     await page.goto('/')
-    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Near B\./, /Far O\./])
+    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Near B\./])
     await expect(game(page, 'Hare')).toHaveCount(0) // nobody played it
+  })
+})
+
+test.describe('the same total and the same distance', () => {
+  test.use({ data: { challenges: board(yesterday, 'daily', { a: result('Ana Smith', 20000, 5), b: result('Ben Jones', 20000, 5), c: result('Cy Low', 100, 5) }) } })
+  test('share the win, and both are named', async ({ page }) => {
+    await page.goto('/')
+    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Ana S\./, /Ben J\./])
+    // After a shared first there's no second: the arrow goes straight to third.
+    await section(page).getByRole('button', { name: 'Show 3rd place' }).click()
+    await expect(game(page, 'The Daily', "Yesterday's 3rd place").getByRole('listitem')).toHaveText([/Cy L\./])
   })
 })
 
 test.describe('at midnight', () => {
   const DAY = '2027-01-12'
   test.use({ timezoneId: 'America/Denver', data: { challenges: { ...board(previousDay(DAY), 'daily', { luke: result('Luke Smith', 20000, 5) }), ...board(DAY, 'daily', {}) } } })
-  test("today's finished board becomes yesterday's top 3 by itself", async ({ page }) => {
+  test("today's finished board becomes yesterday's winner by itself", async ({ page }) => {
     await page.clock.install({ time: new Date(`${DAY}T06:59:57Z`) }) // 11:59:57 PM the evening before
     await page.clock.resume()
     await page.goto('/')

@@ -42,8 +42,8 @@ const testSite = import.meta.env.MODE === "test-site";
 const menu = ref(null); // the family tab, which has its own settings form
 // Comes with the later screens: it shows once yesterday's boards have loaded, well after the card.
 const YesterdayTop = deferred("YesterdayTop");
-/** Room above the card for the ticker, when it shows. The lists of open challenges give up as much (see OpenChallenges.vue). */
-const TICKER_ROOM = "has-[[data-ticker]]:pt-[calc(env(safe-area-inset-top)+3rem)] has-[[data-ticker]]:[--below:2rem]";
+/** With the bar of yesterday's winners above the card, the card keeps the middle of what's left, and the lists of open challenges give up the bar's height (see OpenChallenges.vue). */
+const BAR_ROOM = "has-[[data-winners]]:grid-rows-[auto_1fr] has-[[data-winners]]:[--below:2rem]";
 
 // Looks for the first place while the settings are still on screen, so Start doesn't have to wait for it.
 watch(
@@ -62,8 +62,8 @@ function play() {
 </script>
 
 <template>
-  <main :class="[ui.screen, 'relative', TICKER_ROOM]">
-    <YesterdayTop v-if="firebaseConfigured && currentUser" :key="currentUser.uid" data-ticker />
+  <main :class="[ui.screen, BAR_ROOM]">
+    <YesterdayTop v-if="firebaseConfigured && currentUser" :key="currentUser.uid" data-winners />
     <div :class="[ui.card, mode === 'family' ? ui.cardWide : ui.cardNarrow, columns && ui.cardColumns]">
       <ScoringInfo :settings="(mode === 'family' && menu?.settings) || settings" choose :wide="!!columns" :family="mode === 'family'" />
       <button type="button" :class="ui.settingsBtn" aria-label="Settings" title="Settings" @click="push(SETTINGS)">

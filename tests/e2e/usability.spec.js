@@ -147,9 +147,6 @@ for (const width of [320, 390]) {
         }, reach)
         for (const name of ['How scoring works', 'How to play', 'Sign out', 'Delete New one']) expect(await tappable(page.getByRole('button', { name, exact: true }), 17), name).toBe(true)
         expect(await tappable(button(page, '5 min'), 15)).toBe(true)
-        // The ticker, once stopped: a name on it that's moving can slide out of sight in the middle of a check.
-        expect(await tappable(button(page, 'Stop the ticker'), 17)).toBe(true)
-        await button(page, 'Stop the ticker').click()
         expect(await tappable(button(page, "Yesterday's results: The Daily"), 17)).toBe(true)
       })
     })

@@ -8,6 +8,7 @@ import { firstDay, KEEP_DAYS, removeOldViews, VIEW_SPANS, wherePlayersGo } from 
 import { ui } from '../../lib/ui'
 import { challengeLink } from '../../stores/challenge'
 import CopyLinkButton from '../CopyLinkButton.vue'
+import AwayReport from './AwayReport.vue'
 import BarList from './BarList.vue'
 import ColumnChart from './ColumnChart.vue'
 import FeedbackList from './FeedbackList.vue'
@@ -85,9 +86,10 @@ const stats = computed(() => {
 })
 const google = computed(() => stats.value && googleLoads(stats.value.google, data.value.limit, updated.value))
 const pages = computed(() => data.value && wherePlayersGo(data.value.views, viewSpan.value, updated.value))
+const since = computed(() => (span.value ? updated.value - span.value * 86_400_000 : 0))
 const suspects = computed(() => {
   const d = data.value
-  return d ? worthALook(d.challenges, d.checks, span.value ? updated.value - span.value * 86_400_000 : 0) : []
+  return d ? worthALook(d.challenges, d.checks, since.value) : []
 })
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
 const tiles = computed(() => {
@@ -279,6 +281,10 @@ const tileRow = 'grid grid-cols-2 gap-4 sm:grid-cols-4'
             </li>
           </ul>
           <p v-else :class="ui.muted">Nothing stands out in this period.</p>
+        </section>
+
+        <section :class="card">
+          <AwayReport :data="data" :since="since" />
         </section>
 
         <section :class="card">

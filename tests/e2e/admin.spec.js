@@ -50,6 +50,28 @@ test.describe('worth a look', () => {
   })
 })
 
+test.describe('time away', () => {
+  const round = (away, awaySeconds) => ({ startedAt: Date.now() - 100_000, guessedAt: Date.now() - 10_000, away, awaySeconds })
+  const [far, stayed] = [{ lat: -40, lng: 100, score: 0 }, perfect]
+  const { CHT22 } = suspects.challenges
+  test.use({ as: 'admin', data: {
+    challenges: { CHT22: { ...CHT22, results: { ...CHT22.results, bo: { ...CHT22.results.bo, total: 0, rounds: [far] }, ana: { ...CHT22.results.ana, rounds: [stayed] } } } },
+    checks: { CHT22: { ana: { 0: round(0, 0) }, bo: { 0: round(2, 7) }, cy: { 0: round(1, 185) } } },
+  } })
+  test('lists every round, a short time and a far guess too', async ({ page }) => {
+    await page.goto('/admin')
+    const away = section(page, 'Time away from the game')
+    await expect(away.locator('summary')).toHaveText([/Cy Ng · 3m 05s away.*left 1 time, in 1 of 1 round/, /Bo Kim · 7s away.*left 2 times, in 1 of 1 round/])
+    await away.getByText('Bo Kim').click()
+    await expect(away.getByRole('list', { name: "Bo Kim's time away" })).toContainText(/7s away, left 2 times · round took 1m 30s\s+· .* mi off, 0 points/)
+    await expect(away).not.toContainText('Ana Lee')
+    await expect(section(page, 'Worth a look')).not.toContainText('Bo Kim')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectFits(page)
+    if (process.env.SHOT) await away.screenshot({ path: process.env.SHOT })
+  })
+})
+
 for (const [when, words, month] of [
   ['2026-12-21T06:54:00Z', '4,347 under an even pace (5,793 by now)', 1446],
   ['2026-12-21T06:54:00Z', '207 over an even pace (5,793 by now)', 6000],

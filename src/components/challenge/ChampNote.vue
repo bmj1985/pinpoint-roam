@@ -60,7 +60,7 @@ const label = computed(() => `${title.value}: ${champs.value.map((c) => [c.name,
   <button
     v-if="champs.length"
     type="button"
-    :class="[short ? [ui.tapLink, 'text-left text-ink'] : 'min-h-10 justify-self-center rounded-lg px-2 text-[0.95rem]', 'disabled:opacity-55']"
+    :class="[short ? [ui.tapLink, 'text-left text-ink'] : 'min-h-10 justify-self-center rounded-lg px-2 text-[0.95rem] low:min-h-8', 'disabled:opacity-55']"
     :disabled="!!ch.busy"
     :aria-label="label"
     @click="ch.open(dailyCode(previousDay(today), track))"

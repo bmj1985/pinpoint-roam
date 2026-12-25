@@ -29,7 +29,7 @@ export const ui = {
   /** Challenge menu: wide enough for its form in two columns, so it fits a laptop screen. */
   cardWide: 'max-w-[600px]',
   /** Added to either on computers: room for two columns, and less space around things in a low window, so the whole start card shows without scrolling. */
-  cardColumns: 'lg:max-w-[960px] xl:max-w-[1240px] low:gap-3 low:py-5',
+  cardColumns: 'lg:max-w-[960px] xl:max-w-[1240px] low:gap-3 low:py-4',
   columns: 'grid min-w-0 gap-[0.9rem] lg:grid-cols-2 lg:gap-x-6',
   /** For small text buttons: a fingertip's height to tap, with the look and the layout unchanged. */
   tapLink: "relative after:absolute after:content-[''] after:-inset-x-1 after:inset-y-[-0.8rem]",

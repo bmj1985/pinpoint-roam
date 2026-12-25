@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 export function serveOutlines() {
   vi.stubGlobal('fetch', async (url) => {
     if (!/^\/geo\/(borders\/)?[\w-]+\.json$/.test(url)) throw new Error(`A test tried to fetch ${url}`)
-    const text = await readFile(new URL(`../../public${url}`, import.meta.url), 'utf8')
+    const text = await readFile(`${import.meta.dirname}/../../public${url}`, 'utf8')
     return { ok: true, json: async () => JSON.parse(text) }
   })
 }

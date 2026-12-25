@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { belongsTo, contains, loadPickArea, makePlace, onLandOf, pickAreaConfig, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
+import { belongsTo, contains, loadPickArea, makePlace, mostSmall, onLandOf, pickAreaConfig, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM } from '../../src/lib/pickAreas'
 import { serveOutlines } from '../support/outlines'
 import { encodeCells } from '../../src/lib/coverage'
 import { NO_MOVE_EXTRAS } from '../../src/lib/noMoveCountries'
@@ -44,11 +44,31 @@ describe('picking around the places already taken', () => {
   const area = { places: [{ name: 'a', weight: 1 }, { name: 'b', weight: 2 }, { name: 'c', weight: 1 }], totalWeight: 4 }
   test.each([[0, 'a'], [0.49, 'a'], [0.5, 'c'], [0.999, 'c']])('the rest keep their own odds: without b, %d gives %s', (roll, name) => {
     random(roll)
-    expect(pickPlace(area, new Set(['b'])).name).toBe(name)
+    expect(pickPlace(area, { taken: new Set(['b']) }).name).toBe(name)
   })
   test('with every place taken, any will do', () => {
     random(0.3)
-    expect(pickPlace(area, new Set(['a', 'b', 'c'])).name).toBe('b')
+    expect(pickPlace(area, { taken: new Set(['a', 'b', 'c']) }).name).toBe('b')
+  })
+})
+
+describe('variety in a World game', () => {
+  const place = (name, area) => ({ name, area, weight: 1 })
+  const area = { places: [place('Malta', 300), place('Belgium', 30_000), place('Israel', 22_000), place('Laos', 229_000), place('Peru', 1_280_000)] }
+  /** Every place that can come up. */
+  const possible = (options) => [...new Set(Array.from({ length: 300 }, () => pickPlace(area, options).name))].sort()
+
+  test('at most 1 small country in 3 rounds, 2 in 5 and 4 in 10', () => expect([3, 5, 10].map(mostSmall)).toEqual([1, 2, 4]))
+  test('once a game has its small countries, only larger ones come up', () => {
+    expect(possible({ taken: new Set(['Malta']), rounds: 5 })).toEqual(['Belgium', 'Israel', 'Laos', 'Peru'])
+    expect(possible({ taken: new Set(['Malta', 'Belgium']), rounds: 5 })).toEqual(['Laos', 'Peru'])
+    expect(possible({ taken: new Set(['Malta']), rounds: 3 })).toEqual(['Laos', 'Peru'])
+  })
+  test('countries of recent rounds sit out, small ones without counting towards the game', () => {
+    expect(possible({ recent: ['Malta', 'Belgium', 'Peru'], rounds: 3 })).toEqual(['Israel', 'Laos'])
+  })
+  test('when the rules leave nothing, a recent country comes back before one of this game', () => {
+    expect(possible({ taken: new Set(['Laos', 'Malta']), recent: ['Peru'], rounds: 3 })).toEqual(['Belgium', 'Israel', 'Peru'])
   })
 })
 
@@ -180,16 +200,13 @@ describe('the real regions', () => {
     expect(contains(russia, { lat: 55.7, lng: 37.6 })).toBe(true)
     expect(contains(russia, { lat: 56, lng: 93 })).toBe(false)
   })
-  test.each(['move', 'none'])('the World makes larger countries only slightly more likely (%s)', async (movement) => {
-    const { places, totalWeight } = await loadPickArea('world', movement)
+  test.each(['move', 'none'])("in the World a country's size counts, but levels off (%s)", async (movement) => {
+    const { places } = await loadPickArea('world', movement)
     expect(places.length).toBeGreaterThan(50)
-    for (const p of places) expect(p.weight).toBeCloseTo(p.area ** 0.1, 5) // a fifth of the way from even odds to the square root
-    // Against even odds: at most twice as likely for the largest, and no less than a third for the smallest.
-    const odds = (name) => (places.find((p) => p.name === name).weight / totalWeight) * places.length
-    expect(odds('Russia')).toBeGreaterThan(1.5)
-    expect(odds('Russia')).toBeLessThan(2)
-    expect(odds('Monaco')).toBeGreaterThan(1 / 3)
-    expect(odds('Monaco')).toBeLessThan(0.5)
+    const weight = (name) => places.find((p) => p.name === name).weight
+    expect(weight('Germany') / weight('Monaco')).toBeCloseTo(2.45, 1)
+    expect(weight('Russia') / weight('Monaco')).toBeCloseTo(2.85, 1)
+    expect(weight('Russia') / weight('Germany')).toBeCloseTo(1.16, 1)
   })
   test('World Move around rounds leave out Togo, Mauritania and Mozambique, No move keeps them', async () => {
     const names = (m) => pickAreaConfig('world', m).names

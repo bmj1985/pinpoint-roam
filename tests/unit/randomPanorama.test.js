@@ -192,6 +192,18 @@ describe('no country twice in one World game', () => {
     expect(found.map((f) => f.country).sort()).toEqual(all.slice(0, 10).sort())
     expect(taken.size).toBe(all.length)
   })
+  test('games keep to their share of small countries, even with every search at once, and leave out recent ones', async () => {
+    const { places: all } = await loadPickArea('world', 'move')
+    const recent = ['Russia', 'Canada', 'Malta']
+    for (let game = 0; game < 40; game++) {
+      const taken = new Set()
+      const found = await Promise.all(Array.from({ length: 5 }, () => findRandomPanorama('world', 'move', { taken, recent, rounds: 5 })))
+      const names = found.map((f) => f.country)
+      expect(new Set(names).size).toBe(5)
+      expect(names.filter((name) => recent.includes(name))).toEqual([])
+      expect(all.filter((p) => names.includes(p.name) && p.area < 50_000).length).toBeLessThanOrEqual(2)
+    }
+  })
   test('a country with nothing to show is given back', async () => {
     google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })
     const taken = new Set(['France'])

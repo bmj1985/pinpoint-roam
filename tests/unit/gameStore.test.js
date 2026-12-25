@@ -6,6 +6,7 @@ import { findRandomPanorama } from '../../src/lib/randomPanorama'
 import { recordFinish, recordGame, recordRound, resumeRecord } from '../../src/lib/playerGames'
 import { count, countGame, countPick, countRound } from '../../src/lib/usage'
 import { pausedGames } from '../../src/lib/savedGames'
+import { rememberCountry } from '../../src/lib/recentCountries'
 import { serveOutlines } from '../support/outlines'
 
 vi.mock('../../src/lib/randomPanorama')
@@ -197,12 +198,22 @@ describe('places are looked for ahead of time, so nobody waits', () => {
       await game.nextRound()
       expect(taken()).toEqual(['Peru', 'Japan'])
     })
-    test('"Play again" starts afresh', async () => {
+    test('"Play again" leaves out the last rounds instead', async () => {
       findRandomPanorama.mockImplementation(inCountry('Peru'))
       await game.startGame({ rounds: 1 })
       await game.submitGuess(COLUMBUS)
       await game.nextRound()
       expect(taken()).toEqual([])
+      expect(findRandomPanorama.mock.calls.at(-1)[2]).toMatchObject({ recent: ['Peru'], rounds: 1 })
+    })
+    test('a place found on the start screen is not used once another game has been to its country', async () => {
+      findRandomPanorama.mockImplementation(inCountry('Peru'))
+      game.prepare({ region: 'world', movement: 'move' })
+      await Promise.resolve()
+      await rememberCountry({ country: 'Peru' }, 'world') // a challenge, say
+      findRandomPanorama.mockImplementation(inCountry('Japan'))
+      await game.startGame({ rounds: 3 })
+      expect(game.currentRound.location.country).toBe('Japan')
     })
     test('a place found on the start screen is not used in a game that has been to its country', async () => {
       findRandomPanorama.mockImplementation(inCountry('Peru'))

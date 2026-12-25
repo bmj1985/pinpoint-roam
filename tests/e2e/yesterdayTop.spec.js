@@ -1,7 +1,7 @@
 import { expect, expectFits, test, useTallFont } from '../support/game.js'
 import { boardCloses, dailyCode, dayIn, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily.js'
 
-// "Yesterday's top 3" on the Challenge tab: the three best of The Daily, Hare and Tortoise.
+// "Yesterday's top 3": a ticker tape across the top of the start screen, with the three best of The Daily, Hare and Tortoise.
 const PLACE = { panoId: 'luke,1', lat: 10, lng: 20 }
 const today = dayIn()
 const yesterday = previousDay(today)
@@ -20,45 +20,97 @@ const played = Object.assign({}, ...TRACK_IDS.map((track, k) => board(yesterday,
   ...Object.fromEntries(NAMES.slice(0, 4 - k).map((name, i) => [`u${i}`, result(name, 21345 - i * 2111 - k * 500, TRACKS[track].settings.rounds)])),
   ...(k === 0 && { late: { name: 'Zed Late', startedAt: 1, total: 4999, rounds: [{ lat: 1, lng: 2, distanceKm: 1, score: 4999 }] } }),
 })))
-const section = (page) => page.getByRole('group', { name: "Yesterday's top 3", exact: true })
+const section = (page) => page.getByRole('complementary', { name: "Yesterday's top 3", exact: true })
+/** The part that moves: both copies of the tape. */
+const tape = (page) => section(page).locator('[data-tape] > div')
+const moving = (page) => tape(page).first().evaluate((el) => { const s = getComputedStyle(el); return s.animationName !== 'none' && s.animationPlayState === 'running' })
 const game = (page, name) => page.getByRole('list', { name: `Yesterday's top 3: ${name}` })
 
 test.describe('after a day with players', () => {
   test.use({ data: { challenges: played } })
 
-  test('each game lists its three best, best first, and nobody who did not finish', async ({ page }) => {
+  test('each game lists its three best with their scores, best first, and nobody who did not finish', async ({ page }) => {
     await page.goto('/')
     await expect(section(page)).toBeVisible()
-    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Brandon J\./, /Luke J\./, /Maria G\./])
+    await expect(game(page, 'The Daily').getByRole('listitem')).toHaveText([/Brandon J\..*21,345/, /Luke J\..*19,234/, /Maria G\..*17,123/])
     await expect(game(page, 'Hare').getByRole('listitem')).toHaveText([/Brandon J\./, /Luke J\./, /Maria G\./])
     await expect(game(page, 'Tortoise').getByRole('listitem')).toHaveText([/Brandon J\./, /Luke J\./])
-    await expect(section(page)).not.toContainText('Ann')
-    await expect(section(page)).not.toContainText('Zed')
-    await expect(game(page, 'The Daily').getByRole('listitem').first()).toHaveAttribute('title', '21,345 points')
+    await expect(tape(page).first()).not.toContainText('Ann')
+    await expect(tape(page).first()).not.toContainText('Zed')
   })
 
   test("a game's name opens its whole board", async ({ page }) => {
     await page.goto('/')
+    await section(page).locator('[data-tape]').hover() // which stops it, as a pointer on its way to a name does
     await page.getByRole('button', { name: "Yesterday's results: Hare" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday, 'hare')}`)
     await expect(page.getByRole('row', { name: /Brandon J/ })).toContainText('20,845')
   })
 
-  test('it is not on the Single player tab', async ({ page }) => {
-    await page.goto('/single')
-    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
-    await expect(page.getByText("Yesterday's top 3")).toHaveCount(0)
+  test('it runs across the very top, on both tabs, and only on the start screen', async ({ page }) => {
+    for (const path of ['/', '/single']) {
+      await page.goto(path)
+      await expect(section(page)).toBeVisible()
+      const [bar, title] = [await section(page).boundingBox(), await page.getByRole('heading', { name: 'luke is n00b' }).boundingBox()]
+      expect(bar.y).toBe(0)
+      expect(bar.width).toBe(page.viewportSize().width)
+      expect(bar.y + bar.height).toBeLessThan(title.y)
+    }
+    await page.goto('/past')
+    await expect(page.getByRole('heading', { name: 'Past challenges' })).toBeVisible()
+    await expect(section(page)).toHaveCount(0)
+  })
+
+  test('it moves at an even pace, and the second copy is neither read out nor tabbed to', async ({ page }) => {
+    await page.goto('/')
+    await expect(tape(page)).toHaveCount(2)
+    expect(await moving(page)).toBe(true)
+    expect(await tape(page).first().evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe('linear')
+    await expect(tape(page).nth(1)).toHaveAttribute('aria-hidden', 'true')
+    await expect(tape(page).nth(1)).toHaveAttribute('inert', '')
+    await expect(page.getByRole('button', { name: "Yesterday's results: Hare" })).toHaveCount(1)
+  })
+
+  test('it stops under the pointer, and its button stops it for good', async ({ page }) => {
+    await page.goto('/')
+    await expect(section(page)).toBeVisible()
+    await section(page).locator('[data-tape]').hover()
+    expect(await moving(page)).toBe(false)
+    await page.mouse.move(600, 400)
+    expect(await moving(page)).toBe(true)
+    await page.getByRole('button', { name: 'Stop the ticker' }).click()
+    expect(await moving(page)).toBe(false)
+    await expect(tape(page).nth(1)).toBeHidden()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Start the ticker' })).toBeVisible()
+    expect(await moving(page)).toBe(false)
+    // Stopped, it scrolls by hand.
+    expect(await section(page).locator('[data-tape]').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
+    await page.getByRole('button', { name: 'Start the ticker' }).click()
+    expect(await moving(page)).toBe(true)
+  })
+
+  test.describe('on a device that asks for less motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+    test('it never moves, and scrolls by hand instead', async ({ page }) => {
+      await page.goto('/')
+      await expect(game(page, 'The Daily')).toBeVisible()
+      expect(await moving(page)).toBe(false)
+      await expect(tape(page).nth(1)).toBeHidden()
+      await expect(page.getByRole('button', { name: /the ticker/ })).toBeHidden()
+      expect(await section(page).locator('[data-tape]').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
+    })
   })
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    test('it comes after the dailies and before the open challenges, with the scores', async ({ page }) => {
+    test('it stays inside the screen, above the card', async ({ page }) => {
       await page.goto('/')
-      await expect(game(page, 'The Daily').getByRole('listitem').first()).toContainText('21,345')
+      await expect(section(page)).toBeVisible()
       await expectFits(page)
-      const top = async (locator) => (await locator.boundingBox()).y
-      expect(await top(section(page))).toBeGreaterThan(await top(page.getByRole('group', { name: 'Tortoise', exact: true })))
-      expect(await top(section(page))).toBeLessThan(await top(page.getByRole('group', { name: 'Your open challenges' })))
+      const [bar, title] = [await section(page).boundingBox(), await page.getByRole('heading', { name: 'luke is n00b' }).boundingBox()]
+      expect(bar.y + bar.height).toBeLessThan(title.y)
+      expect(bar.width).toBe(390)
     })
   })
 
@@ -79,8 +131,6 @@ test.describe('after a day with players', () => {
         await expect(section(page)).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('button', { name: 'Create a new challenge' })).toBeInViewport({ ratio: 1 })
         expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
-        // Nothing is cut off: every name in the strip shows whole.
-        expect(await section(page).evaluate((el) => [...el.querySelectorAll('.truncate')].every((n) => n.scrollWidth <= n.clientWidth))).toBe(true)
       })
   })
 })
@@ -105,7 +155,7 @@ test.describe('at midnight', () => {
     await page.clock.resume()
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Play: The Daily' })).toBeVisible()
-    await expect(page.getByText("Yesterday's top 3")).toHaveCount(0)
+    await expect(section(page)).toHaveCount(0)
     await expect(game(page, 'The Daily')).toContainText('Luke S.', { timeout: 10_000 })
   })
 })

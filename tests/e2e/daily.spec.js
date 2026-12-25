@@ -13,6 +13,11 @@ const daily = (day, results = {}) => ({
 const card = (page) => page.getByRole('group', { name: 'The Daily' })
 /** The Daily and the featured games. */
 const dailies = (page) => page.getByRole('group', { name: "Today's dailies" })
+/** Opens yesterday's board from the ticker, which stops under the pointer. */
+async function openYesterday(page) {
+  await page.getByRole('complementary', { name: "Yesterday's top 3" }).locator('[data-tape]').hover()
+  await page.getByRole('button', { name: "Yesterday's results: The Daily" }).click()
+}
 const round = { lat: 11, lng: 20, distanceKm: 110, score: 4700 }
 const finished = (name) => ({ name, startedAt: 1, finishedAt: 2, total: 23500, rounds: Array(5).fill(round) })
 
@@ -52,7 +57,7 @@ test.describe('once someone has opened it', () => {
   test("yesterday's final board is a tap away", async ({ page }) => {
     await page.clock.install({ time: boardCloses(yesterday) + 1000 }) // over everywhere
     await page.goto('/')
-    await page.getByRole('button', { name: "Yesterday's results: The Daily" }).click()
+    await openYesterday(page)
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday)}`)
     await expect(page.getByText('Final standings')).toBeVisible()
   })
@@ -209,7 +214,7 @@ test.describe("each player's own midnight", () => {
   }
   const board = { luke: finished('Luke Smith') }
   const started = { name: 'Test Player', startedAt: 1, total: 4700, rounds: [round] }
-  const button = (page, name) => (name === "Yesterday's results" ? page : card(page)).getByRole('button', { name: `${name}: The Daily`, exact: true })
+  const button = (page, name) => card(page).getByRole('button', { name: `${name}: The Daily`, exact: true })
   test.use({ timezoneId: 'America/Denver', data: { challenges: { ...daily(EVE, board), ...daily(DAY) } } })
 
   test("at 11:30 PM it's still today, though Chicago has started tomorrow", async ({ page }) => {
@@ -230,7 +235,7 @@ test.describe("each player's own midnight", () => {
 
   test("after midnight, one you didn't start shows its scores so far and when they're final", async ({ page }) => {
     await at(page, `${DAY}T08:00:00Z`)
-    await button(page, "Yesterday's results").click()
+    await openYesterday(page)
     await expect(page.getByText('Leaderboard', { exact: true }).first()).toBeVisible()
     await expect(page.getByText(/Final in (4h 0m|3h 59m)/)).toBeVisible()
     await expect(page.getByText('Luke S.').first()).toBeVisible()
@@ -242,7 +247,7 @@ test.describe("each player's own midnight", () => {
     test('it is over, though the board stays open', async ({ page }) => {
       await at(page, `${DAY}T08:00:00Z`)
       await expect(card(page).getByRole('button', { name: /Finish/ })).toHaveCount(0)
-      await button(page, "Yesterday's results").click()
+      await openYesterday(page)
       await expect(page.getByText(/Final in (4h 0m|3h 59m)/)).toBeVisible()
       await expect(page.getByText("You hadn't finished by midnight, so this one doesn't count.")).toBeVisible()
       await expect(page.getByText(/still playing/i)).toHaveCount(0) // that was only you
@@ -295,7 +300,7 @@ test.describe("each player's own midnight", () => {
     test.use({ data: { challenges: { ...daily(EVE, { me: { ...finished('Test Player'), finishedAt: undefined } }), ...daily(DAY) } } })
     test('it counts', async ({ page }) => {
       await at(page, `${DAY}T08:00:00Z`)
-      await button(page, "Yesterday's results").click()
+      await openYesterday(page)
       await expect(page.getByRole('row', { name: /Test P/ })).toContainText('23,500')
       await expect(page.getByText(/hadn't finished/)).toHaveCount(0)
     })

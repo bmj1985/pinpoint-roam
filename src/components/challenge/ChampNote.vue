@@ -16,7 +16,7 @@ const props = defineProps({
   track: { type: String, required: true },
   /** Today, in the player's time zone. */
   today: { type: String, required: true },
-  /** In a featured game's row: only the crown and the names, as a link. */
+  /** In a featured game's row: only the crown, the names and "3×", as a link on the row's last line. */
   short: Boolean,
 })
 const ch = useChallengeStore()
@@ -60,12 +60,12 @@ const label = computed(() => `${title.value}: ${champs.value.map((c) => [c.name,
   <button
     v-if="champs.length"
     type="button"
-    :class="[short ? [ui.tapLink, 'text-left'] : 'min-h-10 justify-self-center rounded-lg px-2 text-[0.95rem]', 'disabled:opacity-55']"
+    :class="[short ? [ui.tapLink, 'text-left text-ink'] : 'min-h-10 justify-self-center rounded-lg px-2 text-[0.95rem]', 'disabled:opacity-55']"
     :disabled="!!ch.busy"
     :aria-label="label"
     @click="ch.open(dailyCode(previousDay(today), track))"
   >
     <span aria-hidden="true">👑 </span><template v-if="!short">{{ title }}: </template>
-    <template v-for="(c, i) in champs" :key="c.id"><template v-if="i"> &amp; </template><b>{{ c.name }}</b><template v-if="c.note"> · <span class="whitespace-nowrap">{{ c.note }}</span></template></template>
+    <template v-for="(c, i) in champs" :key="c.id"><template v-if="i"> &amp; </template><b>{{ c.name }}</b><template v-if="c.note"><template v-if="short">&nbsp;{{ c.titles }}×</template><template v-else> · <span class="whitespace-nowrap">{{ c.note }}</span></template></template></template>
   </button>
 </template>

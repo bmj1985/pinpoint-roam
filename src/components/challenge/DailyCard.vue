@@ -73,8 +73,7 @@ const games = computed(() => TRACK_IDS.map((id) => {
       <ChampNote :track="game.id" :today="today" />
     </template>
     <template #featured="{ game }">
-      <p :class="ui.muted">{{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</p>
-      <p><ChampNote :track="game.id" :today="today" short /></p>
+      <p :class="[ui.muted, 'flex flex-wrap gap-x-3']"><span>{{ game.closed ? 'closed · ' : '' }}{{ game.finished }} finished</span><ChampNote :track="game.id" :today="today" short /></p>
     </template>
   </DailyLayout>
 </template>

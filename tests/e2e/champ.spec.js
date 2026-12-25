@@ -24,11 +24,13 @@ const roomToScroll = (page) => page.evaluate(() => Math.max(document.documentEle
 test.describe('after days with players', () => {
   test.use({
     data: {
+      // A streak in each game too, so the card is as full as it gets.
+      players: { me: { streak: { count: 6, best: 6, lastDay: ago(1) }, streaks: { hare: { count: 2, best: 2, lastDay: ago(1) }, tortoise: { count: 2, best: 2, lastDay: ago(1) } } } },
       challenges: {
         // The Daily: Luke won the last three days, Maria the one before, Luke the one before that.
         ...board(ago(1), 'daily', LUKE), ...board(ago(2), 'daily', LUKE), ...board(ago(3), 'daily', LUKE), ...board(ago(4), 'daily', MARIA), ...board(ago(5), 'daily', LUKE),
-        // Hare: Maria yesterday, Luke before. Tortoise: Luke yesterday and three days ago, nobody in between.
-        ...board(ago(1), 'hare', MARIA), ...board(ago(2), 'hare', LUKE),
+        // Hare: Maria the last two days. Tortoise: Luke yesterday and three days ago, nobody in between.
+        ...board(ago(1), 'hare', MARIA), ...board(ago(2), 'hare', MARIA),
         ...board(ago(1), 'tortoise', LUKE), ...board(ago(3), 'tortoise', LUKE),
       },
     },
@@ -37,7 +39,7 @@ test.describe('after days with players', () => {
   test('each game names its reigning champ, and a run of wins as a title count', async ({ page }) => {
     await page.goto('/')
     await expect(champ(page, 'The Daily')).toHaveText(/Reigning champ:\s*Luke J\. · 3× title holder/)
-    await expect(champ(page, 'Hare')).toHaveText(/^\W*Maria G\.$/)
+    await expect(champ(page, 'Hare')).toHaveText(/^\W*Maria G\.\s2×$/)
     await expect(champ(page, 'Tortoise')).toHaveText(/^\W*Luke J\.$/)
     await expect(page.getByText("Yesterday's winners")).toHaveCount(0)
   })

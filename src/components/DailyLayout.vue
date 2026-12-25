@@ -25,7 +25,7 @@ const featured = computed(() => props.games.filter((g) => g.id !== THE_DAILY))
 
 <template>
   <div role="group" :aria-label="label" class="grid min-w-0 gap-[0.9rem] lg:flex lg:flex-col low:gap-2">
-    <fieldset :class="[ui.box, ui.dailyBox, 'text-center lg:grow lg:content-center', outlined && 'outline-4 outline-offset-2 outline-brand']">
+    <fieldset :class="[ui.box, ui.dailyBox, 'text-center lg:grow lg:content-center low:gap-1.5 low:pb-2.5', outlined && 'outline-4 outline-offset-2 outline-brand']">
       <legend :class="[ui.legend, ui.dailyLegend]">{{ title }}</legend>
       <div :class="ui.small">
         <p class="text-[1.05rem] font-semibold">{{ roundsAndTime(main.settings) }}<template v-if="speedCounts(main.settings)"> · speed counts</template></p>

@@ -52,7 +52,7 @@ test.describe('once someone has opened it', () => {
   test("yesterday's final board is a tap away", async ({ page }) => {
     await page.clock.install({ time: boardCloses(yesterday) + 1000 }) // over everywhere
     await page.goto('/')
-    await card(page).getByRole('button', { name: "Yesterday's results" }).click()
+    await page.getByRole('button', { name: "Yesterday's results: The Daily" }).click()
     await expect(page).toHaveURL(`/c/${dailyCode(yesterday)}`)
     await expect(page.getByText('Final standings')).toBeVisible()
   })
@@ -94,7 +94,8 @@ test.describe('the card follows how far you got', () => {
 test('no yesterday\'s results when nobody played yesterday', async ({ page }) => {
   await page.goto('/')
   await expect(card(page)).toBeVisible()
-  await expect(card(page).getByRole('button', { name: "Yesterday's results" })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Yesterday's results/ })).toHaveCount(0)
+  await expect(page.getByText("Yesterday's top 3")).toHaveCount(0)
 })
 
 const tomorrow = nextDay(today)
@@ -208,7 +209,7 @@ test.describe("each player's own midnight", () => {
   }
   const board = { luke: finished('Luke Smith') }
   const started = { name: 'Test Player', startedAt: 1, total: 4700, rounds: [round] }
-  const button = (page, name) => card(page).getByRole('button', { name: name === "Yesterday's results" ? name : `${name}: The Daily`, exact: true })
+  const button = (page, name) => (name === "Yesterday's results" ? page : card(page)).getByRole('button', { name: `${name}: The Daily`, exact: true })
   test.use({ timezoneId: 'America/Denver', data: { challenges: { ...daily(EVE, board), ...daily(DAY) } } })
 
   test("at 11:30 PM it's still today, though Chicago has started tomorrow", async ({ page }) => {

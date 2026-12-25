@@ -25,10 +25,13 @@ import AccountBar from "../account/AccountBar.vue";
 import ScoringField from "../ScoringField.vue";
 import OpenChallenges from "./OpenChallenges.vue";
 import DailyCard from "./DailyCard.vue";
+import { deferred } from "../../lib/deferred";
 import UnlistedNote from "./UnlistedNote.vue";
 import { keepDraft, takeDraft } from "../../lib/newVersion";
 import { PAST, push } from "../../lib/route";
 
+// Comes with the later screens: it shows once yesterday's boards have loaded, well after the card.
+const YesterdayTop = deferred("YesterdayTop");
 const ch = useChallengeStore();
 const form = reactive({
   code: ch.pendingCode,
@@ -79,6 +82,8 @@ const codeReady = computed(
   () => normaliseCode(form.code).length === CODE_LENGTH,
 );
 
+/** On computers the lists of open challenges give up this much height to yesterday's top 3, when it shows, so the card still fits the window (see OpenChallenges.vue). */
+const TOP_ROOM = "lg:has-[[data-top]]:[--below:5.75rem]";
 /** The new challenge form is closed until asked for; its choices stay in `form` either way. */
 const creating = ref(Boolean(draft?.creating));
 onUnmounted(keepDraft("challenge", () => ({ form: { ...form }, creating: creating.value })));
@@ -121,7 +126,8 @@ function create() {
     dev server. Single player still works.
   </p>
   <template v-else>
-    <p :class="[ui.muted, ui.small, 'text-center']">
+    <!-- Left out on computers, where the card needs the room for yesterday's top 3 to fit a laptop's window. "How to play" says it too. -->
+    <p :class="[ui.muted, ui.small, 'text-center lg:hidden']">
       Everyone plays the same places on their own time. Scores stay hidden until
       you finish.
     </p>
@@ -136,9 +142,11 @@ function create() {
   <!-- On computers: the daily takes the whole left column, the rest is on the right, with your challenges and everyone's side by side, and the new challenge form goes below. -->
   <div
     v-if="ch.firebaseConfigured && currentUser"
-    :class="[ui.columns, 'xl:grid-cols-[1fr_2fr] lg:has-[[data-everyone]]:grid-cols-[1fr_2fr]']"
+    :class="[ui.columns, 'xl:grid-cols-[1fr_2fr] lg:has-[[data-everyone]]:grid-cols-[1fr_2fr]', TOP_ROOM]"
   >
     <DailyCard :key="`daily-${currentUser.uid}`" />
+    <!-- After the dailies on a phone. On computers it's a strip across the card, under both columns. -->
+    <YesterdayTop :key="`top-${currentUser.uid}`" data-top class="lg:order-1 lg:col-span-full" />
     <div class="grid min-w-0 content-start gap-[0.9rem] lg:grid-cols-[auto_1fr]">
       <div class="grid min-w-0 gap-[0.9rem] lg:col-span-full lg:auto-cols-fr lg:grid-flow-col">
         <OpenChallenges :key="currentUser.uid" />
@@ -197,7 +205,7 @@ function create() {
       v-if="creating"
       id="new-challenge"
       ref="newForm"
-      :class="[ui.box, 'scroll-mt-16 items-start sm:grid-cols-2 lg:col-span-full lg:grid-cols-4']"
+      :class="[ui.box, 'scroll-mt-16 items-start sm:grid-cols-2 lg:order-2 lg:col-span-full lg:grid-cols-4']"
       aria-label="New challenge settings"
     >
       <label :class="[ui.label, 'sm:col-span-2']">

@@ -6,7 +6,9 @@ import { formatCountdown } from '../../lib/time'
 import ScoringInfo from '../ScoringInfo.vue'
 import ShareBox from './ShareBox.vue'
 import UnlistedNote from './UnlistedNote.vue'
-import { gameHint } from '../../lib/geo'
+import { gameHint, usesPlaces } from '../../lib/geo'
+import { trackOfCode } from '../../lib/daily'
+import GameBasics from '../GameBasics.vue'
 import { formatHours } from '../../lib/movement'
 import { leaveLabel } from '../../lib/route'
 import { ui } from '../../lib/ui'
@@ -33,7 +35,7 @@ const finishedText = computed(() => {
 
 <template>
   <main :class="ui.screen">
-    <div :class="[ui.card, ui.cardNarrow, beside && 'lg:max-w-[860px]']">
+    <div :class="[ui.card, ui.cardNarrow, ch.view !== 'created' && (beside ? 'lg:max-w-[1160px]' : 'lg:max-w-[860px]')]">
       <ScoringInfo :settings="ch.settings" family wide />
       <template v-if="ch.view === 'created'">
         <h1 :class="ui.title">Challenge ready!</h1>
@@ -47,14 +49,15 @@ const finishedText = computed(() => {
         <button :class="ui.btn" @click="ch.close()">{{ leaveLabel }}</button>
       </template>
 
-      <div v-else :class="['grid min-w-0 gap-[0.9rem]', beside && 'lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-8']">
-        <div class="grid min-w-0 content-start gap-[0.9rem]">
+      <div v-else :class="['grid min-w-0 gap-[0.9rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8', beside ? 'lg:grid-cols-3' : 'lg:grid-cols-2']">
+        <div class="grid min-w-0 content-start gap-[0.9rem] lg:col-start-1">
           <h1 :class="[ui.title, ch.name && 'mt-3 wrap-anywhere']">{{ ch.name || 'Challenge' }}</h1>
           <p v-if="ch.creator" :class="[ui.muted, '-mt-2 text-center']">{{ ch.creator }}</p>
           <p :class="[ui.muted, 'text-center']">
             {{ describeSettings(ch.settings) }}
           </p>
-          <p v-if="gameHint(ch.settings)" :class="[ui.muted, ui.small, 'text-center text-balance']">
+          <!-- Only older challenges have penalties or bonuses for places; the rest of the hint is in "How to play" below. -->
+          <p v-if="usesPlaces(ch.settings)" :class="[ui.muted, ui.small, 'text-center text-balance']">
             {{ gameHint(ch.settings) }}
           </p>
           <p :class="[ui.muted, ui.small, 'text-center text-balance']">
@@ -69,7 +72,14 @@ const finishedText = computed(() => {
             You're partway through: {{ ch.myRounds.length }} of {{ ch.settings.rounds }} rounds played.
           </p>
         </div>
-        <div v-if="ch.players.length" :class="[ui.box, 'content-start', beside && 'lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-5']">
+        <!-- On computers "How to play" goes beside the rest, and a long list of players between the two, so Start shows without scrolling. -->
+        <GameBasics
+          :settings="ch.settings"
+          :track="ch.isDaily ? trackOfCode(ch.code) : ''"
+          together
+          :class="['content-start lg:row-span-3 lg:row-start-1 lg:mt-5', beside ? 'lg:col-start-3' : 'lg:col-start-2']"
+        />
+        <div v-if="ch.players.length" :class="[ui.box, 'content-start', beside ? 'lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-5' : 'lg:col-start-1']">
           <p :class="[ui.small, 'font-semibold']">Who's playing</p>
           <ul class="grid gap-1">
             <li v-for="p in ch.players" :key="p.id" class="flex items-center justify-between gap-2 text-[0.9rem]">
@@ -78,7 +88,7 @@ const finishedText = computed(() => {
             </li>
           </ul>
         </div>
-        <div class="grid min-w-0 content-start gap-[0.9rem]">
+        <div class="grid min-w-0 content-start gap-[0.9rem] lg:col-start-1">
           <AccountBar />
           <CapNotice />
           <button :class="ui.btnPrimary" :disabled="!!ch.busy || !ch.uid || capBlocks()" @click="ch.start()">

@@ -60,6 +60,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   const busy = ref('') // the reason, shown in the loading overlay
   const error = ref('')
   const justCreated = ref(false)
+  /** Set when you finish a challenge in this visit, until the leaderboard has taken note of it (see takeFinished). */
+  const justFinished = ref(false)
 
   let opening = 0 // counts up, so a challenge that loads after you've left doesn't open
   let unsubscribers = []
@@ -198,6 +200,7 @@ export const useChallengeStore = defineStore('challenge', () => {
     clock = null
     challenge.value = null
     code.value = ''
+    justFinished.value = false
     justCreated.value = false
   }
 
@@ -476,8 +479,10 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   async function nextRound() {
     try {
-      if (allRoundsPlayed.value) await update(myRef(), { finishedAt: serverTimestamp() })
-      else {
+      if (allRoundsPlayed.value) {
+        await update(myRef(), { finishedAt: serverTimestamp() })
+        justFinished.value = true
+      } else {
         const index = roundIndex.value
         await update(myRef(), { roundStartedAt: startsAt() })
         saveCheck(index, { startedAt: serverTimestamp() })
@@ -497,7 +502,7 @@ export const useChallengeStore = defineStore('challenge', () => {
   })
 
   return {
-    code, uid, pendingCode, challenge, now, busy, error, justCreated, players,
+    code, uid, pendingCode, challenge, now, busy, error, justCreated, justFinished, players,
     active, name, creator, listed, isDaily, daily, settings, locations, closesAt, closed, dayOver, playBy, cutOff, myResult, myRounds, finished, roundIndex, allRoundsPlayed,
     maxScore, view, standings, stillPlaying,
     serverNow, roundId, open, openDaily, prepare, create, dismissCreated, start, submitGuess, nextRound, close, unload,

@@ -134,8 +134,8 @@ describe('finding a place for a round', () => {
     expect(await findRandomPanorama('usa', 'move')).toMatchObject({ panoId: 'PANO' })
     expect(tries).toBe(65)
     const { places } = await loadPickArea('usa', 'move')
-    const stateOf = (point) => places.find((p) => contains(p, point))?.name
-    expect(new Set(asked.slice(0, 64).map(stateOf)).size).toBe(1)
+    // States overlap a little along their borders, so a point can be in two: one of them has all of these.
+    expect(places.some((p) => asked.slice(0, 64).every((point) => contains(p, point)))).toBe(true)
   })
   test('gives up after 128 tries, two countries', async () => {
     google.getPanorama = vi.fn(async () => { throw new Error('ZERO_RESULTS') })

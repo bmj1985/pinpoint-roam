@@ -1,7 +1,7 @@
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { authReady, currentUser } from '../../lib/firebase'
-import { KINDS, MOST_REPORTS, sendFeedback, TEXT_LENGTH } from '../../lib/feedback'
+import { belongsOnTestSite, KINDS, MOST_REPORTS, sendFeedback, TEST_SITE, TEXT_LENGTH } from '../../lib/feedback'
 import { ui } from '../../lib/ui'
 import AccountBar from './AccountBar.vue'
 
@@ -13,10 +13,23 @@ const words = computed(() => KINDS[form.kind])
 const sending = ref(false)
 const sent = ref('')
 const error = ref('')
+const opened = ref(false)
+const useTestSite = ref(false)
+let checked // the latest answer on its way
+
+// Asked once the window is open, and again after signing in or switching accounts.
+watch(() => opened.value && currentUser.value?.uid, async (uid) => {
+  useTestSite.value = false
+  if (!uid) return
+  const asked = (checked = belongsOnTestSite())
+  const answer = await asked
+  if (asked === checked) useTestSite.value = answer
+})
 
 function open() {
   sent.value = ''
   error.value = ''
+  opened.value = true
   dialog.value.showModal()
 }
 async function another() {
@@ -28,6 +41,7 @@ async function send() {
   sending.value = true
   error.value = ''
   try {
+    if (await checked) return // the form gives way to the test site's link
     await sendFeedback(form.kind, form.text)
     sent.value = `Thanks! Your ${words.value.name.toLowerCase()} was sent.`
     form.text = ''
@@ -48,6 +62,10 @@ async function send() {
         <button type="button" :class="ui.closeBtn" aria-label="Close" :disabled="sending" @click="dialog.close()">✕</button>
       </div>
       <AccountBar v-if="!authReady || !currentUser" why="Sending feedback needs a Google account." />
+      <template v-else-if="useTestSite">
+        <p>You run this game, so your feedback would only be a test. Please send it from the test site, which has its own list.</p>
+        <a :href="TEST_SITE" target="_blank" rel="noopener" :class="[ui.btnPrimary, 'text-center']">Open the test site</a>
+      </template>
       <template v-else-if="sent">
         <p role="status" class="font-semibold text-brand">{{ sent }}</p>
         <div class="flex flex-wrap justify-end gap-2">

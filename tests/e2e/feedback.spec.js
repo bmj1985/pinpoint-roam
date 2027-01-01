@@ -69,6 +69,16 @@ test('the privacy note covers it, and Delete my data removes it', async ({ page 
   expect((await database(page)).data.feedback?.me).toBeUndefined()
 })
 
+test.describe('the owner', () => {
+  test.use({ as: 'admin' })
+  test('is sent to the test site instead', async ({ page }) => {
+    await open(page)
+    await expect(form(page).getByRole('link', { name: 'Open the test site' })).toHaveAttribute('href', 'https://pinpoint-roam-test.firebaseapp.com')
+    await expect(button(form(page), 'Send')).toHaveCount(0)
+    expect((await database(page)).data.feedback).toBeUndefined()
+  })
+})
+
 test.describe('signed out', () => {
   test.use({ as: 'signed-out' })
   test('asks to sign in first', async ({ page }) => {

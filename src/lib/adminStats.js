@@ -187,6 +187,13 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
     ...plays.map((p) => Number(p.settings.timeLimit) || 0),
   ])].sort((a, b) => a - b)
 
+  /** The usual numbers of rounds and any other that a game had, fewest first. */
+  const usedLengths = () => [...new Set([
+    3, 5, 10,
+    ...counts.flatMap((d) => Object.keys(d).filter((k) => /^length-\d+$/.test(k)).map((k) => Number(k.slice(7)))),
+    ...plays.map((p) => Number(p.settings.rounds)).filter(Boolean),
+  ])].sort((a, b) => a - b)
+
   /** Games, rounds and average score for each Movement and Scoring choice, which score differently. */
   const styles = Object.entries(MOVEMENTS).flatMap(([movement, label]) =>
     SCORING_CHOICES.map(([speed, scoring]) => {
@@ -242,7 +249,7 @@ export function summarise(challengeData, dailyData, singleData, span, now = Date
       { title: 'Movement', rows: gamesBy('label', Object.values(MOVEMENTS)) },
       { title: 'Scoring', rows: gamesBy('scoring', SCORING_CHOICES.map(([, label]) => label)) },
       { title: 'Time per round', rows: usage('limit', 'timeLimit', usedLimits().map((s) => [s, describeLimit(s)])) },
-      { title: 'Rounds', rows: usage('length', 'rounds', [3, 5, 10].map((n) => [n, `${n} rounds`])) },
+      { title: 'Rounds', rows: usage('length', 'rounds', usedLengths().map((n) => [n, `${n} ${n === 1 ? 'round' : 'rounds'}`])) },
     ],
     challenges: {
       created: created.length,

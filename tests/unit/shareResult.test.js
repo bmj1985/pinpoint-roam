@@ -29,6 +29,10 @@ describe('the text you share after a challenge', () => {
       `See the leaderboard: ${link}`,
     ])
   })
+  test('a long game gives its rounds as squares, ten to a line', () => {
+    const rounds = Array.from({ length: 12 }, (_, i) => round(i < 10 ? 4500 : 0))
+    expect(resultText({ standings: [player('me', 'Me', rounds)], uid: 'me', name: '', closed: false, link }).split('\n').slice(2, -1)).toEqual(['🟩'.repeat(10), '⬛⬛'])
+  })
   test('alone so far', () => {
     expect(resultText({ standings: [ann], uid: 'ann', name: '', closed: false, link }).split('\n').slice(1, 2)).toEqual([
       '1st of 1 so far, 8,200 points 🏆',

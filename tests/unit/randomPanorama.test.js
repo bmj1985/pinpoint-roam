@@ -167,6 +167,17 @@ describe('the random point', () => {
   })
 })
 
+describe('an island of a country that has land borders elsewhere', () => {
+  // There are no exact borders to fetch there, which once ruled out all of Réunion, so Africa never went to France.
+  test('can be picked, its coast too', async () => {
+    const { area, tryIn } = await createSearch('africa', 'move')
+    google.getPanorama = answering(({ location }) => photo(location))
+    const found = []
+    for (let i = 0; i < 30; i++) found.push(await tryIn(area.places.find((p) => p.name === 'France')))
+    expect(found.filter(Boolean).length).toBeGreaterThan(20)
+  })
+})
+
 describe('famous places', () => {
   test('a landmark from the list, facing it, without asking Google', async () => {
     google.getPanorama = vi.fn()
@@ -179,7 +190,7 @@ describe('famous places', () => {
   })
 })
 
-describe('no country twice in one World game', () => {
+describe('no country twice in one game', () => {
   const places = async (region) => (await loadPickArea(region, 'move')).places.map((p) => p.name)
   beforeEach(() => {
     google.getPanorama = answering(({ location }) => photo(location))
@@ -210,7 +221,31 @@ describe('no country twice in one World game', () => {
     await expect(findRandomPanorama('world', 'move', { taken })).rejects.toThrow()
     expect([...taken]).toEqual(['France'])
   })
-  test('other regions have fewer places, so theirs can come up again', async () => {
+  test.each([['africa', 14], ['usa', 51]])('a game as long as %s has places goes to each once', async (region, rounds) => {
+    const taken = new Set()
+    const found = []
+    for (let i = 0; i < rounds; i++) found.push((await findRandomPanorama(region, 'move', { taken, rounds })).country)
+    expect(found.sort()).toEqual((await places(region)).sort())
+  })
+  test('the longest World game goes to every country, past its share of small ones and the recent ones', async () => {
+    const taken = new Set()
+    const all = await places('world')
+    const found = []
+    for (let i = 0; i < all.length; i++) found.push((await findRandomPanorama('world', 'move', { taken, rounds: all.length, recent: ['Peru', 'Malta'] })).country)
+    expect(found.sort()).toEqual(all.sort())
+  })
+  test('when the last country left has nothing to show, one comes up again rather than none', async () => {
+    const { places: all } = await loadPickArea('africa', 'move')
+    const rwanda = all.find((p) => p.name === 'Rwanda')
+    google.getPanorama = answering(({ location }) => {
+      if (contains(rwanda, location)) throw new Error('ZERO_RESULTS')
+      return photo(location)
+    })
+    const taken = new Set(all.map((p) => p.name).filter((name) => name !== 'Rwanda'))
+    const { country } = await findRandomPanorama('africa', 'move', { taken, rounds: 14 })
+    expect(country).not.toBe('Rwanda')
+  })
+  test('once every country is taken, one can come up again', async () => {
     const taken = new Set(await places('africa'))
     const before = taken.size
     expect(await findRandomPanorama('africa', 'move', { taken })).toMatchObject({ panoId: 'PANO' })

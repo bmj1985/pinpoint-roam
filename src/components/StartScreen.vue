@@ -8,6 +8,7 @@ import ScoringField from "./ScoringField.vue";
 import ChallengeMenu from "./challenge/ChallengeMenu.vue";
 import { gameHint, newScoring } from "../lib/geo";
 import { formLimit, MOVEMENTS, speedCounts, useUsualTimeLimit } from "../lib/movement";
+import RoundsField from "./RoundsField.vue";
 import TimeLimitField from "./TimeLimitField.vue";
 import { CHALLENGES, homeTab, push, replace, SETTINGS, SINGLE } from "../lib/route";
 import { switchTab } from "../lib/keys";
@@ -27,7 +28,7 @@ const form = reactive({ ...lastSettings, noLimit: !lastLimit, seconds: lastLimit
 /** The form as game settings, with the time limit in seconds. */
 const settings = computed(() => {
   const { noLimit, seconds, ...rest } = form;
-  return { ...rest, rounds: Number(form.rounds), timeLimit: formLimit(form) };
+  return { ...rest, timeLimit: formLimit(form) };
 });
 useUsualTimeLimit(form);
 onUnmounted(keepDraft("single", () => settings.value));
@@ -118,12 +119,7 @@ function play() {
               </option>
             </select>
           </label>
-          <label :class="[ui.label, 'lg:col-span-2']">
-            Rounds
-            <select :class="ui.input" v-model="form.rounds">
-              <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
+          <RoundsField v-model="form.rounds" :region="form.region" :movement="form.movement" class="lg:col-span-2" />
           <TimeLimitField v-model:no-limit="form.noLimit" v-model:seconds="form.seconds" :rounds="form.rounds" class="lg:col-span-2" />
           <ScoringField v-if="settings.timeLimit" v-model="form.speed" class="lg:col-span-2" />
           <p :class="[ui.muted, ui.small, 'lg:col-span-2']">{{ gameHint({ ...settings, scoring: newScoring(settings) }) }}</p>

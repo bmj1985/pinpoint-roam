@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { formatDistance, hasBonuses, hasLatitudeBonus, hasPenalties } from '../lib/geo'
 import { speedCounts } from '../lib/movement'
+import { LONG_GAME } from '../lib/rounds'
 import { ui } from '../lib/ui'
 
 /** One line per round, showing how its score was made up. Works for single player and challenge rounds. */
@@ -20,6 +21,8 @@ const bonus = (r) => (r.continentBonus ?? 0) + (r.countryBonus ?? 0)
 </script>
 
 <template>
+  <!-- A long game's rounds scroll in a box of their own, so the buttons under them stay in reach. -->
+  <div :class="rounds.length > LONG_GAME && 'my-2 max-h-72 overflow-y-auto overscroll-contain pr-2'" :tabindex="rounds.length > LONG_GAME ? 0 : undefined">
   <table :class="[ui.table, detailed && (latitude && timed ? 'text-[0.8rem]' : 'text-[0.9rem]')]">
     <thead v-if="detailed">
       <tr :class="[ui.muted, ui.small]">
@@ -46,4 +49,5 @@ const bonus = (r) => (r.continentBonus ?? 0) + (r.countryBonus ?? 0)
       </tr>
     </tbody>
   </table>
+  </div>
 </template>

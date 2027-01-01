@@ -113,6 +113,24 @@ describe('finding places ahead for a new challenge', () => {
     await ch.create(wanted)
     expect(lists().at(-1)).not.toBe(first[0])
   })
+  test('a long one is looked for ten places at a time, and only the first ten ahead', async () => {
+    let [now, most] = [0, 0]
+    findRandomPanorama.mockImplementation(async () => {
+      most = Math.max(most, ++now)
+      await new Promise((resolve) => setTimeout(resolve))
+      now--
+      return { panoId: `P${++n}`, lat: 1, lng: 1 }
+    })
+    ch.prepare({ ...wanted, rounds: 115 })
+    expect(findRandomPanorama).toHaveBeenCalledTimes(10)
+    await ch.create({ ...wanted, rounds: 115 })
+    expect(new Set(saved()).size).toBe(115)
+    expect(most).toBe(10)
+  })
+  test('it never stays open for more than 7 days, however long it could take', async () => {
+    await ch.create({ ...wanted, rounds: 100, timeLimit: 10800 })
+    expect(Math.round((ch.closesAt - Date.now()) / HOUR)).toBe(168)
+  })
   test('famous places come from the list, with no search', async () => {
     ch.prepare({ ...wanted, region: 'famous' })
     await ch.create({ ...wanted, region: 'famous' })
@@ -122,6 +140,17 @@ describe('finding places ahead for a new challenge', () => {
 })
 
 describe('playing a challenge', () => {
+  test('a long one saves how many rounds are done, for the database to check', async () => {
+    store({ settings: { ...settings, rounds: 11 }, locations: Array(11).fill(PLACE) })
+    await ch.open('GAME2')
+    await ch.start()
+    expect(mine().played).toBeUndefined()
+    for (let i = 1; i <= 2; i++) {
+      await ch.submitGuess(null)
+      expect(mine().played).toBe(i)
+      await ch.nextRound()
+    }
+  })
   test('from the intro to the standings', async () => {
     await ch.open('game2')
     expect(ch).toMatchObject({ view: 'intro', code: 'GAME2', roundIndex: 0, maxScore: 10000 })

@@ -187,7 +187,7 @@ test('creating: 5 minutes, speed, open for 3 days, then play it yourself', async
   await expect(page.getByPlaceholder('e.g. Luke is the n00b of all nubs')).toHaveAttribute('maxlength', '40')
   await field(page, 'Region').selectOption('Europe')
   await field(page, 'Movement').selectOption('No move')
-  await field(page, 'Rounds').selectOption('3')
+  await field(page, 'Rounds').fill('3')
   await setMinutes(page, 5)
   await field(page, 'Scoring').selectOption('Speed counts')
   await field(page, 'Open for').selectOption('Custom…')

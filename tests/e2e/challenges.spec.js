@@ -142,7 +142,7 @@ test('the new challenge form stays closed until its button is pressed, and keeps
   await expect(newChallenge(page)).toHaveAttribute('aria-expanded', 'true')
   await expect(create).toBeVisible()
   await page.getByLabel('Name').fill('Friday Night')
-  await page.getByLabel('Rounds').selectOption('10')
+  await page.getByLabel('Rounds').fill('10')
 
   await newChallenge(page).click()
   await expect(newChallenge(page)).toHaveAttribute('aria-expanded', 'false')
@@ -179,7 +179,7 @@ test('"Open for" offers only times long enough to play every round', async ({ pa
   await setMinutes(page, 60)
   await choices(['6 hours', '12 hours', '24 hours', 'Custom…'])
   await expect(openFor).toHaveValue('6')
-  await page.getByLabel('Rounds').selectOption('10')
+  await page.getByLabel('Rounds').fill('10')
   await expect(openFor).toHaveValue('12')
   await page.getByRole('button', { name: 'Create challenge' }).click()
   await expect(page.getByText('Challenge ready!')).toBeVisible()
@@ -191,7 +191,7 @@ test('"Open for" offers only times long enough to play every round', async ({ pa
 test('10 rounds of 180 minutes can only be open for days', async ({ page }) => {
   await page.goto('/challenge')
   await openNewChallenge(page)
-  await page.getByLabel('Rounds').selectOption('10')
+  await page.getByLabel('Rounds').fill('10')
   await setMinutes(page, 180)
   await expect(page.getByLabel('Open for').locator('option')).toHaveText(['Custom…'])
   await expect(page.getByLabel('Days')).toHaveValue('2')

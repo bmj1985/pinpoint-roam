@@ -3,6 +3,7 @@ import { randomPointIn } from './regions'
 import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
+import { LONG_GAME } from './rounds'
 import { FAMOUS, loadFamousPlaces } from './famous'
 
 export const MAX_ATTEMPTS = 128
@@ -14,6 +15,8 @@ export const TRIES_PER_PLACE = 64
 // Random points drawn in a place, looking for one inside its exact borders:
 // only 3% of points in Monaco's rough outline are in Monaco.
 const POINT_TRIES = 200
+// A long game goes through most of the countries, the hardest ones included, so its searches get more goes.
+const LONG_GAME_ATTEMPTS = 2 * MAX_ATTEMPTS
 // Old-style search radius, for when the outlines can't be loaded.
 const FALLBACK_RADIUS_M = 50_000
 
@@ -158,8 +161,9 @@ export async function createSearch(regionKey, movement) {
  * Resolves with { panoId, lat, lng, description, country }, `country` being
  * the place picked (missing if the outlines can't be loaded).
  *
- * `taken` is a Set of the countries a game already has. In the World, one in
- * it is never picked, and the one found is added. Searches that run at the
+ * `taken` is a Set of the countries (or US states) a game already has. One in
+ * it is never picked, and the one found is added, unless every other country
+ * is taken or had nothing to show. Searches that run at the
  * same time can share it: each holds its country while it looks there.
  * `recent` lists the countries of the rounds before this game, which the World
  * leaves out too, and `rounds` is the game's length, which limits its small
@@ -172,11 +176,13 @@ export async function createSearch(regionKey, movement) {
 export async function findRandomPanorama(regionKey = 'world', movement, { avoid, taken = new Set(), recent, rounds } = {}) {
   if (regionKey === FAMOUS) return (await loadFamousPlaces()).pickFamous({ avoid, recent, rounds })
   const { area, tryIn } = await createSearch(regionKey, movement)
-  const distinct = area?.config.distinct
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += TRIES_PER_PLACE) {
-    const place = area ? pickPlace(area, distinct ? { taken, recent, rounds } : {}) : null
+  const failed = new Set() // places where this search found nothing
+  const attempts = rounds > LONG_GAME ? LONG_GAME_ATTEMPTS : MAX_ATTEMPTS
+  for (let attempt = 0; attempt < attempts; attempt += TRIES_PER_PLACE) {
+    const places = area?.places.filter((p) => !failed.has(p.name))
+    const place = area ? pickPlace({ places }, area.config.varied ? { taken, recent, rounds } : { taken }) : null
     // Only a country this search added is given back if nothing turns up there.
-    const held = distinct && !taken.has(place.name)
+    const held = place && !taken.has(place.name)
     if (held) taken.add(place.name)
     let pano = null
     try {
@@ -184,6 +190,7 @@ export async function findRandomPanorama(regionKey = 'world', movement, { avoid,
     } finally {
       if (held && !pano) taken.delete(place.name)
     }
+    if (place && !pano) failed.add(place.name)
     if (pano) return { ...pano, ...(place && { country: place.name }) }
   }
   throw new Error('Could not find a Street View location. Please try again.')

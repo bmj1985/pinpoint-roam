@@ -4,7 +4,7 @@ import { loadRules, NOW, reads, seed, set, update } from '../support/rulesEmulat
 
 const HOUR = 3_600_000
 const PHOTO = 'https://lh3.googleusercontent.com/a/me=s96-c'
-const place = (i = 0) => ({ panoId: `pano-${i}`, lat: 48.85 + i, lng: 2.29 })
+const place = (i = 0) => ({ panoId: `pano-${i}`, lat: 48.85 + (i % 40), lng: 2.29 })
 const places = (n) => Array.from({ length: n }, (_, i) => place(i))
 /** A daily's places, as saved for a day. */
 const ahead = (day, change) => ({ createdBy: 'me', opensAt: dayStarts(day), locations: places(5), ready: true, ...change })
@@ -25,6 +25,9 @@ describe('a new challenge', () => {
     ['listed for everyone', { listed: true }],
     ['with 10 second rounds', { settings: settings({ timeLimit: 10 }) }],
     ['with 10 rounds, no limit', { settings: settings({ rounds: 10, timeLimit: 0 }), locations: places(10) }],
+    ['with 1 round', { settings: settings({ rounds: 1 }), locations: places(1) }],
+    ['with 7 rounds', { settings: settings({ rounds: 7 }), locations: places(7) }],
+    ['with a round in every country', { settings: settings({ rounds: 212, movement: 'none' }), locations: places(212) }],
     ['famous places', { settings: settings({ region: 'famous' }), locations: places(3).map((p) => ({ ...p, heading: 45, pitch: -5.5, place: 'eiffel-tower' })) }],
     ['No move, where speed counts', { settings: settings({ movement: 'none', speed: true }) }],
   ])('is taken %s', async (_, change) => expect(await set('challenges/ABCDE', challenge(change))).toBe(true))
@@ -38,7 +41,10 @@ describe('a new challenge', () => {
     ['a place with something extra', { locations: [place(), place(), { ...place(), note: 'x' }] }],
     ['a very long photo ID', { locations: [place(), place(), { ...place(), panoId: 'x'.repeat(300) }] }],
     ['a made-up region', { settings: settings({ region: 'moon' }) }],
-    ['4 rounds', { settings: settings({ rounds: 4 }), locations: places(4) }],
+    ['no rounds', { settings: settings({ rounds: 0 }), locations: places(1) }],
+    ['half a round', { settings: settings({ rounds: 2.5 }) }],
+    ['more rounds than any region has countries', { settings: settings({ rounds: 213 }), locations: places(213) }],
+    ['more places than rounds', { locations: places(4) }],
     ['an odd time limit', { settings: settings({ timeLimit: 61 }) }],
     ['a time limit under 10 seconds', { settings: settings({ timeLimit: 9 }) }],
     ['another setting', { settings: settings({ extra: 1 }) }],
@@ -99,6 +105,60 @@ describe('playing one', () => {
   })
   test("nobody writes another player's result", async () =>
     expect(await update('challenges/ABCDE/results/luke', { name: 'me', total: 0 })).toBe(false))
+})
+
+describe('playing a long one', () => {
+  const mine = 'challenges/ABCDE/results/me'
+  const round = (i, score = 100) => ({ [`rounds/${i}`]: { lat: 1, lng: 2, distanceKm: 3, score } })
+  const play = (i, { score = 100, total = (i + 1) * 100, played = i + 1 } = {}) => update(mine, { ...round(i, score), total, played, roundStartedAt: null })
+  const begin = async (rounds) => {
+    await seed({ challenges: { ABCDE: saved({ createdBy: 'luke', settings: settings({ rounds }), locations: places(rounds) }) } })
+    expect(await update(mine, { name: 'me', startedAt: NOW, total: 0, device: 'wide', roundStartedAt: Date.now() })).toBe(true)
+  }
+  test('a whole game of 30 rounds', async () => {
+    await begin(30)
+    for (let i = 0; i < 30; i++) {
+      if (i === 29) expect(await update(mine, { finishedAt: NOW })).toBe(false)
+      expect(await play(i)).toBe(true)
+      expect(await update(`checks/ABCDE/me/${i}`, { startedAt: NOW })).toBe(true)
+      expect(await update(mine, { name: 'me', roundStartedAt: Date.now() })).toBe(true)
+    }
+    expect(await play(30)).toBe(false)
+    expect(await update(mine, { finishedAt: NOW })).toBe(true)
+  })
+  test('refuses points that no round earned', async () => {
+    await begin(12)
+    expect(await play(0)).toBe(true)
+    for (const values of [
+      { total: 5000 }, { played: 2 }, { played: 2, total: 200 }, { played: 0 },
+      { ...round(1), total: 300, played: 2 }, { ...round(1), total: 200 }, { ...round(1), total: 200, played: 3 },
+      { ...round(2), total: 200, played: 2 }, { ...round(0), total: 200, played: 2 }, { ...round(1), ...round(2), total: 300, played: 3 },
+      { played: null }, { played: null, total: 200 },
+    ]) expect([values, await update(mine, values)]).toEqual([values, false])
+    expect(await set(`${mine}/played`, null)).toBe(false)
+    expect(await play(1)).toBe(true)
+  })
+  test('a round taken out again can\'t be played twice', async () => {
+    await begin(12)
+    await play(0)
+    await play(1)
+    await set(`${mine}/rounds/1`, null)
+    expect(await play(1, { score: 5000, total: 5200, played: 2 })).toBe(false)
+    expect(await play(1, { score: 5000, total: 5200, played: 3 })).toBe(false)
+  })
+  test('a short one has no count of its own', async () => {
+    await begin(10)
+    expect(await play(0)).toBe(false)
+    expect(await update(mine, { ...round(0), total: 100 })).toBe(true)
+  })
+  test('one of 2 rounds ends after 2', async () => {
+    await begin(2)
+    expect(await update(mine, { ...round(0), total: 100 })).toBe(true)
+    expect(await update(mine, { finishedAt: NOW })).toBe(false)
+    expect(await update(mine, { ...round(1), total: 200 })).toBe(true)
+    expect(await update(mine, { ...round(2), total: 300 })).toBe(false)
+    expect(await update(mine, { finishedAt: NOW })).toBe(true)
+  })
 })
 
 test('a challenge from before these checks can still be played', async () => {

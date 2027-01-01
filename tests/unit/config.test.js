@@ -79,6 +79,7 @@ describe('database rules', () => {
       const node = (v) => ({
         val: () => v,
         exists: () => v != null,
+        isNumber: () => typeof v === 'number',
         isString: () => typeof v === 'string',
         child: (path) => node(path.split('/').reduce((o, k) => o?.[k], v)),
         hasChildren: (keys) => keys.every((k) => v?.[k] !== undefined),
@@ -197,14 +198,14 @@ describe('database rules', () => {
       const rule = new Function('$code', 'newData', `return ${player.right.$code['.validate']}`)
       const ok = (code, n) => rule({ matches: (re) => re.test(code) }, { isNumber: () => typeof n === 'number', val: () => n })
       expect(ok('ABCDE', 1) && ok('9ABCD', 10)).toBe(true)
-      for (const [code, n] of [['ABCDE', 0], ['ABCDE', 11], ['ABCDE', 1.5], ['ABCDE', '3'], ['nope', 3]]) expect(ok(code, n)).toBe(false)
+      for (const [code, n] of [['ABCDE', 0], ['ABCDE', 213], ['ABCDE', 1.5], ['ABCDE', '3'], ['nope', 3]]) expect(ok(code, n)).toBe(false)
     })
     test('close guesses per challenge and range: a whole number, at most one a round', () => {
       const rule = new Function('$code', '$range', 'newData', `return ${player.close.$code.$range['.validate']}`)
       const key = (k) => ({ matches: (re) => re.test(k) })
       const ok = (code, range, n) => rule(key(code), key(range), { isNumber: () => typeof n === 'number', val: () => n })
       for (const { range } of CLOSE_TRACKS) expect(ok('9ABCD', range, 10)).toBe(true)
-      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 11], ['ABCDE', 'mi25', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
+      for (const [code, range, n] of [['ABCDE', 'mi100', 0], ['ABCDE', 'mi100', 213], ['ABCDE', 'mi25', 1], ['nope', 'mi1', 1]]) expect(ok(code, range, n)).toBe(false)
     })
     test('wins per challenge: how many players it had, or true from an older version', () => {
       const rule = new Function('$code', 'newData', `return ${player.wins.$code['.validate']}`)
@@ -403,7 +404,7 @@ describe('database rules', () => {
     const mine = rules.checks?.$code.$uid
     const round = mine?.$round
     const db = (check, { closesAt = 2000, result = { total: 0 } } = {}) => ({
-      challenges: { ABCDE: { closesAt, ...(result && { results: { me: result } }) } }, ...(check && { checks: { ABCDE: { me: { 0: check } } } }),
+      challenges: { ABCDE: { closesAt, settings: { rounds: 5 }, ...(result && { results: { me: result } }) } }, ...(check && { checks: { ABCDE: { me: { 0: check } } } }),
     })
     const AT = 'checks/ABCDE/me/0'
     test('only an admin can read them, not even the player', () => {
@@ -430,7 +431,7 @@ describe('database rules', () => {
       expect(run(guess, `${AT}/guessedAt`, { before: started, after: db({ startedAt: 5, guessedAt: 9 }) })).toBe(false)
       expect(run(guess, `${AT}/guessedAt`, { before: db({ startedAt: 5, guessedAt: 9 }), after: db({ startedAt: 5, guessedAt: NOW }) })).toBe(false)
       expect(run(round['.validate'], AT, { after: db({ guessedAt: NOW }) })).toBe(false)
-      expect(run(round['.validate'], 'checks/ABCDE/me/10', { after: { checks: { ABCDE: { me: { 10: { startedAt: NOW } } } } } })).toBe(false)
+      expect(run(round['.validate'], 'checks/ABCDE/me/x1', { after: { checks: { ABCDE: { me: { x1: { startedAt: NOW } } } } } })).toBe(false)
     })
     test('time away is whole numbers, set once', () => {
       for (const key of ['away', 'awaySeconds']) {

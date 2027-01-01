@@ -67,7 +67,7 @@ export const path = (page) => new URL(page.url()).pathname
 export const database = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('test:database')))
 
 /** A setting's dropdown, by the words in front of it. */
-export const field = (page, name) => page.locator('label', { hasText: new RegExp(`^\\s*${name}`) }).locator('select')
+export const field = (page, name) => page.locator('label', { hasText: new RegExp(`^\\s*${name}`) }).locator('select, input[type=number]')
 
 /** The "Time per round" box, in minutes, and the "No limit" switch beside it. */
 export const minutesBox = (page) => page.getByRole('spinbutton', { name: 'Minutes per round' })
@@ -110,7 +110,7 @@ export async function lookupsSettled(page) {
 export async function startGame(page, { rounds = '3', minutes = '', movement, scoring, region } = {}) {
   if (region) await field(page, 'Region').selectOption(region)
   if (movement) await field(page, 'Movement').selectOption(movement)
-  await field(page, 'Rounds').selectOption(rounds)
+  await field(page, 'Rounds').fill(rounds)
   await setMinutes(page, minutes)
   if (scoring) await field(page, 'Scoring').selectOption(scoring)
   await page.getByRole('button', { name: 'Start game' }).click()

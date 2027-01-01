@@ -32,11 +32,12 @@ const RAD = Math.PI / 180
 /**
  * The places each region picks from, and the area the spot must stay inside
  * ([south, west, north, east]): a country only partly in a region, such as
- * Russia in Europe, only counts for that part. With `distinct`, no place
- * comes up twice in one game (the smaller regions have too few for that).
+ * Russia in Europe, only counts for that part. With `varied`, small countries
+ * and those of the last rounds are held back too (see pickPlace); the other
+ * regions have too few places for that.
  */
 export const PICK_AREAS = {
-  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weigh: worldWeight, distinct: true },
+  world: { file: 'countries', names: STREET_VIEW_COUNTRIES, weigh: worldWeight, varied: true },
   usa: {
     file: 'us-states',
     // All 50 states and DC, Alaska and Hawaii included.
@@ -264,9 +265,9 @@ function loadBordersIndex() {
 
 const tileKey = ({ lat, lng }, size) => `t${Math.floor(lat / size) * size}_${Math.floor(lng / size) * size}`
 
-/** One tile of exact borders: each country's part of it, as a place. A tile with no land border is empty. */
+/** One tile of exact borders: each country's part of it, as a place. Null where there's no land border, as on Réunion: the rough outlines do there. */
 function loadTile(key, { scale, tiles }) {
-  if (!tiles.has(key)) return Promise.resolve({})
+  if (!tiles.has(key)) return Promise.resolve(null)
   borderTiles[key] ??= fetch(geoUrl(`borders/${key}`)).then((res) => {
     if (!res.ok) throw new Error(`Could not load the borders in ${key}`)
     return res.json().then((tile) =>

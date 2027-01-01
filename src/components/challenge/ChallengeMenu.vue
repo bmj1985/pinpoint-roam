@@ -17,6 +17,7 @@ import {
   speedCounts,
   useUsualTimeLimit,
 } from "../../lib/movement";
+import RoundsField from "../RoundsField.vue";
 import TimeLimitField from "../TimeLimitField.vue";
 import { ui } from "../../lib/ui";
 import { NAME_LENGTH } from "../../lib/openChallenges";
@@ -57,7 +58,7 @@ useUsualTimeLimit(form);
 const settings = computed(() => ({
   region: form.region,
   movement: form.movement,
-  rounds: Number(form.rounds),
+  rounds: form.rounds,
   timeLimit: formLimit(form),
   speed: form.speed,
 }));
@@ -229,12 +230,7 @@ function create() {
           </option>
         </select>
       </label>
-      <label :class="ui.label">
-        Rounds
-        <select v-model="form.rounds" :class="ui.input">
-          <option v-for="n in [3, 5, 10]" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
+      <RoundsField v-model="form.rounds" :region="form.region" :movement="form.movement" />
       <label :class="ui.label">
         Open for
         <select v-model="form.window" :class="ui.input">
@@ -270,8 +266,14 @@ function create() {
         List it for everyone
       </label>
       <p v-if="minimumOpen > 60" :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center']">
-        Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
-        every round.
+        <template v-if="minimumOpen > MAX_WINDOW_HOURS * 60">
+          At the full time, every round would take {{ formatHours(minimumOpen) }}, but a challenge
+          closes after 7 days at most.
+        </template>
+        <template v-else>
+          Open for at least {{ formatHours(minimumOpen) }}, so everyone can play
+          every round.
+        </template>
       </p>
       <p :class="[ui.muted, ui.small, 'sm:col-span-2 lg:self-center', minimumOpen > 60 ? 'lg:col-span-4' : 'lg:col-span-3']">
         {{ gameHint({ ...settings, scoring: newScoring(settings) }) }}

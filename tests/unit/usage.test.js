@@ -84,7 +84,7 @@ describe('what is sent', () => {
     for (const region of ['world', 'usa', 'europe', 'asia', 'africa'])
       for (const movement of ['move', 'none'])
         for (const timeLimit of [0, 60, 300, 5400, 10800])
-          for (const rounds of [3, 5, 10]) {
+          for (const rounds of [1, 5, 10, 212]) {
             usage.countGame({ region, movement, timeLimit, rounds, speed: true })
             expect(Object.keys(sent().counts).filter((k) => !allowed.test(k))).toEqual([])
           }

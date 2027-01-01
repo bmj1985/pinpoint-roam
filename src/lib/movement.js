@@ -73,7 +73,7 @@ export function roundsTotal(rounds, timeLimit) {
   const minutes = Math.floor(total / MINUTE)
   const seconds = total % MINUTE
   const words = [minutes && formatHours(minutes), seconds && `${seconds} sec`].filter(Boolean).join(' ')
-  return `${rounds} rounds × ${shortLimit(timeLimit)} = up to ${words}`
+  return `${plural(rounds, 'round')} × ${shortLimit(timeLimit)} = up to ${words}`
 }
 
 /** A time limit in words, e.g. "No limit", "10 seconds" or "90 minutes". */

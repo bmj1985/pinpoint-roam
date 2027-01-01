@@ -2,6 +2,7 @@ import { awayFrom, forgetAway } from '../lib/away'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { currentUser, database, ensureUser, firebaseConfigured, getDb } from '../lib/firebase'
+import { LONG_GAME } from '../lib/rounds'
 import { findRandomPanorama } from '../lib/randomPanorama'
 import { FAMOUS, loadFamousPlaces } from '../lib/famous'
 import { judgeGuess, maxRoundScore, newScoring, usesPlaces } from '../lib/geo'
@@ -32,6 +33,8 @@ const update = (...args) => database.update(...args)
 const set = (...args) => database.set(...args)
 const HOUR_MS = 3_600_000
 export const MAX_WINDOW_HOURS = 168
+/** How many places are looked for at a time: a game can have over 200, and Google turns away too many questions at once. */
+const SEARCHES_AT_ONCE = 10
 
 /** Pin colours, given to players in the order they finished. */
 export const PLAYER_COLORS = ['#f59e0b', '#7c3aed', '#2563eb', '#db2777', '#dc2626', '#4b5563', '#65a30d', '#0891b2']
@@ -256,8 +259,8 @@ export const useChallengeStore = defineStore('challenge', () => {
   /** Creates a challenge: picks every location up front so everyone plays the same places. */
   function create({ name: rawName, listed, rounds, timeLimit, speed, region, movement, windowHours }) {
     return withBusy('Finding locations…', async () => {
-      // Never closing before one person could play every round at the full time limit.
-      const hours = Math.max(Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24)), (rounds * (timeLimit || 0)) / 3600)
+      // Never closing before one person could play every round at the full time limit, unless that takes over a week.
+      const hours = Math.min(MAX_WINDOW_HOURS, Math.max(1, Number(windowHours) || 24, (rounds * (timeLimit || 0)) / 3600))
       const user = await signIn()
       await latestVersion()
       watchServerTime()
@@ -284,34 +287,45 @@ export const useChallengeStore = defineStore('challenge', () => {
   // Rounds played since change which countries are left out.
   const kindOf = (region, movement) => `${region}:${movement}:${recentCountries()}`
 
-  /** Starts finding places for a new challenge with these settings, unless enough are found or on their way. */
+  /** Starts finding places for a new challenge with these settings (the first few of a long one), unless enough are found or on their way. */
   function prepare({ rounds, region, movement }) {
     if (region === FAMOUS) return
     const kind = kindOf(region, movement)
+    const wanted = Math.min(rounds, SEARCHES_AT_ONCE)
     // With more places than rounds, those kept could all be small countries: it starts again.
-    if (ahead.kind !== kind || ahead.places.length > rounds) ahead = nothingAhead(kind)
+    if (ahead.kind !== kind || ahead.places.length > wanted) ahead = nothingAhead(kind)
     const { places, taken } = ahead
     const recent = recentCountries()
-    while (places.length < rounds) {
-      const place = findRandomPanorama(region, movement, { taken, recent, rounds })
+    while (places.length < wanted) {
+      const place = findRandomPanorama(region, movement, { taken, recent, rounds: wanted })
       places.push(place)
       // One that fails is forgotten: the search is made again when the place is needed.
       place.catch(() => places.includes(place) && places.splice(places.indexOf(place), 1))
     }
   }
 
-  /** Finds `rounds` places at once, starting with any `found` ahead of time (in the countries `taken`), leaving out the `recent` countries too, and calling `onEach` as each is found. */
+  /** Finds `rounds` places, several at once, starting with any `found` ahead of time (in the countries `taken`), leaving out the `recent` countries too, and calling `onEach` as each is found. */
   const findPlaces = async (rounds, region, movement, { found = [], taken = new Set(), recent, onEach = () => {} } = {}) => {
     // Famous places come from a list: no search, and no landmark twice.
     if (region === FAMOUS) return (await loadFamousPlaces()).pickFamousSet(rounds, { recent })
     const search = () => findRandomPanorama(region, movement, { taken, recent, rounds })
-    return Promise.all(
-      Array.from({ length: rounds }, async (_, i) => {
-        const { panoId, lat, lng } = await (found[i]?.catch(search) ?? search())
+    const picked = []
+    let next = 0
+    const searchOn = async () => {
+      while (next < rounds) {
+        const i = next++
+        try {
+          const { panoId, lat, lng } = await (found[i]?.catch(search) ?? search())
+          picked[i] = { panoId, lat, lng }
+        } catch (e) {
+          next = rounds // the others stop too
+          throw e
+        }
         onEach()
-        return { panoId, lat, lng }
-      }),
-    )
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(rounds, SEARCHES_AT_ONCE) }, searchOn))
+    return picked
   }
 
   /** The places found ahead for these settings, as { found, taken }. Each is used once, and any left over are dropped. */
@@ -467,6 +481,7 @@ export const useChallengeStore = defineStore('challenge', () => {
       await update(myRef(), {
         [`rounds/${index}`]: entry,
         total: (myResult.value?.total ?? 0) + entry.score,
+        ...(settings.value.rounds > LONG_GAME && { played: index + 1 }),
         roundStartedAt: null,
       })
       rememberCountry(location, settings.value.region)

@@ -52,7 +52,7 @@ for (const [address, name] of [['/', 'Challenge'], ['/single', 'Single player']]
 
 test('what was chosen on the start card is still there after closing', async ({ page }) => {
   await page.goto('/single')
-  await page.getByLabel('Rounds').selectOption('10')
+  await page.getByLabel('Rounds').fill('10')
   await button(page, 'Settings').click()
   await shut(page)
   await expect(page.getByLabel('Rounds')).toHaveValue('10')

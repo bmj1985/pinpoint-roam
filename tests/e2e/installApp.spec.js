@@ -139,11 +139,11 @@ test.describe('left open while a new version comes out', () => {
 
   test('starting a game loads the new one first, with the choices kept, and then it starts', async ({ page, context }) => {
     await deploy(context)
-    await page.getByRole('combobox', { name: 'Rounds' }).selectOption('10')
+    await page.getByRole('spinbutton', { name: 'Rounds' }).fill('10')
     await page.getByRole('button', { name: 'Start game' }).click()
     await expect(page.getByText('The game just updated to a new version')).toBeVisible()
     expect(await loadedAgain(page)).toBe(true)
-    await expect(page.getByRole('combobox', { name: 'Rounds' })).toHaveValue('10')
+    await expect(page.getByRole('spinbutton', { name: 'Rounds' })).toHaveValue('10')
     // The made-up new version is still this one, so a second press goes ahead: here, as far as the blocked map.
     await page.evaluate(() => (window.stillHere = true))
     const check = page.waitForResponse('**/?new-version-check')

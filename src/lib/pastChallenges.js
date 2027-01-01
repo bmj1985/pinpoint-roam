@@ -3,7 +3,7 @@ import { boardCloses, dailyCode, dayIn, dayOfCode, FIRST_DAILY, isDailyCode, nam
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
-import { finalRanking, hasFinished, ordinal } from './roundRankings'
+import { finalRanking, hasFinished, ordinal, roundsPlayed } from './roundRankings'
 
 /** Closed challenges and the standings over all of them, for the Past challenges page. */
 
@@ -57,7 +57,7 @@ export function pastRow(code, c, uid) {
 /** Only the challenges a player took part in. */
 export const inMyGames = (challenges, uid) => challenges.filter((c) => c?.results?.[uid])
 
-/** Finished games it takes to be ranked, the practice ones included. Brandon plans to raise this to 50. */
+/** Games it takes to be ranked, the practice ones included. Brandon plans to raise this to 50. */
 export const FEWEST_GAMES = 20
 /** Each player's first games on a board, while they learn: left out of their average once they have played more. */
 export const PRACTICE_GAMES = 10
@@ -74,6 +74,16 @@ function comparablePoints({ total, rounds }, settings) {
 }
 
 /**
+ * Everyone who played at least one round of a daily but not all of them. Quitting a bad daily doesn't protect an
+ * average: it counts all-time, and its unplayed rounds score nothing. Other challenges count only once finished.
+ */
+const quitters = (c) => (c.daily
+  ? Object.entries(c.results ?? {})
+    .filter(([, r]) => roundsPlayed(r?.rounds) > 0 && !hasFinished(r, c.settings?.rounds))
+    .map(([id, r]) => ({ ...r, id, total: r.total ?? 0, rounds: asList(r.rounds).filter(Boolean) }))
+  : [])
+
+/**
  * The all-time standings over some closed challenges: { ranked, waiting }, each by average.
  * A game's average per round is its share of the most it could earn, out of
  * 5,000, so older rules, shorter games and other time limits compare fairly. A player's first
@@ -84,7 +94,7 @@ export function allTime(challenges) {
   const players = new Map()
   for (const c of [...challenges].filter(Boolean).sort((a, b) => a.closesAt - b.closesAt)) {
     const finished = board(c)
-    for (const { id, name, photoURL, place, ...played } of finished) {
+    for (const { id, name, photoURL, place, ...played } of [...finished, ...quitters(c)]) {
       const average = (comparablePoints(played, c.settings) / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
       const p = players.get(id) ?? { id, points: 0, games: 0, wins: 0 }
       players.set(id, {

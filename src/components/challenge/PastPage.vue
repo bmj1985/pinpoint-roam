@@ -100,8 +100,9 @@ const points = (n) => Math.round(n).toLocaleString()
               <summary class="cursor-pointer">How the ranking works</summary>
               <p :class="[ui.muted, 'mt-1']">
                 Players are in order of their average points per round, out of 5,000, counted as if every round lasted 5 minutes.
-                You need {{ FEWEST_GAMES }} finished games for a place of your own. Until then you share the next place with everyone else
+                You need {{ FEWEST_GAMES }} games for a place of your own. Until then you share the next place with everyone else
                 who has fewer. Your first {{ PRACTICE_GAMES }} games are practice: once you've played more, they no longer count toward your average.
+                If you quit a daily partway, it still counts, with zero points for each round you didn't play.
               </p>
             </details>
           </template>

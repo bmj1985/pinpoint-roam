@@ -1,6 +1,6 @@
 import { loadGoogleMaps } from './googleMaps'
 import { randomPointIn } from './regions'
-import { belongsTo, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
+import { belongsTo, countryAt, loadPickArea, onLandOf, pickPlace, prepareBorders, randomPointInPlace, searchRadiusM, within } from './pickAreas'
 import { NO_MOVE } from './movement'
 import { findStretch } from './stretch'
 import { LONG_GAME } from './rounds'
@@ -135,7 +135,11 @@ export async function createSearch(regionKey, movement) {
     const inPlace = async (pano) => {
       if (!place) return true
       await prepareBorders(area, place, pano)
-      return (standingStill ? onLandOf : belongsTo)(area, place, pano)
+      if (!(standingStill ? onLandOf : belongsTo)(area, place, pano)) return false
+      // Just off a coast by a border, it's in no outline: then only if the game will count it as this country, not the next one.
+      if (area.config.file !== 'countries' || within(area, place, pano)) return true
+      const name = await countryAt(pano).catch(() => null)
+      return !name || name === place.name
     }
     if (!(await inPlace(spot))) return null
     if (!standingStill) {

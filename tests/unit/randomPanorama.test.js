@@ -167,6 +167,24 @@ describe('the random point', () => {
   })
 })
 
+describe('a spot in the water by a border, in no outline', () => {
+  // By the Szczecin Lagoon: a 115-round game went there for Germany, but it counted as a second round in Poland.
+  const spot = { lat: 53.7256, lng: 14.2788 }
+  test.each([['Germany', false], ['Poland', true]])('searched for in %s', async (name, used) => {
+    const { area, tryIn } = await createSearch('world', 'move')
+    let offered = 0
+    google.getPanorama = answering(({ location }) => {
+      if (haversineKm(location, spot) > 100) throw new Error('ZERO_RESULTS')
+      offered++
+      return photo(spot)
+    })
+    const found = []
+    for (let i = 0; i < 2000 && offered < 3; i++) found.push(await tryIn(area.places.find((p) => p.name === name)))
+    expect(offered).toBe(3)
+    expect(found.some(Boolean)).toBe(used)
+  })
+})
+
 describe('an island of a country that has land borders elsewhere', () => {
   // There are no exact borders to fetch there, which once ruled out all of Réunion, so Africa never went to France.
   test('can be picked, its coast too', async () => {

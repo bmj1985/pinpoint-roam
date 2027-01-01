@@ -1,4 +1,4 @@
-import { contains, loadFile, makePlace, PICK_AREAS } from './pickAreas'
+import { BORDER_ZONE_KM, contains, countryAt, loadFile, makePlace, PICK_AREAS } from './pickAreas'
 
 /**
  * Works out whether a pin is in the right country (state, in the USA region)
@@ -137,6 +137,17 @@ function withinKm(place, { lat, lng }, limit) {
 const landAt = (pieces, point) =>
   pieces.find((p) => contains(p, point)) ?? pieces.find((p) => withinKm(p, point, OUTLINE_SLACK_KM))
 
+/**
+ * The same for countries, but near a land border by the exact borders, as the
+ * picking does: the rough outlines put a strip of Rwanda in Tanzania.
+ */
+async function countryPieceAt(pieces, point) {
+  const rough = landAt(pieces, point)
+  if (!rough) return undefined // at sea
+  const name = await countryAt(point).catch(() => rough.name)
+  return name === rough.name ? rough : pieces.find((p) => p.name === name && (contains(p, point) || withinKm(p, point, BORDER_ZONE_KM))) ?? rough
+}
+
 const share = (a, b) => a.some((c) => b.includes(c))
 
 let countries
@@ -173,8 +184,7 @@ export async function comparePlaces(regionKey, guess, answer) {
     const abroad = pieces.some((p) => p.name !== PICK_AREAS.usa.parent && contains(p, guess))
     return { rightContinent: false, rightCountry: !abroad && inState === answerState }
   }
-  const here = landAt(pieces, answer)
-  const there = landAt(pieces, guess)
+  const [here, there] = await Promise.all([answer, guess].map((point) => countryPieceAt(pieces, point)))
   if (!here) return {}
   const onContinent = there
     ? share(there.continents, here.continents)
@@ -192,7 +202,7 @@ export async function comparePlaces(regionKey, guess, answer) {
  */
 export async function countryFound(guess, answer) {
   if (guess?.lat == null || !(await comparePlaces('world', guess, answer)).rightCountry) return null
-  return landAt(await loadCountryPieces(), answer).name
+  return (await countryPieceAt(await loadCountryPieces(), answer)).name
 }
 
 /** The outlines shorten some names. These are the ones players see in full. */
@@ -233,11 +243,12 @@ function fullName(piece) {
 export async function namePlaces(regionKey, guess, answer) {
   const pieces = await loadCountryPieces()
   const states = regionKey === 'usa' ? await loadStates() : null
-  const here = landAt(states ?? pieces, answer)
+  const pieceAt = (point) => (states ? landAt(states, point) : countryPieceAt(pieces, point))
+  const here = await pieceAt(answer)
   if (!here) return null
   if (guess?.lat == null) return { answer: fullName(here), guess: '', right: false }
   const right = Boolean((await comparePlaces(regionKey, guess, answer)).rightCountry)
   const abroad = states && pieces.find((p) => p.name !== PICK_AREAS.usa.parent && contains(p, guess))
-  const there = right ? here : abroad || landAt(states ?? pieces, guess)
+  const there = right ? here : abroad || (await pieceAt(guess))
   return { answer: fullName(here), guess: fullName(there), right }
 }

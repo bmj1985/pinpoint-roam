@@ -19,6 +19,8 @@ describe('the country a round counts for on the country badges', () => {
     ['Paris for French Guiana', at(48.8, 2.3), at(4, -53), null],
     ['no pin, as time ran out', { timedOut: true, score: 0 }, COLUMBUS, null],
     ['an answer at sea', COLUMBUS, at(40, -40), null],
+    ['the edge of Rwanda, which the rough outlines put in Tanzania', at(-1.95, 30.06), at(-2.3041, 30.8407), 'Rwanda'],
+    ['Tanzania for the edge of Rwanda', at(-3, 33), at(-2.3041, 30.8407), null],
   ])('%s', async (_, guess, answer, expected) => expect(await countryFound(guess, answer)).toBe(expected))
 })
 
@@ -30,6 +32,7 @@ describe('the places named after a round', () => {
     ['no pin, as time ran out', 'world', null, COLUMBUS, { answer: 'United States of America', guess: '', right: false }],
     ['shortened names in full', 'world', at(-3, 23), at(44, 18), { answer: 'Bosnia and Herzegovina', guess: 'Democratic Republic of the Congo', right: false }],
     ['a far part of a country', 'world', at(48.8, 2.3), at(4, -53), { answer: 'France (South America)', guess: 'France', right: false }],
+    ['the exact country at a border', 'world', at(-1.95, 30.06), at(-2.3041, 30.8407), { answer: 'Rwanda', guess: 'Rwanda', right: true }],
     ['the wrong state', 'usa', at(34, -118), COLUMBUS, { answer: 'Ohio', guess: 'California', right: false }],
     ['the right state', 'usa', at(41, -82.5), COLUMBUS, { answer: 'Ohio', guess: 'Ohio', right: true }],
     ['a pin over the border from the states', 'usa', at(45, -78), COLUMBUS, { answer: 'Ohio', guess: 'Canada', right: false }],

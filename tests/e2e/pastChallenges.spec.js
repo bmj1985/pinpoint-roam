@@ -44,6 +44,12 @@ test('closed dailies and your own challenges, apart and newest first, without ot
   await expect(page.getByRole('region', { name: 'Your challenges' }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('Another group')).toHaveCount(0)
   await expect(page.getByText(longDate(FIRST_DAILY))).toHaveCount(0)
+  // A date is smaller than the title over it, and another color.
+  const look = (level) => page.getByRole('region', { name: 'Dailies' }).getByRole('heading', { level }).first()
+    .evaluate((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), color: getComputedStyle(e).color }))
+  const [title, date] = [await look(2), await look(3)]
+  expect(date.size).toBeLessThan(title.size)
+  expect(date.color).not.toBe(title.color)
 })
 
 test('the switch shows dailies or your challenges', async ({ page }) => {

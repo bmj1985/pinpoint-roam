@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, earliestDay, isDailyCode, latestDay, nextMidnight, previousDay, dayOfCode, FIRST_DAILY, nameOfCode, nextDay, TRACK_IDS, trackOfCode, TRACKS } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayIn, dayStarts, earliestDay, isDailyCode, latestDay, longDate, nextMidnight, previousDay, dayOfCode, FIRST_DAILY, nameOfCode, nextDay, TRACK_IDS, trackOfCode, TRACKS } from '../../src/lib/daily'
 import { CODE_LENGTH, randomCode } from '../../src/lib/codes'
 
 describe('the daily challenge', () => {
@@ -56,6 +56,10 @@ describe('the daily challenge', () => {
   test('named by its day', () => {
     expect(dailyName('2026-12-21')).toBe('The Daily · Mon, Dec 21')
     expect(dailyName('2027-01-01')).toBe('The Daily · Fri, Jan 1')
+  })
+  test('dates in full, for headings', () => {
+    expect(['2027-01-01', '2026-12-22', '2026-12-23', '2026-12-11'].map(longDate))
+      .toEqual(['January 1st, 2027', 'December 22nd, 2026', 'December 23rd, 2026', 'December 11th, 2026'])
   })
   test('the day before', () => {
     expect(previousDay('2026-12-21')).toBe('2026-12-20')

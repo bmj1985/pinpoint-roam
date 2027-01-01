@@ -1,5 +1,5 @@
 import { creatorLine } from './creator'
-import { boardCloses, dailyCode, dayName, dayOfCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, trackOfCode, TRACK_IDS, TRACKS } from './daily'
+import { boardCloses, dailyCode, dayIn, dayOfCode, FIRST_DAILY, isDailyCode, nameOfCode, nextDay, trackOfCode, TRACK_IDS, TRACKS } from './daily'
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
@@ -17,17 +17,19 @@ export const board = (c) =>
   )
 
 /**
- * What has closed, newest first: every daily so far on every
+ * What has closed, newest day first: every daily so far on every
  * track, whose codes follow from the date, and the player's own challenges ({ code: closesAt }).
+ * A daily's `day` is its own, though its board closes on the next, and a challenge's is the one it closed on here.
+ * Within a day the dailies come first, in the order of the tracks.
  */
 export function pastEntries(mine, now) {
   const list = Object.entries(mine ?? {})
     .filter(([, closesAt]) => closesAt <= now)
-    .map(([code, closesAt]) => ({ code, closesAt, daily: false }))
+    .map(([code, closesAt]) => ({ code, closesAt, day: dayIn(closesAt), daily: false }))
   for (let day = FIRST_DAILY; boardCloses(day) <= now; day = nextDay(day)) {
-    for (const track of TRACK_IDS) if (day >= TRACKS[track].first) list.push({ code: dailyCode(day, track), closesAt: boardCloses(day), daily: true, track })
+    for (const track of TRACK_IDS) if (day >= TRACKS[track].first) list.push({ code: dailyCode(day, track), closesAt: boardCloses(day), day, daily: true, track })
   }
-  return list.sort((a, b) => b.closesAt - a.closesAt)
+  return list.sort((a, b) => b.day.localeCompare(a.day) || b.daily - a.daily || b.closesAt - a.closesAt)
 }
 
 /** A closed challenge's line on the Past tab, or null if nobody finished it (or nobody opened that daily). */
@@ -41,8 +43,9 @@ export function pastRow(code, c, uid) {
     about: describeSettings(c.settings),
     closesAt: c.closesAt,
     daily: Boolean(c.daily),
-    // Which of the day's games it was, and when.
-    ...(isDailyCode(code) && { track: trackOfCode(code), day: dayName(dayOfCode(code)) }),
+    day: isDailyCode(code) ? dayOfCode(code) : dayIn(c.closesAt),
+    // Which of the day's games it was.
+    ...(isDailyCode(code) && { track: trackOfCode(code) }),
     finished: players.length,
     winners: players.filter((p) => p.place === 1).map(({ id, name }) => ({ id, name })),
     myPlace: players.find((p) => p.id === uid)?.place ?? null,

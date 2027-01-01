@@ -1,5 +1,5 @@
 import { expect, expectFits, test } from '../support/game.js'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, FIRST_DAILY, nextDay, previousDay } from '../../src/lib/daily.js'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, FIRST_DAILY, longDate, nextDay, previousDay } from '../../src/lib/daily.js'
 
 // Late enough for three past dailies, whenever the tests run.
 const today = nextDay(nextDay(nextDay(FIRST_DAILY)))
@@ -43,7 +43,7 @@ test('closed dailies and your own challenges, apart and newest first, without ot
   await expect(page.getByRole('region', { name: 'Dailies' }).getByRole('listitem')).toHaveCount(2)
   await expect(page.getByRole('region', { name: 'Your challenges' }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('Another group')).toHaveCount(0)
-  await expect(page.getByText(dailyName(FIRST_DAILY))).toHaveCount(0)
+  await expect(page.getByText(longDate(FIRST_DAILY))).toHaveCount(0)
 })
 
 test('the switch shows dailies or your challenges', async ({ page }) => {
@@ -52,7 +52,7 @@ test('the switch shows dailies or your challenges', async ({ page }) => {
   await expect(rows(page)).toHaveCount(2)
   await pick(page, 'My challenges')
   await expect(page.getByText('Family night')).toBeVisible()
-  await expect(page.getByText(/^(The Daily|Hare|Tortoise) ·/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0)
 })
 
 test('one opens its final leaderboard, and Back returns to the same list', async ({ page }) => {
@@ -116,6 +116,7 @@ test.describe('on a small phone', () => {
     // One list, newest first.
     await expect(rows(page)).toHaveCount(3)
     await expect(rows(page).nth(1)).toContainText('Family night')
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText([longDate(yesterday), longDate(previousDay(yesterday))])
     await expect(page.getByRole('region')).toHaveCount(0)
     await expectFits(page)
     await page.getByRole('tab', { name: 'All-time' }).click()

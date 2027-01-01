@@ -27,11 +27,15 @@ export const usePastStore = defineStore('past', () => {
   const entries = computed(() => pastEntries(mine.value, now.value))
   const picked = computed(() => entries.value.filter((e) =>
     !hidden.codes[e.code] && (filter.value === 'all' || e.daily === (filter.value === 'daily'))))
-  const page = computed(() => picked.value.slice(0, limit.value))
-  const more = computed(() => picked.value.length > limit.value)
-  /** Each with its `batch`: 0 for the first ones, 1 for those the first "Show more" added, and so on. */
+  /** As many as the limit, and the rest of the last one's day's dailies, so "Show more" never splits them. */
+  const page = computed(() => {
+    const last = picked.value[limit.value - 1]?.day
+    return picked.value.filter((e, i) => i < limit.value || (e.daily && e.day === last))
+  })
+  const more = computed(() => picked.value.length > page.value.length)
+  /** Each with its `batch`: 0 for the first ones, 1 for those the first "Show more" added, and so on. A day's dailies are all in one. */
   const rows = computed(() => page.value
-    .map(({ code }, i) => ({ batch: Math.floor(i / PAGE), row: read[code] && pastRow(code, read[code], uid.value) }))
+    .map(({ code, day, daily }, i) => ({ batch: Math.floor((daily ? page.value.findIndex((e) => e.day === day) : i) / PAGE), row: read[code] && pastRow(code, read[code], uid.value) }))
     .filter(({ row }) => row)
     .map(({ batch, row }) => ({ ...row, batch })))
 

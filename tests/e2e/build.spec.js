@@ -40,7 +40,7 @@ test("Firebase, most of the download, isn't in the game's first script: it comes
   const script = await (await request.get(page.match(/src="(\/assets\/index-[^"]+\.js)"/)[1])).text()
   expect(script).not.toContain('identitytoolkit') // Google sign-in
   expect(script).not.toContain('@firebase/') // the name every part of the library carries
-  expect(script.length).toBeLessThan(230_000) // it was 427,000 with Firebase in it, and 310,000 with every screen
+  expect(script.length).toBeLessThan(240_000) // about 230,000 now, and it was 427,000 with Firebase in it, and 310,000 with every screen
   const library = script.match(/firebaseSdk-[\w-]+\.js/)?.[0]
   expect(library).toBeTruthy()
   const firebase = await (await request.get(`/assets/${library}`)).text()

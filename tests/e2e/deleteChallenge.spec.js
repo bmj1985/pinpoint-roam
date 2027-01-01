@@ -162,7 +162,7 @@ test('Past challenges has them too, and a hidden one still counts in All-time', 
   await expect(row(page, 'Past shared')).toHaveCount(0)
   await page.getByRole('tab', { name: 'All-time' }).click()
   await button(page, 'My challenges').click()
-  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('1/20')
+  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('1 of 20 games')
 })
 
 test('someone looking at it when it goes is told, back on the menu', async ({ page }) => {

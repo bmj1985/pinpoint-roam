@@ -1,4 +1,5 @@
 import { CODE_CHARS } from './codes'
+import { ordinal } from './roundRankings'
 
 /**
  * Three challenges a day (the tracks below), the same for everyone, with no
@@ -98,6 +99,12 @@ export const trackOfCode = (code) => TRACK_IDS.find((id) => TRACKS[id].letter ==
 const nameFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
 /** "Mon, Dec 21". */
 export const dayName = (day) => nameFormat.format(utcOf(day))
+const monthFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' })
+/** "January 1st, 2027". */
+export function longDate(day) {
+  const d = new Date(utcOf(day))
+  return `${monthFormat.format(d)} ${ordinal(d.getUTCDate())}, ${d.getUTCFullYear()}`
+}
 /** "The Daily · Mon, Dec 21". */
 export const dailyName = (day, track = THE_DAILY) => `${TRACKS[track].name} · ${dayName(day)}`
 /** The same from a daily's code. Goes by the code, as The Daily was saved as "Daily" at first, and Hare as "Lightning". */

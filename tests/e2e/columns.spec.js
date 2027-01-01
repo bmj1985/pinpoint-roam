@@ -1,5 +1,5 @@
 import { expect, expectFits, test } from '../support/game.js'
-import { boardCloses, dailyCode, dailyName, dayName, FIRST_DAILY, nextDay, TRACK_IDS, TRACKS } from '../../src/lib/daily.js'
+import { boardCloses, dailyCode, dailyName, FIRST_DAILY, longDate, nextDay, TRACK_IDS, TRACKS } from '../../src/lib/daily.js'
 
 // The wider cards and columns that save computers scrolling, and phones keeping one column.
 const HOUR = 3_600_000
@@ -165,22 +165,41 @@ test.describe('with every kind of daily', () => {
   const days = [TRACKS.hare.first, nextDay(TRACKS.hare.first)]
   const all = Object.fromEntries(days.flatMap((day) => TRACK_IDS.map((track) => [dailyCode(day, track), { ...challenge(dailyName(day, track), players(0, 3), 0), daily: day, closesAt: boardCloses(day) }])))
   test.use({ data: { challenges: all, myChallenges: { me: {} } } })
-  test('the Daily filter has a column for each on a laptop, and one list by date on a phone', async ({ page }) => {
+  test('dailies are under a heading for each date, side by side on a laptop and one below the other on a phone', async ({ page }) => {
     await page.clock.install({ time: boardCloses(days[1]) + HOUR })
     await page.clock.resume()
     await page.setViewportSize(LAPTOP)
     await page.goto('/past')
     await page.getByRole('button', { name: 'Daily', exact: true }).click()
-    for (const track of TRACK_IDS) {
-      const rows = page.getByRole('region', { name: TRACKS[track].name }).getByRole('listitem')
-      await expect(rows).toHaveCount(2)
-      await expect(rows.first()).toContainText(dayName(days[1]))
+    const headings = [longDate(days[1]), longDate(days[0])]
+    const inOrder = async () => {
+      await expect(page.getByRole('heading', { level: 3 })).toHaveText(headings)
+      await expect(page.getByRole('listitem')).toHaveText([1, 2].flatMap(() => TRACK_IDS.map((id) => new RegExp(`^\\s*${TRACKS[id].name}(?! ·)`))))
     }
+    await inOrder()
     expect(await columns(page.getByRole('listitem'))).toBe(3)
     await page.setViewportSize(PHONE)
-    await expect(page.getByRole('region')).toHaveCount(0)
-    await expect(page.getByRole('listitem').nth(1)).toContainText('Hare · ')
+    await inOrder()
+    expect(await columns(page.getByRole('listitem'))).toBe(1)
     await expectFits(page)
+  })
+})
+
+test.describe('with more than one page of dailies', () => {
+  const days = Array.from({ length: 8 }, () => TRACKS.hare.first)
+  days.forEach((_, i) => i && (days[i] = nextDay(days[i - 1])))
+  const all = Object.fromEntries(days.flatMap((day) => TRACK_IDS.map((track) => [dailyCode(day, track), { ...challenge(dailyName(day, track), players(0, 3), 0), daily: day, closesAt: boardCloses(day) }])))
+  test.use({ data: { challenges: all, myChallenges: { me: {} } } })
+  test('the last date shown has all three of its games, and Show more starts with the next date', async ({ page }) => {
+    await page.clock.install({ time: boardCloses(days.at(-1)) + HOUR })
+    await page.clock.resume()
+    await page.setViewportSize(LAPTOP)
+    await page.goto('/past')
+    await expect(page.getByRole('listitem')).toHaveCount(21)
+    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(7)
+    await page.getByRole('button', { name: 'Show more' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(24)
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText(days.map(longDate).reverse())
   })
 })
 

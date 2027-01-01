@@ -12,16 +12,22 @@ describe('what has closed', () => {
     const between = boardCloses('2026-12-21') + 5
     const list = pastEntries({ OPEN2: noon + 1, MINE2: between }, noon)
     expect(list).toEqual([
-      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), daily: true, track: 'daily' },
-      { code: 'MINE2', closesAt: between, daily: false },
-      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), daily: true, track: 'daily' },
-      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), daily: true, track: 'daily' },
+      { code: dailyCode('2026-12-22'), closesAt: boardCloses('2026-12-22'), day: '2026-12-22', daily: true, track: 'daily' },
+      { code: 'MINE2', closesAt: between, day: '2026-12-22', daily: false },
+      { code: dailyCode('2026-12-21'), closesAt: boardCloses('2026-12-21'), day: '2026-12-21', daily: true, track: 'daily' },
+      { code: dailyCode('2026-12-20'), closesAt: boardCloses('2026-12-20'), day: '2026-12-20', daily: true, track: 'daily' },
     ])
   })
   test('Hare and Tortoise start on their first day', () => {
     const day = (code) => pastEntries(null, Date.parse('2026-12-24T18:00:00Z')).filter((e) => e.closesAt === boardCloses(code)).map((e) => e.track)
     expect(day('2026-12-22')).toEqual(['daily'])
     expect(day('2026-12-23')).toEqual(['daily', 'hare', 'tortoise'])
+  })
+  test("a day's dailies come before the challenges that closed on it, even one that closed after their board did", () => {
+    // In local time, as a challenge goes under the day it closed on here.
+    const closed = (hour) => new Date(2026, 11, 22, hour).getTime()
+    const mine = { EARLY: closed(3), LATER: closed(23) }
+    expect(pastEntries(mine, noon).map((e) => e.code)).toEqual([dailyCode('2026-12-22'), 'LATER', 'EARLY', dailyCode('2026-12-21'), dailyCode('2026-12-20')])
   })
   test("a daily isn't past until its day is over everywhere", () => {
     const codes = (time) => pastEntries(null, Date.parse(time)).map((e) => e.code)

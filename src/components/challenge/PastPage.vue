@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted } from 'vue'
-import { TRACK_IDS, TRACKS } from '../../lib/daily'
 import { currentUser } from '../../lib/firebase'
 import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
 import { leave, leaveLabel } from '../../lib/route'
@@ -24,21 +23,16 @@ const FILTERS = { all: 'All', daily: 'Daily', mine: 'My challenges' }
 const GROUPS = { daily: 'The Daily', mine: 'My challenges' }
 const count = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 /**
- * On computers, what's shown is apart by kind if there's more than one: dailies from challenges, as a daily takes less
- * room, and with only dailies picked, each of the day's games. Phones have one list, newest first.
+ * On computers, dailies are apart from challenges if there are both, as a daily takes less room. Phones have one list,
+ * newest first.
  */
 const groups = computed(() => {
-  const kinds = past.filter === 'daily'
-    ? TRACK_IDS.map((id) => ({ title: `${TRACKS[id].icon} ${TRACKS[id].name}`, rows: past.rows.filter((c) => c.track === id).map((c) => ({ ...c, name: c.day })) }))
-    : [{ title: 'Dailies', rows: past.rows.filter((c) => c.daily) }, { title: 'Your challenges', rows: past.rows.filter((c) => !c.daily) }]
+  const kinds = [{ title: 'Dailies', rows: past.rows.filter((c) => c.daily) }, { title: 'Your challenges', rows: past.rows.filter((c) => !c.daily) }]
   const some = kinds.filter((g) => g.rows.length)
   return roomy.value && some.length > 1 ? some : [{ title: undefined, rows: past.rows }]
 })
 /** Challenges get twice the room of the dailies beside them. */
-const groupColumns = computed(() => {
-  if (groups.value.length < 2) return ''
-  return past.filter === 'daily' ? 'grid grid-cols-3 gap-x-8' : 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-8'
-})
+const groupColumns = computed(() => (groups.value.length > 1 ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-8' : ''))
 const boards = computed(() => inColumns([...past.standings.ranked, ...past.standings.waiting]))
 const points = (n) => Math.round(n).toLocaleString()
 </script>
@@ -65,7 +59,7 @@ const points = (n) => Math.round(n).toLocaleString()
           <div v-if="past.rows.length" :class="groupColumns">
             <section v-for="g in groups" :key="g.title" :aria-label="g.title">
               <h2 v-if="g.title" class="border-b border-[#e5e0cf] pb-1 font-bold text-brand">{{ g.title }}</h2>
-              <PastList :rows="g.rows" />
+              <PastList :rows="g.rows" :across="roomy && past.filter === 'daily'" />
             </section>
           </div>
           <p v-else-if="!past.loading && !past.failed" :class="[ui.muted, 'text-center']">

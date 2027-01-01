@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { currentUser } from '../../lib/firebase'
-import { FEWEST_GAMES, PRACTICE_GAMES } from '../../lib/pastChallenges'
+import { FEWEST_GAMES, PRACTICE_GAMES, rankLine, TOP, topPlayers } from '../../lib/pastChallenges'
 import { leave, leaveLabel } from '../../lib/route'
 import { inColumns } from '../../lib/roundRankings'
 import { switchTab } from '../../lib/keys'
@@ -33,7 +33,10 @@ const groups = computed(() => {
 })
 /** Challenges get twice the room of the dailies beside them. */
 const groupColumns = computed(() => (groups.value.length > 1 ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-8' : ''))
-const boards = computed(() => inColumns([...past.standings.ranked, ...past.standings.waiting]))
+const listed = computed(() => topPlayers(past.standings, past.uid))
+/** The top players, in two columns on computers if there are more than five, and your own line under them if you're not one. */
+const boards = computed(() => [...inColumns(listed.value.top, TOP / 2), ...(listed.value.below ? [[listed.value.me]] : [])])
+const wideBoard = computed(() => listed.value.top.length > TOP / 2)
 const points = (n) => Math.round(n).toLocaleString()
 </script>
 
@@ -72,32 +75,33 @@ const points = (n) => Math.round(n).toLocaleString()
         <template v-else>
           <PickOne v-model="past.group" :choices="GROUPS" />
           <p :class="[ui.muted, ui.small, 'text-center']">
-            {{ past.group === 'daily' ? 'Everyone who has finished The Daily.' : 'Only challenges you played in.' }}
+            {{ `The top ${TOP} in ${past.group === 'daily' ? 'The Daily' : 'the challenges you played in'}, by average points per round.` }}
           </p>
           <template v-if="!past.loading && !past.failed">
-            <p v-if="!past.standings.ranked.length" class="text-center">Nobody has finished {{ FEWEST_GAMES }} games yet.</p>
+            <p class="text-center font-semibold">{{ rankLine(past.standings, listed.me) }}</p>
             <!-- A long board goes on in a second column, and a short one stays narrow, with each name near its points. -->
-            <div v-if="boards[0].length" :class="boards.length > 1 ? 'grid gap-x-8 lg:grid-cols-2' : 'mx-auto w-full max-w-[560px]'">
-              <table v-for="(part, i) in boards" :key="i" class="w-full self-start">
+            <div v-if="boards[0].length" :class="wideBoard ? 'grid gap-x-8 lg:grid-cols-2' : 'mx-auto w-full max-w-[560px]'">
+              <table
+                v-for="(part, i) in boards"
+                :key="i"
+                :class="['w-full self-start', listed.below && i === boards.length - 1 && 'mt-2 border-t-2 border-[#e5e0cf] lg:col-span-2']"
+              >
                 <tr v-for="p in part" :key="p.id" :class="p.id === past.uid && 'bg-[#fef3c7]'">
-                  <td :class="[ui.td, 'w-8 pl-1 align-top font-bold']">{{ p.place === 1 ? '🏆' : p.place ? `${p.place}.` : '' }}</td>
+                  <td :class="[ui.td, 'w-8 pl-1 align-top font-bold']"><span class="inline-block min-w-7">{{ p.place === 1 && p.games >= FEWEST_GAMES ? '🏆' : `${p.place}.` }}</span></td>
                   <td :class="[ui.td, 'w-full max-w-0']">
                     <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" class="max-w-full font-semibold" />
-                    <span :class="[ui.muted, ui.small, 'block']"><template v-if="p.average != null">avg {{ points(p.average) }} · </template>{{ count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
+                    <span :class="[ui.muted, ui.small, 'block']">{{ p.games < FEWEST_GAMES ? `${p.games} of ${FEWEST_GAMES} games` : count(p.games, 'game') }} · {{ count(p.wins, 'win') }}</span>
                   </td>
-                  <td :class="[ui.tdNum, 'pr-1 align-top whitespace-nowrap']">
-                    <template v-if="p.place">{{ points(p.rating) }}</template>
-                    <span v-else :class="[ui.muted, ui.small, 'font-normal']">{{ p.games }}/{{ FEWEST_GAMES }}</span>
-                  </td>
+                  <td :class="[ui.tdNum, 'pr-1 align-top whitespace-nowrap']">{{ points(p.average) }}</td>
                 </tr>
               </table>
             </div>
             <details :class="ui.small">
-              <summary class="cursor-pointer">How the rating works</summary>
+              <summary class="cursor-pointer">How the ranking works</summary>
               <p :class="[ui.muted, 'mt-1']">
-                It's your average points per round, out of 5,000, counted as if every round lasted 5 minutes. With only a few games it's pulled toward everyone's
-                average, so a lucky run counts for less than many good games. You need {{ FEWEST_GAMES }} finished games to be ranked,
-                and your first {{ PRACTICE_GAMES }} are practice: they don't count toward your average.
+                Players are in order of their average points per round, out of 5,000, counted as if every round lasted 5 minutes.
+                You need {{ FEWEST_GAMES }} finished games for a place of your own. Until then you share the next place with everyone else
+                who has fewer. Your first {{ PRACTICE_GAMES }} games are practice: once you've played more, they no longer count toward your average.
               </p>
             </details>
           </template>

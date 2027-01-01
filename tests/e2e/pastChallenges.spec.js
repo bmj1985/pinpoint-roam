@@ -44,6 +44,12 @@ test('closed dailies and your own challenges, apart and newest first, without ot
   await expect(page.getByRole('region', { name: 'Your challenges' }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('Another group')).toHaveCount(0)
   await expect(page.getByText(longDate(FIRST_DAILY))).toHaveCount(0)
+  // A date is smaller than the title over it, and another color.
+  const look = (level) => page.getByRole('region', { name: 'Dailies' }).getByRole('heading', { level }).first()
+    .evaluate((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), color: getComputedStyle(e).color }))
+  const [title, date] = [await look(2), await look(3)]
+  expect(date.size).toBeLessThan(title.size)
+  expect(date.color).not.toBe(title.color)
 })
 
 test('the switch shows dailies or your challenges', async ({ page }) => {
@@ -81,11 +87,11 @@ test('after a reload, a leaderboard opened from the list still says Back, and op
   await expect(page).toHaveURL('/')
 })
 
-test('all-time: too few games waits, and your challenges have their own board', async ({ page }) => {
+test('all-time: under 20 games everyone is tied for 1st, and your challenges have their own board', async ({ page }) => {
   await page.goto('/past')
   await page.getByRole('tab', { name: 'All-time' }).click()
-  await expect(page.getByText('Nobody has finished 20 games yet.')).toBeVisible()
-  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('2/20')
+  await expect(page.getByText("You're tied for 1st: 19 games to be ranked")).toBeVisible()
+  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText(/1\..*2 of 20 games · 1 win.*3,200/s)
   await expect(page.getByTestId('map')).toHaveCount(0)
 })
 
@@ -98,13 +104,14 @@ test.describe('with enough games', () => {
     challenges: { ...past, ...more },
     myChallenges: { me: { ...myChallenges.me, ...Object.fromEntries(Object.entries(more).map(([code, c]) => [code, c.closesAt])) } },
   } })
-  test('all-time ranks by rating, with the average, games and wins', async ({ page }) => {
+  test('all-time ranks by average, with the games and wins', async ({ page }) => {
     await page.goto('/past')
     await page.getByRole('tab', { name: 'All-time' }).click()
     await pick(page, 'My challenges')
     const row = page.getByRole('row', { name: /Test P\./ })
     await expect(row).toContainText('🏆')
-    await expect(row).toContainText(/avg 2,880 · 20 games · 19 wins/)
+    await expect(row).toContainText(/20 games · 19 wins.*2,880/s)
+    await expect(page.getByText('Your rank: 1st of 2')).toBeVisible()
   })
 })
 

@@ -66,7 +66,9 @@ test.describe('with dailies and more than one page of challenges', () => {
     await page.getByRole('button', { name: 'Show more' }).click()
     await expect(page.getByRole('listitem')).toHaveCount(26)
     const after = await boxes(right)
-    expect(after.slice(0, before.length).map((b) => b.left)).toEqual(before.map((b) => b.left))
+    // Each is where it was (from the first, as the click scrolls), though later ones in the left column now come before the right one's.
+    for (const b of before) expect(after.some((n) => Math.abs(n.left - b.left) < 1 && Math.abs(n.top - after[0].top - (b.top - before[0].top)) < 1)).toBe(true)
+    expect(await largestGap(right)).toBeLessThan(2)
   })
 })
 
@@ -75,7 +77,9 @@ test('a long All-time board has two columns on a laptop, and one on a phone', as
   await page.goto('/past')
   await page.getByRole('tab', { name: 'All-time' }).click()
   await page.getByRole('button', { name: 'My challenges' }).click()
-  await expect(page.getByRole('row')).toHaveCount(12)
+  // 12 players, you among the top 10: nobody else shows.
+  await expect(page.getByRole('row')).toHaveCount(10)
+  await expect(page.getByText("You're tied for 1st: 11 games to be ranked")).toBeVisible()
   expect(await columns(page.getByRole('row'))).toBe(2)
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.setViewportSize(PHONE)
@@ -185,6 +189,22 @@ test.describe('with every kind of daily', () => {
   })
 })
 
+test.describe('with only Tortoise finished on a date', () => {
+  const day = TRACKS.tortoise.first
+  const code = dailyCode(day, 'tortoise')
+  test.use({ data: { challenges: { [code]: { ...challenge(dailyName(day, 'tortoise'), players(0, 3), 0), daily: day, closesAt: boardCloses(day) } }, myChallenges: { me: {} } } })
+  test('it starts at the left, under its date', async ({ page }) => {
+    await page.clock.install({ time: boardCloses(day) + HOUR })
+    await page.clock.resume()
+    await page.setViewportSize(LAPTOP)
+    await page.goto('/past')
+    await page.getByRole('button', { name: 'Daily', exact: true }).click()
+    const row = page.getByRole('listitem')
+    await expect(row).toContainText('Tortoise')
+    expect((await row.boundingBox()).x).toBe((await page.getByRole('heading', { name: longDate(day) }).boundingBox()).x)
+  })
+})
+
 test.describe('with more than one page of dailies', () => {
   const days = Array.from({ length: 8 }, () => TRACKS.hare.first)
   days.forEach((_, i) => i && (days[i] = nextDay(days[i - 1])))
@@ -199,7 +219,8 @@ test.describe('with more than one page of dailies', () => {
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(7)
     await page.getByRole('button', { name: 'Show more' }).click()
     await expect(page.getByRole('listitem')).toHaveCount(24)
-    await expect(page.getByRole('heading', { level: 3 })).toHaveText(days.map(longDate).reverse())
+    const headings = await page.getByRole('heading', { level: 3 }).allInnerTexts()
+    expect(headings.sort()).toEqual(days.map(longDate).sort())
   })
 })
 

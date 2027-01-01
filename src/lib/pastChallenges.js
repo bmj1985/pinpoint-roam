@@ -3,7 +3,7 @@ import { boardCloses, dailyCode, dayIn, dayOfCode, FIRST_DAILY, isDailyCode, nam
 import { DISTANCE_SCALE_KM, distanceScale, MAX_ROUND_SCORE, maxRoundScore, scoreGuess } from './geo'
 import { describeSettings } from './openChallenges'
 import { removalFor } from './removeChallenge'
-import { finalRanking, hasFinished } from './roundRankings'
+import { finalRanking, hasFinished, ordinal } from './roundRankings'
 
 /** Closed challenges and the standings over all of them, for the Past challenges page. */
 
@@ -59,10 +59,8 @@ export const inMyGames = (challenges, uid) => challenges.filter((c) => c?.result
 
 /** Finished games it takes to be ranked, the practice ones included. Brandon plans to raise this to 50. */
 export const FEWEST_GAMES = 20
-/** Each player's first games on a board, while they learn: left out of their average. */
+/** Each player's first games on a board, while they learn: left out of their average once they have played more. */
 export const PRACTICE_GAMES = 10
-/** Each player's rating starts from this many games at the group's average, so a few good games count for less than many. */
-export const STARTING_GAMES = 10
 
 /**
  * A game's points as if its rounds had the usual time limit, so games of any
@@ -76,47 +74,58 @@ function comparablePoints({ total, rounds }, settings) {
 }
 
 /**
- * The all-time standings over some closed challenges: { ranked, waiting }.
+ * The all-time standings over some closed challenges: { ranked, waiting }, each by average.
  * A game's average per round is its share of the most it could earn, out of
  * 5,000, so older rules, shorter games and other time limits compare fairly. A player's first
- * PRACTICE_GAMES don't count toward it. The rating is their average with STARTING_GAMES games at the group's average added in.
- * `waiting` has the players with too few games to be ranked, whose average is
- * null until a game counts.
+ * PRACTICE_GAMES count only until they have played more.
+ * `waiting` has the players with too few games to be ranked, who all share the place after the ranked ones.
  */
 export function allTime(challenges) {
   const players = new Map()
-  let points = 0
-  let counted = 0 // games past each player's practice
   for (const c of [...challenges].filter(Boolean).sort((a, b) => a.closesAt - b.closesAt)) {
     const finished = board(c)
     for (const { id, name, photoURL, place, ...played } of finished) {
       const average = (comparablePoints(played, c.settings) / (c.settings.rounds * maxRoundScore(c.settings))) * MAX_ROUND_SCORE
       const p = players.get(id) ?? { id, points: 0, games: 0, wins: 0 }
-      const counts = p.games >= PRACTICE_GAMES
       players.set(id, {
         ...p, name, photoURL, // as in their latest game
-        points: p.points + (counts ? average : 0),
+        points: (p.games === PRACTICE_GAMES ? 0 : p.points) + average, // practice is over: start again
         games: p.games + 1,
         wins: p.wins + (place === 1 && finished.length > 1 ? 1 : 0),
       })
-      if (counts) {
-        points += average
-        counted++
-      }
     }
   }
-  const all = [...players.values()].map(({ points: own, ...p }) => {
-    const n = p.games - PRACTICE_GAMES
-    if (n <= 0) return { ...p, average: null, rating: null }
-    return { ...p, average: own / n, rating: (own + STARTING_GAMES * (points / counted)) / (n + STARTING_GAMES) }
-  })
-  const ranked = all.filter((p) => p.games >= FEWEST_GAMES).sort((a, b) => b.rating - a.rating || b.average - a.average)
+  const all = [...players.values()]
+    .map(({ points, ...p }) => ({ ...p, average: points / (p.games > PRACTICE_GAMES ? p.games - PRACTICE_GAMES : p.games) }))
+    .sort((a, b) => b.average - a.average || b.games - a.games)
+  const ranked = all.filter((p) => p.games >= FEWEST_GAMES)
   let place = 0
   return {
     ranked: ranked.map((p, i) => {
-      if (!i || p.rating !== ranked[i - 1].rating) place = i + 1
+      if (!i || p.average !== ranked[i - 1].average) place = i + 1
       return { ...p, place }
     }),
-    waiting: all.filter((p) => p.games < FEWEST_GAMES).sort((a, b) => b.games - a.games || b.average - a.average),
+    waiting: all.filter((p) => p.games < FEWEST_GAMES).map((p) => ({ ...p, place: ranked.length + 1 })),
   }
+}
+
+/** How many players the all-time board lists. */
+export const TOP = 10
+
+/**
+ * What the all-time board lists: the `top` players, the ranked ones first, and a
+ * player's own line: `me` (undefined if they have no games), and whether it goes `below` as it isn't among them.
+ */
+export function topPlayers({ ranked, waiting }, uid) {
+  const all = [...ranked, ...waiting]
+  const at = all.findIndex((p) => p.id === uid)
+  return { top: all.slice(0, TOP), me: all[at], below: at >= TOP }
+}
+
+/** Where a player stands all-time, and how many more games it takes to be ranked. */
+export function rankLine({ ranked }, me) {
+  if (me?.games >= FEWEST_GAMES) return `Your rank: ${ordinal(me.place)} of ${ranked.length}`
+  const left = FEWEST_GAMES - (me?.games ?? 0)
+  const toGo = `${left} ${left === 1 ? 'game' : 'games'} to be ranked`
+  return me ? `You're tied for ${ordinal(me.place)}: ${toGo}` : `You have no games here yet: ${toGo}`
 }

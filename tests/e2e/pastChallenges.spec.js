@@ -81,11 +81,11 @@ test('after a reload, a leaderboard opened from the list still says Back, and op
   await expect(page).toHaveURL('/')
 })
 
-test('all-time: too few games waits, and your challenges have their own board', async ({ page }) => {
+test('all-time: under 20 games everyone is tied for 1st, and your challenges have their own board', async ({ page }) => {
   await page.goto('/past')
   await page.getByRole('tab', { name: 'All-time' }).click()
-  await expect(page.getByText('Nobody has finished 20 games yet.')).toBeVisible()
-  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('2/20')
+  await expect(page.getByText("You're tied for 1st: 19 games to be ranked")).toBeVisible()
+  await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText(/1\..*2 of 20 games · 1 win.*3,200/s)
   await expect(page.getByTestId('map')).toHaveCount(0)
 })
 
@@ -98,13 +98,14 @@ test.describe('with enough games', () => {
     challenges: { ...past, ...more },
     myChallenges: { me: { ...myChallenges.me, ...Object.fromEntries(Object.entries(more).map(([code, c]) => [code, c.closesAt])) } },
   } })
-  test('all-time ranks by rating, with the average, games and wins', async ({ page }) => {
+  test('all-time ranks by average, with the games and wins', async ({ page }) => {
     await page.goto('/past')
     await page.getByRole('tab', { name: 'All-time' }).click()
     await pick(page, 'My challenges')
     const row = page.getByRole('row', { name: /Test P\./ })
     await expect(row).toContainText('🏆')
-    await expect(row).toContainText(/avg 2,880 · 20 games · 19 wins/)
+    await expect(row).toContainText(/20 games · 19 wins.*2,880/s)
+    await expect(page.getByText('Your rank: 1st of 2')).toBeVisible()
   })
 })
 

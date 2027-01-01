@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { allTime, FEWEST_GAMES, inMyGames, pastEntries, pastRow, PRACTICE_GAMES } from '../../src/lib/pastChallenges'
+import { allTime, FEWEST_GAMES, inMyGames, pastEntries, pastRow, PRACTICE_GAMES, rankLine, topPlayers } from '../../src/lib/pastChallenges'
 import { boardCloses, dailyCode } from '../../src/lib/daily'
 
 const settings = { region: 'world', movement: 'move', rounds: 5, timeLimit: 300, speed: false, scoring: 7 }
@@ -64,27 +64,28 @@ describe('all-time', () => {
   /** The practice games, then n that count. */
   const player = (id, n, average) => [...games(id, PRACTICE_GAMES, 0, 1), ...games(id, n, average)]
 
-  test('20 finished games to be ranked, and the first 10 left out', () => {
+  test('20 finished games to be ranked, and the first 10 are practice', () => {
     expect([FEWEST_GAMES, PRACTICE_GAMES]).toEqual([20, 10])
   })
   test("a player's first games count toward being ranked, but not toward the average", () => {
     const { ranked } = allTime([...games('a', 10, 4000, 2), ...games('a', 10, 100, 1)]) // the later ones come first in the list
-    expect(ranked).toMatchObject([{ id: 'a', place: 1, games: 20, average: 4000, rating: 4000 }])
+    expect(ranked).toMatchObject([{ id: 'a', place: 1, games: 20, average: 4000 }])
   })
-  test('one game short waits, with how far along each player is', () => {
-    const { ranked, waiting } = allTime([...games('new', 3, 5000), ...player('nearly', 9, 5000), ...player('there', 10, 1000)])
+  test('under 20 games, players share the place after the ranked ones, best average first, even above a ranked player', () => {
+    const { ranked, waiting } = allTime([...games('new', 3, 4000), ...player('nearly', 9, 5000), ...player('there', 10, 1000)])
     expect(ranked.map((p) => p.id)).toEqual(['there'])
-    expect(waiting).toMatchObject([{ id: 'nearly', games: 19, average: 5000 }, { id: 'new', games: 3, average: null, rating: null }])
+    expect(waiting).toMatchObject([{ id: 'nearly', games: 19, average: 5000, place: 2 }, { id: 'new', games: 3, average: 4000, place: 2 }])
   })
-  test("the rating is pulled toward the group's average, less so the more games count", () => {
-    // 10 games of 4,000 and 30 of 3,600 count: the group averages 3,700.
-    const { ranked } = allTime([...player('few', 10, 4000), ...player('many', 30, 3600)])
-    expect(ranked.find((p) => p.id === 'few').rating).toBeCloseTo((10 * 4000 + 10 * 3700) / 20)
-    expect(ranked.find((p) => p.id === 'many').rating).toBeCloseTo((30 * 3600 + 10 * 3700) / 40)
+  test('the first 10 games count until the 11th, which starts the average again', () => {
+    const average = (n) => allTime([...games('a', 10, 2000, 1), ...games('a', 1, 4000, 2), ...games('a', 1, 3000, 3)].slice(0, n)).waiting[0].average
+    expect([1, 10, 11, 12].map(average)).toEqual([2000, 2000, 4000, 3500])
   })
-  test('many solid games beat a few slightly better ones', () => {
-    const list = [...player('few', 10, 3800), ...player('many', 40, 3600), ...player('rest', 60, 2000)]
-    expect(allTime(list).ranked.map((p) => p.id)).toEqual(['many', 'few', 'rest'])
+  test('with nobody ranked, everyone is tied for 1st', () => {
+    expect(allTime([...games('a', 2, 2000), ...games('b', 12, 3000)]).waiting.map((p) => [p.id, p.place])).toEqual([['b', 1], ['a', 1]])
+  })
+  test('ranked players go by average alone', () => {
+    const list = [...player('many', 40, 3600), ...player('few', 10, 3800), ...player('rest', 60, 2000)]
+    expect(allTime(list).ranked.map((p) => [p.id, p.place])).toEqual([['few', 1], ['many', 2], ['rest', 3]])
   })
   test('a game counts as a share of its own maximum, whatever its rounds or rules', () => {
     const old = { ...settings, movement: 'none', scoring: 2, rounds: 3 } // up to 5,200 a round
@@ -122,5 +123,31 @@ describe('all-time', () => {
   test('"My challenges" keeps only the games you finished or started', () => {
     const mine = game({ me: result('Me', 1), luke: result('Luke', 2) })
     expect(inMyGames([mine, game({ luke: result('Luke', 2) }), null], 'me')).toEqual([mine])
+  })
+})
+
+describe('the top 10', () => {
+  const ranked = Array.from({ length: 12 }, (_, i) => ({ id: `r${i + 1}`, place: i + 1, games: 20 }))
+  const waiting = [{ id: 'w1', place: 13, games: 19 }, { id: 'w2', place: 13, games: 7 }]
+  const ids = (list) => list.map((p) => p.id)
+
+  test('only the first 10, with a lower player apart below them', () => {
+    const { top, me, below } = topPlayers({ ranked, waiting }, 'r11')
+    expect(ids(top)).toEqual(ids(ranked.slice(0, 10)))
+    expect([me.id, below]).toEqual(['r11', true])
+    expect(topPlayers({ ranked, waiting }, 'w2')).toMatchObject({ me: { id: 'w2' }, below: true })
+  })
+  test('a player among the first 10 is not listed twice, and one with no games not at all', () => {
+    expect(topPlayers({ ranked, waiting }, 'r10')).toMatchObject({ me: { id: 'r10' }, below: false })
+    expect(topPlayers({ ranked, waiting }, 'nobody')).toMatchObject({ me: undefined, below: false })
+  })
+  test('those not ranked yet fill the places left', () => {
+    expect(ids(topPlayers({ ranked: ranked.slice(0, 1), waiting }, 'w1').top)).toEqual(['r1', 'w1', 'w2'])
+  })
+  test('says your rank, or how many games it takes', () => {
+    expect(rankLine({ ranked }, ranked[10])).toBe('Your rank: 11th of 12')
+    expect(rankLine({ ranked }, waiting[0])).toBe("You're tied for 13th: 1 game to be ranked")
+    expect(rankLine({ ranked }, waiting[1])).toBe("You're tied for 13th: 13 games to be ranked")
+    expect(rankLine({ ranked }, undefined)).toBe("You have no games here yet: 20 games to be ranked")
   })
 })

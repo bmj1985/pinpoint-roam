@@ -75,7 +75,9 @@ test('a long All-time board has two columns on a laptop, and one on a phone', as
   await page.goto('/past')
   await page.getByRole('tab', { name: 'All-time' }).click()
   await page.getByRole('button', { name: 'My challenges' }).click()
-  await expect(page.getByRole('row')).toHaveCount(12)
+  // 12 players, you among the top 10: nobody else shows.
+  await expect(page.getByRole('row')).toHaveCount(10)
+  await expect(page.getByText("You're tied for 1st: 11 games to be ranked")).toBeVisible()
   expect(await columns(page.getByRole('row'))).toBe(2)
   expect(await roomToScroll(page)).toBeLessThanOrEqual(0)
   await page.setViewportSize(PHONE)

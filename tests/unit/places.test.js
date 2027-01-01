@@ -33,6 +33,7 @@ describe('the places named after a round', () => {
     ['shortened names in full', 'world', at(-3, 23), at(44, 18), { answer: 'Bosnia and Herzegovina', guess: 'Democratic Republic of the Congo', right: false }],
     ['a far part of a country', 'world', at(48.8, 2.3), at(4, -53), { answer: 'France (South America)', guess: 'France', right: false }],
     ['the exact country at a border', 'world', at(-1.95, 30.06), at(-2.3041, 30.8407), { answer: 'Rwanda', guess: 'Rwanda', right: true }],
+    ['Macao, too small for a wide look around', 'world', at(39.9, 116.4), at(22.2084, 113.5368), { answer: 'Macao', guess: 'China', right: false }],
     ['the wrong state', 'usa', at(34, -118), COLUMBUS, { answer: 'Ohio', guess: 'California', right: false }],
     ['the right state', 'usa', at(41, -82.5), COLUMBUS, { answer: 'Ohio', guess: 'Ohio', right: true }],
     ['a pin over the border from the states', 'usa', at(45, -78), COLUMBUS, { answer: 'Ohio', guess: 'Canada', right: false }],

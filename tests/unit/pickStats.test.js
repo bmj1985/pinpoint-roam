@@ -20,6 +20,8 @@ describe('the country of a place', () => {
     ['a tiny country, by its exact borders', at(43.7396, 7.4270), 'Monaco'],
     ['just outside it', at(43.7102, 7.2620), 'France'],
     ['a city its neighbour surrounds', at(22.3193, 114.1694), 'Hong Kong'],
+    ['Macao, which the exact borders of China take in', at(22.2055, 113.5516), 'Macao'],
+    ['Macao, too small for a wide look around', at(22.2084, 113.5368), 'Macao'],
     ['one side of a border river', at(47.5596, 7.5886), 'Switzerland'],
     ['the other side', at(47.6150, 7.6640), 'Germany'],
     ['out at sea', at(40, -40), null],

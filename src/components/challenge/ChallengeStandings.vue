@@ -18,8 +18,8 @@ import PlayerBadge from '../account/PlayerBadge.vue'
 import RoundTabs from './RoundTabs.vue'
 import ShareResultButton from './ShareResultButton.vue'
 import { usePlayerStore } from '../../stores/player'
-import { streakNow, streakOf } from '../../lib/badges'
-import { dayIn, earliestDay, trackOfCode } from '../../lib/daily'
+import { streakOn } from '../../lib/badges'
+import { trackOfCode } from '../../lib/daily'
 import NextDailyCard from './NextDailyCard.vue'
 import PhoneViewSwitch from './PhoneViewSwitch.vue'
 import MapTypeSwitch from '../MapTypeSwitch.vue'
@@ -173,26 +173,26 @@ watch([withMap, phoneMap], async () => {
 // Live: redraw when another player finishes or a different round is picked.
 watch(() => [shownRound.value, ch.standings.length], draw)
 
-// A friend's day may not be over yet, so their streak counts until it's over everywhere.
-// Streaks and badges: your finished game, a win once it has closed, and on a daily everyone's streak.
+// Streaks and badges: your finished game, a win once it has closed, and on a daily everyone's streak as it was that day.
 const player = usePlayerStore()
-const streaks = ref({})
+/** Streaks as they are now, of those whose result has none saved with it. */
+const liveStreaks = ref({})
+/** A player's streak up to this daily's day, which later days never change. */
+const streakOf = (p) => p.streak ?? streakOn(liveStreaks.value[p.id], ch.daily)
 /** Which of the day's games this is, if it's one: each has its own streak. */
 const track = computed(() => trackOfCode(ch.code))
 /** When you played it, for the date on badges: when you finished, or when it closed if you never opened the leaderboard before that. */
 const playedAt = computed(() => ch.myResult?.finishedAt ?? (ch.closed ? ch.closesAt : undefined))
 const meDone = computed(() => ch.standings.some((p) => p.id === ch.uid))
 watch(meDone, (done) => {
-  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily, track: track.value, playedAt: playedAt.value })
+  if (done) player.recordGame({ code: ch.code, rounds: ch.myRounds, total: ch.myResult.total ?? 0, locations: ch.locations, daily: ch.daily, track: track.value, playedAt: playedAt.value, streakSaved: Boolean(ch.myResult.streak) })
 }, { immediate: true })
 watch(() => ch.closed && ch.standings.length, (count) => {
   if (count) player.recordBoard(ch.code, { closed: true, players: count, myPlace: finalRanking(ch.standings).find((p) => p.id === ch.uid)?.place, playedAt: playedAt.value })
 }, { immediate: true })
-// Read again when your own streak changes, so yours shows the day just added.
-watch(() => [ch.isDaily && ch.standings.map((p) => p.id).join(), streakOf(player.saved, track.value)?.count], async ([ids]) => {
-  if (!ids) return
-  const saved = await player.streaksOf(ids.split(','), track.value)
-  streaks.value = Object.fromEntries(Object.entries(saved).map(([id, s]) => [id, streakNow(s, id === ch.uid ? dayIn() : earliestDay())]))
+// A result arrives a moment before its streak does, and some were saved without one, so those are followed until they have it.
+watch(() => (ch.isDaily ? ch.standings.filter((p) => !p.streak).map((p) => p.id).sort().join() : ''), (ids, _, onCleanup) => {
+  if (ids) onCleanup(player.watchStreaks(ids.split(','), track.value, (id, saved) => (liveStreaks.value = { ...liveStreaks.value, [id]: saved })))
 }, { immediate: true })
 
 /** Ten or more players on the board: the phone page closes up its header to fit more of them. */
@@ -275,7 +275,7 @@ const crowded = computed(() => ch.standings.length + (ch.closed ? 0 : ch.stillPl
               <span class="flex min-w-0 items-center gap-1">
                 <span data-testid="dot" :class="[ui.dot, 'flex-none']" :style="{ background: p.color }"></span>
                 <PlayerBadge :name="p.name" :photo-u-r-l="p.photoURL" />
-                <span v-if="streaks[p.id] >= 2" class="flex-none text-[0.8rem]" :title="`${streaks[p.id]} days in a row`">🔥{{ streaks[p.id] }}</span>
+                <span v-if="ch.isDaily && streakOf(p) >= 2" class="flex-none text-[0.8rem]" :title="`${streakOf(p)} days in a row`">🔥{{ streakOf(p) }}</span>
               </span>
             </td>
             <template v-if="showsFinal">

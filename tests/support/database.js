@@ -65,13 +65,17 @@ export function onValue(path, fn, refused = () => {}) {
   const from = path.order === 'value' ? path.first : null
   path = path.path ?? path
   const pick = (value) => (from === null || !value ? value : Object.fromEntries(Object.entries(value).filter(([, v]) => v >= from)))
+  let last // like the real thing, only a change is passed on
   const send = () => {
     try {
       checkAllowed(path)
     } catch (e) {
       return refused(e)
     }
-    fn(snapshot(pick(at(path))))
+    const value = pick(at(path))
+    if (JSON.stringify(value) === last) return
+    last = JSON.stringify(value)
+    fn(snapshot(value))
   }
   listeners.add(send)
   setTimeout(() => listeners.has(send) && send(), 20)

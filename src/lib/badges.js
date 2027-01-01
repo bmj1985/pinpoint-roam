@@ -1,4 +1,4 @@
-import { previousDay, THE_DAILY } from './daily'
+import { daysBetween, previousDay, THE_DAILY } from './daily'
 import { KM_PER_MILE, MAX_ROUND_SCORE } from './geo'
 import { units } from './settings'
 import { STREET_VIEW_COUNTRIES } from './streetViewCountries'
@@ -93,6 +93,12 @@ export function nextStreak(streak, day) {
 /** The streak as it stands on `day`: still alive if the last daily was yesterday's or later (tomorrow's, for a friend whose day has started). */
 export const streakNow = (streak, day) =>
   streak?.lastDay >= previousDay(day) ? streak.count : 0
+
+/** How long a saved streak was once `day` was finished, or 0 if it doesn't take that day in: it came before this run, or isn't counted yet. */
+export function streakOn(streak, day) {
+  if (!(streak?.lastDay >= day)) return 0
+  return Math.max(0, streak.count - daysBetween(day, streak.lastDay))
+}
 
 /**
  * What a finished challenge earns: { badges, countries, right, close, streak }.

@@ -316,10 +316,10 @@ test.describe("each player's own midnight", () => {
       challenges: daily(DAY, { luke: finished('Luke Smith'), ana: finished('Ana Bell'), me: finished('Test Player') }),
       players: { luke: streak(nextDay(DAY)), ana: streak(previousDay(EVE)) },
     } })
-    test('a friend a day ahead keeps theirs, and one long over is gone', async ({ page }) => {
+    test('a friend a day ahead shows theirs as it was this day, and one long over is gone', async ({ page }) => {
       await at(page, `${DAY}T20:00:00Z`)
       await button(page, 'Scores').click()
-      await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥5')
+      await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥4')
       await expect(page.getByRole('row', { name: /Ana B\./ })).not.toContainText('🔥')
     })
   })

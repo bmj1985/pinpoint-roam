@@ -184,7 +184,7 @@ test.describe('with every kind of daily', () => {
     expect(await columns(page.getByRole('listitem'))).toBe(3)
     await page.setViewportSize(PHONE)
     await inOrder()
-    expect(await columns(page.getByRole('listitem'))).toBe(1)
+    await expect.poll(() => columns(page.getByRole('listitem'))).toBe(1) // once the page has taken its new size
     await expectFits(page)
   })
 })

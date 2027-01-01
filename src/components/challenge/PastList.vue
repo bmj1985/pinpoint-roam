@@ -75,8 +75,8 @@ function outcome({ winners, finished, myPlace }) {
   <div ref="list" class="grid gap-x-8" :style="{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }">
     <div v-for="(column, i) in columns" :key="i">
       <div v-for="g in column" :key="g.day" :class="dated && 'pt-4'">
-        <!-- Smaller and gray, so it reads as under the list's own green title. -->
-        <h3 v-if="g.day" class="text-[0.85rem] font-semibold text-[#6b7280]">{{ longDate(g.day) }}</h3>
+        <!-- Smaller than the list's own green title, and on a band of its own so it still stands out. -->
+        <h3 v-if="g.day" class="rounded bg-[#e5e0cf]/60 px-2 py-1 text-[0.85rem] font-bold text-ink">{{ longDate(g.day) }}</h3>
         <ul :class="across && 'grid grid-cols-3 gap-x-8'">
           <li v-for="c in g.rows" :key="c.code" class="border-b border-[#e5e0cf]" :class="!roomy && 'last:border-b-0'">
             <button class="flex w-full items-center justify-between gap-3 py-2 text-left" :disabled="!!ch.busy" @click="ch.open(c.code)">

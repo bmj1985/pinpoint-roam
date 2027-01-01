@@ -1,18 +1,27 @@
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const saved = vi.hoisted(() => ({ mine: null, writes: [] }))
+const saved = vi.hoisted(() => ({ mine: null, writes: [], admin: false, asked: [] }))
 vi.mock('../../src/lib/firebase', () => ({
   currentUser: { value: { uid: 'me', name: 'Test Player' } },
   getDb: () => ({}),
   database: {
     ref: (_, path) => path,
-    get: async () => ({ val: () => saved.mine }),
+    get: async (what) => {
+      if (what.path) {
+        saved.asked.push(what)
+        if (!saved.admin) throw new Error('Permission denied')
+      }
+      return { val: () => saved.mine }
+    },
+    query: (path, order, from) => ({ path, order, from }),
+    orderByKey: () => 'key',
+    startAt: (key) => key,
     update: async (path, values) => void saved.writes.push([path, values]),
     serverTimestamp: () => 'now',
   },
 }))
-const { feedbackList, MOST_REPORTS, nextId, sendFeedback, setDone, TEXT_LENGTH } = await import('../../src/lib/feedback')
+const { belongsOnTestSite, feedbackList, MOST_REPORTS, nextId, sendFeedback, setDone, TEXT_LENGTH } = await import('../../src/lib/feedback')
 
 const { rules } = JSON.parse(readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'))
 
@@ -42,6 +51,22 @@ describe('sending', () => {
     await setDone({ uid: 'ana', id: 'r2' }, true)
     await setDone({ uid: 'ana', id: 'r2' }, false)
     expect(saved.writes).toEqual([['feedback/ana/r2', { done: 'now' }], ['feedback/ana/r2', { done: null }]])
+  })
+})
+
+describe("the owner's own", () => {
+  beforeEach(() => Object.assign(saved, { admin: true, asked: [] }))
+  afterEach(() => vi.unstubAllEnvs())
+  test('belong on the test site, which takes no reading of the list to tell', async () => {
+    expect(await belongsOnTestSite()).toBe(true)
+    expect(saved.asked).toEqual([{ path: 'feedback', order: 'key', from: '~' }])
+  })
+  test("are sent as usual from the test site, as are players' from anywhere", async () => {
+    vi.stubEnv('MODE', 'test-site')
+    expect(await belongsOnTestSite()).toBe(false)
+    vi.unstubAllEnvs()
+    saved.admin = false
+    expect(await belongsOnTestSite()).toBe(false)
   })
 })
 

@@ -11,6 +11,7 @@ export const KINDS = {
   bug: { tab: 'Report a bug', name: 'Bug report', question: 'What went wrong?', hint: 'What were you doing, and what happened?' },
   idea: { tab: 'Suggest a feature', name: 'Feature request', question: 'What would you like to see?', hint: 'What should the game do, and when would you use it?' },
 }
+export const TEST_SITE = 'https://pinpoint-roam-test.firebaseapp.com'
 export const TEXT_LENGTH = 2000
 export const MOST_REPORTS = 99
 
@@ -18,6 +19,16 @@ export const MOST_REPORTS = 99
 export function nextId(mine) {
   for (let n = 1; n <= MOST_REPORTS; n++) if (!mine?.[`r${n}`]) return `r${n}`
   return null
+}
+
+/**
+ * Whether the signed-in player runs the game and isn't on the test site: their reports are tests, which belong
+ * there. Only admins may read everyone's feedback, so asking for none of it (no ID comes after "~") tells.
+ */
+export async function belongsOnTestSite() {
+  if (import.meta.env.MODE === 'test-site') return false
+  const { get, orderByKey, query, ref, startAt } = database
+  return get(query(ref(getDb(), 'feedback'), orderByKey(), startAt('~'))).then(() => true, () => false)
 }
 
 /** Sends one. Bug reports say which browser and window size they came from, to help find the bug. */

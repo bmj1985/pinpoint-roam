@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { currentUser, database, getDb } from '../lib/firebase'
-import { ALL_BADGES, gameBadges, streakOf, streakPath, winBadges } from '../lib/badges'
+import { ALL_BADGES, gameBadges, streakOf, streakOn, streakPath, winBadges } from '../lib/badges'
 import { countryFound } from '../lib/places'
 
 /**
@@ -45,7 +45,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   /** After a finished challenge: badges for its rounds, the rounds and countries it pinned right, how close, and if it's one of a day's games, that game's streak. */
-  async function recordGame({ code, rounds, total, locations, daily, track, playedAt }) {
+  async function recordGame({ code, rounds, total, locations, daily, track, playedAt, streakSaved }) {
     if (!currentUser.value) return
     const countries = await Promise.all(rounds.map((r, i) => countryFound(r, locations[i]).catch(() => null)))
     await whenLoaded()
@@ -59,6 +59,15 @@ export const usePlayerStore = defineStore('player', () => {
       changes[streakPath(track)] = earned.streak
     }
     await save(changes, earned.badges, playedAt)
+    if (daily && !streakSaved) await saveStreakOn(code, streakOn(earned.streak, daily))
+  }
+
+  /** Keeps a daily's streak with its result, for good: its board shows how long it was that day, whatever comes after. */
+  async function saveStreakOn(code, streak) {
+    if (!streak) return
+    try {
+      await database.update(database.ref(getDb(), `challenges/${code}/results/${currentUser.value.uid}`), { streak })
+    } catch {} // saved already, or by rules from before this: the board works it out
   }
 
   /** After seeing a closed challenge's final board: a win if you came first. */
@@ -69,14 +78,18 @@ export const usePlayerStore = defineStore('player', () => {
     if (win) await save({ [`wins/${code}`]: board.players }, badges, board.playedAt)
   }
 
-  /** Players' streaks on a track, for its leaderboard: { uid: streak }. */
-  async function streaksOf(uids, track) {
-    const all = await Promise.all(uids.map((uid) =>
-      database.get(database.ref(getDb(), `players/${uid}/${streakPath(track)}`)).then((s) => [uid, s.val()], () => [uid, null])))
-    return Object.fromEntries(all)
+  /**
+   * Keeps up with players' streaks on a track, for its leaderboard: `changed(uid, streak)` runs with each one's, then
+   * whenever it changes. Returns what stops it. A friend's result is on the board before their streak takes it in, so
+   * reading it once isn't enough.
+   */
+  function watchStreaks(uids, track, changed) {
+    const stops = uids.map((uid) =>
+      database.onValue(database.ref(getDb(), `players/${uid}/${streakPath(track)}`), (s) => changed(uid, s.val()), () => changed(uid, null)))
+    return () => stops.forEach((end) => end())
   }
 
   const dismiss = () => (justEarned.value = [])
 
-  return { saved, justEarned, recordGame, recordBoard, streaksOf, dismiss }
+  return { saved, justEarned, recordGame, recordBoard, watchStreaks, dismiss }
 })

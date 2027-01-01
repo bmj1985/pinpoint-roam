@@ -60,6 +60,43 @@ test.describe('finishing the daily', () => {
     await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥3')
     await expect(page.getByRole('row', { name: /Test P\./ })).toContainText('🔥7') // with today's added
   })
+
+  test("a friend's streak goes up on a board that's already open", async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    const luke = page.getByRole('row', { name: /Luke S\./ })
+    await expect(page.getByRole('row', { name: /Test P\./ })).toContainText('🔥7') // your own has settled
+    await expect(luke).toContainText('🔥3')
+    await page.evaluate(async (lastDay) => {
+      const { set } = await import('/tests/support/database.js')
+      await set('players/luke/streak', { count: 4, best: 4, lastDay })
+    }, today)
+    await expect(luke).toContainText('🔥4')
+  })
+
+  test("the day's streak is saved with the result", async ({ page }) => {
+    await page.goto(`/c/${dailyCode(today)}`)
+    await expect.poll(async () => (await database(page)).data.challenges[dailyCode(today)].results.me.streak).toBe(7)
+  })
+})
+
+test.describe("an earlier day's board", () => {
+  const then = [far, far, far, far, far]
+  test.use({
+    data: {
+      challenges: { [dailyCode(yesterday)]: {
+        ...dailyToday()[dailyCode(today)], name: dailyName(yesterday), daily: yesterday, closesAt: boardCloses(yesterday),
+        results: { me: { ...result('Test Player', then), streak: 5 }, luke: result('Luke Smith', then), ana: { ...result('Ana Bell', then), streak: 8 } },
+      } },
+      // Mine has gone on since, Luke's too but without one saved that day, and Ana's is long over.
+      players: { me: { streak: { count: 6, best: 6, lastDay: today } }, luke: { streak: { count: 13, best: 13, lastDay: today } }, ana: { streak: { count: 1, best: 8, lastDay: today } } },
+    },
+  })
+  test('shows streaks as they were that day', async ({ page }) => {
+    await page.goto(`/c/${dailyCode(yesterday)}`)
+    await expect(page.getByRole('row', { name: /Test P\./ })).toContainText('🔥5')
+    await expect(page.getByRole('row', { name: /Luke S\./ })).toContainText('🔥12')
+    await expect(page.getByRole('row', { name: /Ana B\./ })).toContainText('🔥8')
+  })
 })
 
 test.describe('countries on the badges', () => {

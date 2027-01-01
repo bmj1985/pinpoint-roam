@@ -107,6 +107,21 @@ describe('all-time', () => {
     missed.results.a.rounds = Array(5).fill({ score: 0, timedOut: true })
     expect(average(missed)).toBe(0)
   })
+  test('a daily that someone quits partway counts, with nothing for the rounds not played', () => {
+    const quit = (rounds, more) => game({ a: { name: 'A', total: 4000 * Object.keys(rounds).length, rounds } }, more)
+    const two = { 0: { score: 4000, distanceKm: 50 }, 1: { score: 4000, distanceKm: 50 } }
+    const daily = { daily: '2026-12-25' }
+    expect(allTime([quit(two, daily)]).waiting).toMatchObject([{ id: 'a', games: 1, wins: 0, average: 1600 }])
+    // In a challenge, or with no round played, it still counts for nothing.
+    expect(allTime([quit(two), quit({}, daily)]).waiting).toEqual([])
+    // Other round times are evened out too.
+    const short = quit({ 0: { score: 4177, distanceKm: 804.672 } }, { ...daily, settings: { ...settings, scoring: 8, timeLimit: 60 } })
+    expect(allTime([short]).waiting[0].average).toBeCloseTo(3344 / 5)
+  })
+  test('finishing a daily that someone else quit is not a win', () => {
+    const c = game({ a: result('A', 9000), b: { name: 'B', total: 100, rounds: [{ score: 100 }] } }, { daily: '2026-12-25' })
+    expect(allTime([c]).waiting.map((p) => [p.id, p.games, p.wins])).toEqual([['a', 1, 0], ['b', 1, 0]])
+  })
   test('wins need someone else to have finished, first games included, and unfinished games count for nothing', () => {
     const { ranked } = allTime([
       game({ a: result('A', 9000), b: result('B', 8000) }, { closesAt: 1 }), game({ a: result('A', 9000), b: { name: 'B', total: 100, rounds: [{ score: 100 }] } }),

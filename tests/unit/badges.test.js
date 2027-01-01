@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { units } from '../../src/lib/settings'
-import { ALL_BADGES, BADGES, CLOSE_TRACKS, PICKABLE_COUNTRIES, TRACKS, countryKey, gameBadges, nextStreak, streakNow, streakOf, streakPath, trackLevel, winBadges } from '../../src/lib/badges'
+import { ALL_BADGES, BADGES, CLOSE_TRACKS, PICKABLE_COUNTRIES, TRACKS, countryKey, gameBadges, nextStreak, streakNow, streakOf, streakOn, streakPath, trackLevel, winBadges } from '../../src/lib/badges'
 
 describe('the daily streak', () => {
   test('the first daily starts it at 1', () =>
@@ -176,4 +176,11 @@ test('every badge has an icon, a name and what it takes', () => {
   expect(ALL_BADGES.map((b) => b.id)).toEqual([...BADGES, ...TRACKS.flatMap((t) => t.tiers)].map((b) => b.id))
   for (const b of ALL_BADGES) expect(b).toMatchObject({ id: expect.any(String), icon: expect.any(String), name: expect.any(String) })
   expect(ALL_BADGES.find((b) => b.id === 'right-silver').name).toBe('Right guesses: Silver')
+})
+
+describe('a streak as it was on a day', () => {
+  const streak = { count: 4, best: 9, lastDay: '2027-01-02' }
+  test.each([['2027-01-02', 4], ['2027-01-01', 3], ['2026-12-30', 1], ['2026-12-29', 0], ['2027-01-03', 0]])('%s: %i', (day, days) =>
+    expect(streakOn(streak, day)).toBe(days))
+  test('none saved', () => expect(streakOn(null, '2027-01-02')).toBe(0))
 })

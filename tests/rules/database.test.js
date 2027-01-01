@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, latestDay, nextDay, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
+import { boardCloses, DAILY_SETTINGS, dailyCode, dailyName, dayStarts, FIRST_DAILY, latestDay, nextDay, previousDay, TRACK_IDS, TRACKS } from '../../src/lib/daily'
 import { loadRules, NOW, reads, seed, set, update } from '../support/rulesEmulator'
 
 const HOUR = 3_600_000
@@ -203,6 +203,33 @@ describe('your daily and streak', () => {
     expect(await update('players/me', { 'badges/spot-on': Date.now() + 60 * 60 * 1000 })).toBe(false)
     expect(await update('players/me', { 'badges/spot-on': played })).toBe(true)
     expect(await update('players/me', { 'badges/spot-on': played - 1 })).toBe(false)
+  })
+})
+
+describe("a daily's streak, saved with its result", () => {
+  const today = latestDay()
+  const path = (day) => `challenges/${dailyCode(day)}/results/me`
+  const rounds = (n) => Array(n).fill({ timedOut: true, score: 0 })
+  const board = (day, result) => ({ challenges: { [dailyCode(day)]: saved({
+    name: dailyName(day), daily: day, closesAt: boardCloses(day), settings: { ...DAILY_SETTINGS, scoring: 8 }, locations: places(5), results: { me: { name: 'me', total: 0, ...result } },
+  }) } })
+  test.each([['while the board is open', today], ['after it has closed', FIRST_DAILY]])('is added once to a finished one, %s', async (_, day) => {
+    const mine = path(day)
+    await seed(board(day, { rounds: rounds(5), finishedAt: 5 }))
+    expect(await update(mine, { streak: 3 }, { uid: 'luke' })).toBe(false)
+    for (const streak of [0, 1.5, 'x', 9999]) expect(await update(mine, { streak })).toBe(false)
+    expect(await update(mine, { streak: 3, total: 5 })).toBe(false)
+    expect(await update(mine, { streak: 3 })).toBe(true)
+    expect(await update(mine, { streak: 4 })).toBe(false)
+    expect(await update(mine, { streak: null })).toBe(false)
+  })
+  test('is refused before every round is played', async () => {
+    await seed(board(FIRST_DAILY, { rounds: rounds(4) }))
+    expect(await update(path(FIRST_DAILY), { streak: 3 })).toBe(false)
+  })
+  test('is refused on any other challenge', async () => {
+    await seed({ challenges: { ABCDE: saved({ results: { me: { name: 'me', total: 0, rounds: rounds(3), finishedAt: 5 } } }) } })
+    expect(await update('challenges/ABCDE/results/me', { streak: 3 })).toBe(false)
   })
 })
 

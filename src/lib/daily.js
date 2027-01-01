@@ -62,6 +62,7 @@ export const latestDay = (time = Date.now()) => dayOfUtc(time + 14 * HOUR)
 /** When a day's leaderboard closes: once the day has ended everywhere. */
 export const boardCloses = (day) => utcOf(day) + DAY + 12 * HOUR
 export const previousDay = (day) => dayOfUtc(utcOf(day) - DAY)
+export const daysBetween = (day, later) => Math.round((utcOf(later) - utcOf(day)) / DAY)
 export const nextDay = (day) => dayOfUtc(utcOf(day) + DAY)
 
 const chicagoHour = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23' })

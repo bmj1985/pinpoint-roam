@@ -24,8 +24,9 @@ describe('what has closed', () => {
     expect(day('2026-12-23')).toEqual(['daily', 'hare', 'tortoise'])
   })
   test("a day's dailies come before the challenges that closed on it, even one that closed after their board did", () => {
-    const closed = (day, hour) => Date.parse(`${day}T${hour}:00:00Z`)
-    const mine = { EARLY: closed('2026-12-22', '03'), LATER: closed('2026-12-22', '20') }
+    // In local time, as a challenge goes under the day it closed on here.
+    const closed = (hour) => new Date(2026, 11, 22, hour).getTime()
+    const mine = { EARLY: closed(3), LATER: closed(23) }
     expect(pastEntries(mine, noon).map((e) => e.code)).toEqual([dailyCode('2026-12-22'), 'LATER', 'EARLY', dailyCode('2026-12-21'), dailyCode('2026-12-20')])
   })
   test("a daily isn't past until its day is over everywhere", () => {
